@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - run: npm ci
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: RokuDeck v__VERSION__
+          releaseDraft: true
+          prerelease: false
+          uploadPlainBinary: true
+          releaseBody: |
+            ## RokuDeck v__VERSION__
+
+            Controle remoto para TVs Roku na sua rede local, para Windows.
+
+            ### Instalação
+
+            1. Baixe o instalador `RokuDeck___VERSION___x64-setup.exe` abaixo e execute-o.
+               Se preferir não instalar, baixe o executável avulso (o `.exe` sem `-setup` no nome).
+            2. O app ainda **não é assinado digitalmente**, então o Windows SmartScreen pode
+               exibir o aviso "O Windows protegeu o computador". Clique em **Mais informações**
+               e depois em **Executar assim mesmo**.
+            3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
+               para que o RokuDeck consiga encontrar as TVs Roku.
+
+            Requer Windows 10/11 (64 bits) com o WebView2 (já incluso no Windows 11).
