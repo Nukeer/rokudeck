@@ -2,9 +2,9 @@
 name = "rokudeck"
 version = "0.1.0"
 description = "RokuDeck"
-authors = ["you"]
-license = ""
-repository = ""
+authors = ["Nukeer"]
+license = "MIT"
+repository = "https://github.com/Nukeer/rokudeck"
 edition = "2024"
 rust-version = "1.92"
 
