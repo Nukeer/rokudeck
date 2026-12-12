@@ -1,0 +1,89 @@
+<script lang="ts">
+  import { remote } from "../stores.svelte";
+  import { normalizeState, stateLabel } from "../format";
+  import Icon from "./Icon.svelte";
+  import AppIcon from "./AppIcon.svelte";
+  import ProgressBar from "./ProgressBar.svelte";
+</script>
+
+<aside class="flex h-full min-h-0 flex-col border-r border-zinc-800 bg-zinc-900/60">
+  <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+    <div>
+      <h1 class="text-sm font-semibold tracking-wide text-zinc-100">Roku Remote</h1>
+      <p class="text-xs text-zinc-500">
+        {#if remote.scanning}Procurando na rede…{:else}{remote.devices.length} dispositivo{remote.devices.length === 1 ? "" : "s"}{/if}
+      </p>
+    </div>
+    <button
+      class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
+      title="Procurar novamente"
+      aria-label="Procurar novamente"
+      disabled={remote.scanning}
+      onclick={() => remote.discover()}
+    >
+      <Icon name="refresh" class="size-4 {remote.scanning ? 'animate-spin' : ''}" />
+    </button>
+  </div>
+
+  <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-3">
+    {#if remote.scanning && remote.devices.length === 0}
+      {#each [0, 1] as i (i)}
+        <div class="animate-pulse rounded-xl bg-zinc-800/50 p-3">
+          <div class="mb-2 h-3 w-24 rounded bg-zinc-700/60"></div>
+          <div class="flex gap-2">
+            <div class="h-8 w-11 rounded bg-zinc-700/60"></div>
+            <div class="h-3 flex-1 rounded bg-zinc-700/40"></div>
+          </div>
+        </div>
+      {/each}
+    {/if}
+
+    {#each remote.devices as device (device.serial)}
+      {@const entry = remote.statuses.get(device.serial)}
+      {@const status = entry?.status}
+      {@const player = status?.player}
+      {@const active = device.serial === remote.selectedSerial}
+      {@const st = normalizeState(player?.state)}
+      <button
+        class="group w-full rounded-xl border p-3 text-left transition-colors {active
+          ? 'border-violet-500/60 bg-violet-500/10'
+          : 'border-transparent hover:bg-zinc-800/70'}"
+        onclick={() => remote.select(device.serial)}
+      >
+        <div class="mb-2 flex items-center gap-2">
+          <Icon name={device.isTv ? "tv" : "box"} class="size-4 shrink-0 {active ? 'text-violet-400' : 'text-zinc-500'}" />
+          <span class="truncate text-sm font-medium text-zinc-100">{device.name}</span>
+          {#if entry?.error}
+            <span class="ml-auto size-2 shrink-0 rounded-full bg-red-500" title={entry.error}></span>
+          {:else if status?.limited}
+            <span class="ml-auto size-2 shrink-0 rounded-full bg-amber-400" title="Acesso limitado"></span>
+          {:else if status}
+            <span class="ml-auto size-2 shrink-0 rounded-full bg-emerald-500"></span>
+          {/if}
+        </div>
+        <div class="flex items-center gap-2.5">
+          <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={status?.activeApp?.name ?? "?"} class="h-8 w-11" />
+          <div class="min-w-0 flex-1">
+            <div class="truncate text-xs text-zinc-300">
+              {status?.activeApp?.name ?? (entry?.error ? "Sem resposta" : "…")}
+            </div>
+            {#if player && st !== "stop"}
+              <div class="mt-1 flex items-center gap-1.5">
+                <span class="text-[10px] {st === 'play' ? 'text-violet-300' : 'text-zinc-500'}">
+                  {st === "play" ? "▶" : st === "pause" ? "❚❚" : "…"}
+                </span>
+                {#if player.isLive}
+                  <span class="rounded bg-red-500/20 px-1 text-[9px] font-bold text-red-300">AO VIVO</span>
+                {:else}
+                  <ProgressBar value={remote.positionOf(entry)} max={player.durationMs} class="h-1" />
+                {/if}
+              </div>
+            {:else}
+              <div class="mt-0.5 truncate text-[11px] text-zinc-500">{player ? stateLabel(player.state) : device.model}</div>
+            {/if}
+          </div>
+        </div>
+      </button>
+    {/each}
+  </div>
+</aside>

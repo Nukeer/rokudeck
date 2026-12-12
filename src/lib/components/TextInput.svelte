@@ -1,0 +1,74 @@
+<script lang="ts">
+  import { remote } from "../stores.svelte";
+  import Icon from "./Icon.svelte";
+
+  let text = $state("");
+  let sending = $state(false);
+
+  async function submit(e: SubmitEvent) {
+    e.preventDefault();
+    if (!text || sending) return;
+    sending = true;
+    await remote.sendText(text);
+    sending = false;
+    text = "";
+  }
+</script>
+
+<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+  <div class="mb-2 flex items-center justify-between">
+    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">Enviar texto</h3>
+    <label class="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title="Encaminha o que você digita direto para a TV">
+      <Icon name="keyboard" class="size-4" />
+      Modo digitação
+      <button
+        type="button"
+        role="switch"
+        aria-checked={remote.typingMode}
+        aria-label="Modo digitação"
+        class="relative h-5 w-9 rounded-full transition-colors {remote.typingMode ? 'bg-violet-600' : 'bg-zinc-700'}"
+        onclick={(e) => {
+          remote.typingMode = !remote.typingMode;
+          (e.currentTarget as HTMLButtonElement).blur();
+        }}
+      >
+        <span
+          class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform {remote.typingMode
+            ? 'translate-x-4'
+            : ''}"
+        ></span>
+      </button>
+    </label>
+  </div>
+  {#if remote.typingMode}
+    <p class="rounded-lg bg-violet-500/10 px-3 py-2 text-xs text-violet-200">
+      Modo digitação ativo: tudo o que você digitar vai direto para a TV (Esc para sair).
+    </p>
+  {:else}
+    <form class="flex gap-2" onsubmit={submit}>
+      <input
+        bind:value={text}
+        placeholder="Texto para a busca da TV…"
+        class="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
+        disabled={!remote.selected}
+      />
+      <button
+        type="submit"
+        class="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+        disabled={!remote.selected || !text || sending}
+      >
+        <Icon name="send" class="size-4" />Enviar
+      </button>
+      <button
+        type="button"
+        class="flex items-center rounded-xl bg-zinc-800 px-3 text-zinc-300 hover:bg-zinc-700 disabled:opacity-40"
+        title="Apagar (Backspace na TV)"
+        aria-label="Apagar"
+        disabled={!remote.selected}
+        onclick={() => remote.press("Backspace")}
+      >
+        <Icon name="backspace" class="size-4" />
+      </button>
+    </form>
+  {/if}
+</section>

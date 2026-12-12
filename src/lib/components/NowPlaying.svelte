@@ -1,0 +1,100 @@
+<script lang="ts">
+  import { remote } from "../stores.svelte";
+  import { formatTime, normalizeState, powerLabel, stateLabel } from "../format";
+  import AppIcon from "./AppIcon.svelte";
+  import ProgressBar from "./ProgressBar.svelte";
+  import Icon from "./Icon.svelte";
+
+  const device = $derived(remote.selected);
+  const entry = $derived(remote.selectedEntry);
+  const status = $derived(entry?.status ?? null);
+  const player = $derived(status?.player ?? null);
+  const st = $derived(normalizeState(player?.state));
+  const position = $derived(remote.positionOf(entry));
+  const duration = $derived(player?.durationMs && player.durationMs > 0 ? player.durationMs : null);
+  const remaining = $derived(position != null && duration != null ? Math.max(0, duration - position) : null);
+  const showPlayer = $derived(player != null && st !== "stop");
+
+  const badge: Record<string, string> = {
+    play: "bg-emerald-500/15 text-emerald-300",
+    pause: "bg-amber-500/15 text-amber-300",
+    buffer: "bg-sky-500/15 text-sky-300",
+    stop: "bg-zinc-700/50 text-zinc-400",
+    other: "bg-zinc-700/50 text-zinc-300",
+  };
+</script>
+
+{#if device}
+  <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
+    <div class="mb-4 flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <h2 class="truncate text-lg font-semibold text-zinc-50">{device.name}</h2>
+        <p class="truncate text-xs text-zinc-500">{device.model} · {device.ip}</p>
+      </div>
+      <span class="flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300">
+        <Icon name="power" class="size-3.5 {(status?.powerMode ?? device.powerMode) === 'PowerOn' ? 'text-emerald-400' : 'text-zinc-500'}" />
+        {powerLabel(status?.powerMode ?? device.powerMode)}
+      </span>
+    </div>
+
+    {#if status?.limited}
+      <div class="mb-4 flex gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-200">
+        <Icon name="warn" class="size-4 shrink-0 text-amber-400" />
+        <p>
+          Esta TV está bloqueando consultas. Para ver o que está passando, ative em
+          <strong>Configurações › Sistema › Configurações avançadas › Controle por apps móveis › Permissivo</strong>.
+        </p>
+      </div>
+    {/if}
+
+    {#if entry?.error && !status}
+      <div class="flex items-center gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
+        <Icon name="warn" class="size-4" />{entry.error}
+      </div>
+    {:else if !status}
+      <div class="flex animate-pulse items-center gap-4">
+        <div class="h-[72px] w-24 rounded-lg bg-zinc-800"></div>
+        <div class="h-4 w-40 rounded bg-zinc-800"></div>
+      </div>
+    {:else}
+      <div class="flex items-center gap-4">
+        <AppIcon ip={device.ip} appId={status.activeApp?.id} name={status.activeApp?.name ?? "?"} class="h-[72px] w-24" />
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="truncate text-base font-medium text-zinc-100">{status.activeApp?.name ?? "Nenhum app"}</span>
+            {#if showPlayer}
+              <span class="rounded-full px-2 py-0.5 text-[11px] font-medium {badge[st]}">{stateLabel(player?.state)}</span>
+            {/if}
+            {#if player?.isLive}
+              <span class="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-bold tracking-wide text-red-300">AO VIVO</span>
+            {/if}
+          </div>
+          {#if showPlayer}
+            {#if player?.title}
+              <p class="mt-1 truncate text-sm text-zinc-300" title={player.title}>{player.title}</p>
+            {:else}
+              <p class="mt-1 text-xs text-zinc-500 italic">Título não disponível pela API da Roku</p>
+            {/if}
+          {:else}
+            <p class="mt-1 text-xs text-zinc-500">
+              {status.activeApp?.kind === "menu" || !status.activeApp?.id ? "Na tela inicial" : "Nada sendo reproduzido"}
+            </p>
+          {/if}
+        </div>
+      </div>
+
+      {#if showPlayer && (position != null || player?.isLive)}
+        <div class="mt-4">
+          <ProgressBar value={position} max={duration} live={player?.isLive && duration == null} />
+          <div class="mt-1.5 flex items-center justify-between text-xs tabular-nums text-zinc-400">
+            <span class="text-zinc-200">{formatTime(position)}</span>
+            {#if remaining != null}
+              <span>faltam {formatTime(remaining)}</span>
+            {/if}
+            <span>{duration != null ? formatTime(duration) : player?.isLive ? "ao vivo" : "--:--"}</span>
+          </div>
+        </div>
+      {/if}
+    {/if}
+  </section>
+{/if}
