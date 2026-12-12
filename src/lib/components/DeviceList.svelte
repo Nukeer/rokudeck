@@ -8,11 +8,14 @@
 
 <aside class="flex h-full min-h-0 flex-col border-r border-zinc-800 bg-zinc-900/60">
   <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
-    <div>
-      <h1 class="text-sm font-semibold tracking-wide text-zinc-100">Roku Remote</h1>
-      <p class="text-xs text-zinc-500">
-        {#if remote.scanning}Procurando na rede…{:else}{remote.devices.length} dispositivo{remote.devices.length === 1 ? "" : "s"}{/if}
-      </p>
+    <div class="flex min-w-0 items-center gap-2.5">
+      <img src="/favicon.svg" alt="" class="size-8 shrink-0" />
+      <div class="min-w-0">
+        <h1 class="text-sm font-semibold tracking-wide text-zinc-100">RokuDeck</h1>
+        <p class="text-xs text-zinc-500">
+          {#if remote.scanning}Procurando na rede…{:else}{remote.devices.length} dispositivo{remote.devices.length === 1 ? "" : "s"}{/if}
+        </p>
+      </div>
     </div>
     <button
       class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
