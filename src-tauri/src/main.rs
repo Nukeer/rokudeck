@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-  roku_remote_lib::run();
+  rokudeck_lib::run();
 }

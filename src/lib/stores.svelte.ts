@@ -3,7 +3,7 @@ import * as api from "./api";
 import type { ActiveTvChannel, AppInfo, DeviceStatus, KnownDevice, MediaType, RokuDevice, RokuKey, TvChannel } from "./api";
 import { formatTime, normalizeState, stateSymbol, truncate } from "./format";
 
-const LAST_SERIAL_KEY = "roku-remote:lastSerial";
+const LAST_SERIAL_KEY = "rokudeck:lastSerial";
 const SELECTED_POLL_MS = 1000;
 const OTHERS_POLL_MS = 5000;
 const OTHERS_BACKOFF_MS = 30_000;
@@ -11,7 +11,7 @@ const TOOLTIP_REFRESH_MS = 10_000;
 const TV_CHANNEL_POLL_MS = 5000;
 const WAKE_RESCAN_MS = 8000;
 const WAKE_ATTEMPTS = 2;
-const FAVORITES_KEY = "roku-remote:favorites";
+const FAVORITES_KEY = "rokudeck:favorites";
 
 /** Keys that repeat while held (key_down / key_up) instead of a single send_key. */
 export const HOLD_KEYS: ReadonlySet<RokuKey> = new Set<RokuKey>([
