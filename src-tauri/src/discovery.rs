@@ -50,15 +50,17 @@ pub async fn discover() -> Vec<RokuDevice> {
       Ok(d) => Some(d),
       // Respondeu ao SSDP como Roku, mas recusa consultas (modo limitado) ou
       // falhou agora: inclui mesmo assim com o que sabemos.
-      Err(EcpError::Forbidden) | Err(EcpError::Status(_)) | Err(EcpError::Invalid(_)) => Some(RokuDevice {
-        ip: ip.to_string(),
-        serial: usn_serial.unwrap_or_else(|| ip.to_string()),
-        name: format!("Roku ({ip})"),
-        model: String::new(),
-        is_tv: false,
-        power_mode: String::new(),
-        macs: Vec::new(),
-      }),
+      Err(EcpError::Forbidden) | Err(EcpError::Status(_)) | Err(EcpError::Invalid(_)) => {
+        Some(RokuDevice {
+          ip: ip.to_string(),
+          serial: usn_serial.unwrap_or_else(|| ip.to_string()),
+          name: format!("Roku ({ip})"),
+          model: String::new(),
+          is_tv: false,
+          power_mode: String::new(),
+          macs: Vec::new(),
+        })
+      }
       Err(EcpError::Unreachable) => None,
     }
   });
@@ -67,7 +69,12 @@ pub async fn discover() -> Vec<RokuDevice> {
   }
 
   let mut list: Vec<RokuDevice> = by_serial.into_values().collect();
-  list.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()).then(a.ip.cmp(&b.ip)));
+  list.sort_by(|a, b| {
+    a.name
+      .to_lowercase()
+      .cmp(&b.name.to_lowercase())
+      .then(a.ip.cmp(&b.ip))
+  });
   list
 }
 
@@ -141,7 +148,11 @@ async fn ssdp_on(ip: Ipv4Addr) -> Vec<(Ipv4Addr, Option<String>)> {
       sent += 1;
       next_send = now + Duration::from_millis(400);
     }
-    let wake = if sent < SSDP_SENDS { next_send.min(deadline) } else { deadline };
+    let wake = if sent < SSDP_SENDS {
+      next_send.min(deadline)
+    } else {
+      deadline
+    };
     match tokio::time::timeout_at(wake, sock.recv_from(&mut buf)).await {
       Ok(Ok((n, _from))) => {
         if let Some(hit) = parse_ssdp_response(&String::from_utf8_lossy(&buf[..n])) {
@@ -165,7 +176,11 @@ async fn ssdp_search(locals: &[Ipv4Addr]) -> Vec<(Ipv4Addr, Option<String>)> {
   }
   let results = join_all(binds.into_iter().map(ssdp_on)).await;
   let mut seen = HashSet::new();
-  results.into_iter().flatten().filter(|(ip, _)| seen.insert(*ip)).collect()
+  results
+    .into_iter()
+    .flatten()
+    .filter(|(ip, _)| seen.insert(*ip))
+    .collect()
 }
 
 /// Extrai (IP, serial do USN) de uma resposta SSDP de um Roku.
@@ -174,7 +189,9 @@ pub fn parse_ssdp_response(resp: &str) -> Option<(Ipv4Addr, Option<String>)> {
   let mut usn = None;
   let mut is_roku = false;
   for line in resp.lines() {
-    let Some((k, v)) = line.split_once(':') else { continue };
+    let Some((k, v)) = line.split_once(':') else {
+      continue;
+    };
     let k = k.trim().to_ascii_lowercase();
     let v = v.trim();
     match k.as_str() {
@@ -186,14 +203,20 @@ pub fn parse_ssdp_response(resp: &str) -> Option<(Ipv4Addr, Option<String>)> {
   }
   let usn_serial = usn.as_deref().and_then(|u| {
     is_roku |= u.contains("roku:ecp");
-    u.rsplit(':').next().map(str::trim).filter(|s| !s.is_empty()).map(String::from)
+    u.rsplit(':')
+      .next()
+      .map(str::trim)
+      .filter(|s| !s.is_empty())
+      .map(String::from)
   });
   if !is_roku {
     return None;
   }
   // LOCATION: http://192.168.1.20:8060/
   let loc = location?;
-  let rest = loc.strip_prefix("http://").or_else(|| loc.strip_prefix("HTTP://"))?;
+  let rest = loc
+    .strip_prefix("http://")
+    .or_else(|| loc.strip_prefix("HTTP://"))?;
   let host = rest.split('/').next()?;
   let ip_str = host.split(':').next()?;
   let ip: Ipv4Addr = ip_str.parse().ok()?;
@@ -218,14 +241,20 @@ async fn scan_subnets(locals: &[Ipv4Addr]) -> Vec<RokuDevice> {
   prefixes.truncate(MAX_SCAN_SUBNETS);
 
   let sem = Arc::new(Semaphore::new(SCAN_CONCURRENCY));
-  let tasks = prefixes.iter().flat_map(|p| (1u8..=254).map(move |h| Ipv4Addr::new(p[0], p[1], p[2], h)));
+  let tasks = prefixes
+    .iter()
+    .flat_map(|p| (1u8..=254).map(move |h| Ipv4Addr::new(p[0], p[1], p[2], h)));
   let probes = tasks.filter(|ip| !own.contains(ip)).map(|ip| {
     let sem = sem.clone();
     async move {
       let open = {
         let _permit = sem.acquire().await.ok()?;
         matches!(
-          timeout(SCAN_TIMEOUT, TcpStream::connect(SocketAddrV4::new(ip, ECP_PORT))).await,
+          timeout(
+            SCAN_TIMEOUT,
+            TcpStream::connect(SocketAddrV4::new(ip, ECP_PORT))
+          )
+          .await,
           Ok(Ok(_))
         )
       };

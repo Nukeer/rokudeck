@@ -14,10 +14,36 @@ Configurações > Sistema > Configurações avançadas > Controle por apps móve
 
 /// Conjunto de teclas aceitas pelo ECP.
 pub const VALID_KEYS: &[&str] = &[
-  "Home", "Rev", "Fwd", "Play", "Select", "Left", "Right", "Down", "Up", "Back",
-  "InstantReplay", "Info", "Backspace", "Search", "Enter", "FindRemote", "VolumeDown",
-  "VolumeMute", "VolumeUp", "PowerOff", "PowerOn", "Power", "ChannelUp", "ChannelDown",
-  "InputTuner", "InputHDMI1", "InputHDMI2", "InputHDMI3", "InputHDMI4", "InputAV1",
+  "Home",
+  "Rev",
+  "Fwd",
+  "Play",
+  "Select",
+  "Left",
+  "Right",
+  "Down",
+  "Up",
+  "Back",
+  "InstantReplay",
+  "Info",
+  "Backspace",
+  "Search",
+  "Enter",
+  "FindRemote",
+  "VolumeDown",
+  "VolumeMute",
+  "VolumeUp",
+  "PowerOff",
+  "PowerOn",
+  "Power",
+  "ChannelUp",
+  "ChannelDown",
+  "InputTuner",
+  "InputHDMI1",
+  "InputHDMI2",
+  "InputHDMI3",
+  "InputHDMI4",
+  "InputAV1",
 ];
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -86,8 +112,16 @@ pub struct ActiveTvChannel {
 }
 
 /// Tipos de mídia aceitos por `/launch/<app>?mediaType=` (deep linking).
-pub const MEDIA_TYPES: &[&str] =
-  &["movie", "episode", "season", "series", "shortFormVideo", "tvSpecial", "live", "special"];
+pub const MEDIA_TYPES: &[&str] = &[
+  "movie",
+  "episode",
+  "season",
+  "series",
+  "shortFormVideo",
+  "tvSpecial",
+  "live",
+  "special",
+];
 
 /// Erros internos do ECP; convertidos em texto PT-BR para o frontend.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -153,7 +187,9 @@ pub fn validate_key(key: &str) -> Result<&'static str, String> {
 pub fn validate_app_id(id: &str) -> Result<(), String> {
   // Aceita '.' porque entradas de TV usam ids como "tvinput.hdmi1"; sem '/', e
   // sem ".." nem ponto inicial, não há como escapar do caminho.
-  let chars_ok = id.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.');
+  let chars_ok = id
+    .chars()
+    .all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '.');
   if !id.is_empty() && id.len() <= 64 && chars_ok && !id.starts_with('.') && !id.contains("..") {
     Ok(())
   } else {
@@ -169,7 +205,11 @@ pub fn validate_channel(ch: &str) -> Result<(), String> {
     && !ch.starts_with('.')
     && !ch.ends_with('.')
     && !ch.contains("..");
-  if ok { Ok(()) } else { Err(format!("Canal inválido: {ch}")) }
+  if ok {
+    Ok(())
+  } else {
+    Err(format!("Canal inválido: {ch}"))
+  }
 }
 
 pub fn validate_media_type(t: &str) -> Result<&'static str, String> {
@@ -243,7 +283,11 @@ fn check_status(resp: &reqwest::Response) -> Result<(), EcpError> {
 }
 
 async fn get_text(ip: Ipv4Addr, path: &str) -> Result<String, EcpError> {
-  let resp = client().get(url(ip, path)).send().await.map_err(map_send_err)?;
+  let resp = client()
+    .get(url(ip, path))
+    .send()
+    .await
+    .map_err(map_send_err)?;
   check_status(&resp)?;
   resp.text().await.map_err(map_send_err)
 }
@@ -328,25 +372,42 @@ pub fn search_path(keyword: &str, provider_id: Option<&str>, launch: bool) -> St
   path
 }
 
-pub async fn search_browse(ip: Ipv4Addr, keyword: &str, provider_id: Option<&str>, launch: bool) -> Result<(), EcpError> {
+pub async fn search_browse(
+  ip: Ipv4Addr,
+  keyword: &str,
+  provider_id: Option<&str>,
+  launch: bool,
+) -> Result<(), EcpError> {
   post(ip, &search_path(keyword, provider_id, launch)).await
 }
 
 /// Monta o caminho de deep link `/launch/<app>?contentId=..&mediaType=..`. Entradas já validadas.
 pub fn launch_content_path(app_id: &str, content_id: &str, media_type: Option<&str>) -> String {
-  let mut path = format!("/launch/{app_id}?contentId={}", encode_component(content_id));
+  let mut path = format!(
+    "/launch/{app_id}?contentId={}",
+    encode_component(content_id)
+  );
   if let Some(t) = media_type {
     path.push_str(&format!("&mediaType={}", encode_component(t)));
   }
   path
 }
 
-pub async fn launch_content(ip: Ipv4Addr, app_id: &str, content_id: &str, media_type: Option<&str>) -> Result<(), EcpError> {
+pub async fn launch_content(
+  ip: Ipv4Addr,
+  app_id: &str,
+  content_id: &str,
+  media_type: Option<&str>,
+) -> Result<(), EcpError> {
   post(ip, &launch_content_path(app_id, content_id, media_type)).await
 }
 
 pub async fn launch_tv_channel(ip: Ipv4Addr, channel: &str) -> Result<(), EcpError> {
-  post(ip, &format!("/launch/tvinput.dtv?ch={}", encode_component(channel))).await
+  post(
+    ip,
+    &format!("/launch/tvinput.dtv?ch={}", encode_component(channel)),
+  )
+  .await
 }
 
 /// Lista de canais da TV aberta. Vazia se o aparelho não for TV (404).
@@ -379,7 +440,8 @@ pub async fn send_text(ip: Ipv4Addr, text: &str) -> Result<(), EcpError> {
 // ---------------------------------------------------------------------------
 
 fn parse_doc(xml: &str) -> Result<roxmltree::Document<'_>, EcpError> {
-  roxmltree::Document::parse(xml.trim_start_matches('\u{feff}')).map_err(|e| EcpError::Invalid(e.to_string()))
+  roxmltree::Document::parse(xml.trim_start_matches('\u{feff}'))
+    .map_err(|e| EcpError::Invalid(e.to_string()))
 }
 
 fn child_text(node: roxmltree::Node, name: &str) -> Option<String> {
@@ -398,7 +460,13 @@ pub fn parse_device_info(ip: &str, xml: &str) -> Result<RokuDevice, EcpError> {
   let name = child_text(root, "user-device-name")
     .or_else(|| child_text(root, "friendly-device-name"))
     .or_else(|| child_text(root, "friendly-model-name"))
-    .unwrap_or_else(|| if model.is_empty() { format!("Roku ({ip})") } else { model.clone() });
+    .unwrap_or_else(|| {
+      if model.is_empty() {
+        format!("Roku ({ip})")
+      } else {
+        model.clone()
+      }
+    });
   let serial = child_text(root, "serial-number")
     .or_else(|| child_text(root, "device-id"))
     .unwrap_or_else(|| ip.to_string());
@@ -417,7 +485,9 @@ pub fn parse_device_info(ip: &str, xml: &str) -> Result<RokuDevice, EcpError> {
 fn parse_macs(root: roxmltree::Node) -> Vec<String> {
   let mut macs: Vec<String> = Vec::new();
   for tag in ["wifi-mac", "ethernet-mac"] {
-    if let Some(m) = child_text(root, tag).as_deref().and_then(crate::wol::normalize_mac)
+    if let Some(m) = child_text(root, tag)
+      .as_deref()
+      .and_then(crate::wol::normalize_mac)
       && !macs.contains(&m)
     {
       macs.push(m);
@@ -461,7 +531,12 @@ fn parse_percent(s: &str) -> Option<u32> {
   let t = s.trim().trim_end_matches('%').trim();
   t.parse::<u32>()
     .ok()
-    .or_else(|| t.parse::<f64>().ok().filter(|v| v.is_finite() && *v >= 0.0).map(|v| v.round() as u32))
+    .or_else(|| {
+      t.parse::<f64>()
+        .ok()
+        .filter(|v| v.is_finite() && *v >= 0.0)
+        .map(|v| v.round() as u32)
+    })
     .map(|v| v.min(100))
 }
 
@@ -476,7 +551,9 @@ pub fn parse_active_tv_channel(xml: &str) -> Result<Option<ActiveTvChannel>, Ecp
     root.children().find(|n| n.has_tag_name("channel"))
   };
   let Some(ch) = ch else { return Ok(None) };
-  let Some(number) = child_text(ch, "number") else { return Ok(None) };
+  let Some(number) = child_text(ch, "number") else {
+    return Ok(None);
+  };
   Ok(Some(ActiveTvChannel {
     number,
     name: child_text(ch, "name").unwrap_or_default(),
@@ -534,7 +611,12 @@ pub fn parse_apps(xml: &str) -> Result<Vec<AppInfo>, EcpError> {
 fn parse_ms(s: &str) -> Option<u64> {
   let t = s.trim();
   let t = t.strip_suffix("ms").unwrap_or(t).trim();
-  t.parse::<u64>().ok().or_else(|| t.parse::<f64>().ok().filter(|v| *v >= 0.0).map(|v| v as u64))
+  t.parse::<u64>().ok().or_else(|| {
+    t.parse::<f64>()
+      .ok()
+      .filter(|v| *v >= 0.0)
+      .map(|v| v as u64)
+  })
 }
 
 pub fn parse_media_player(xml: &str) -> Result<Option<PlayerInfo>, EcpError> {
@@ -557,7 +639,9 @@ pub fn parse_media_player(xml: &str) -> Result<Option<PlayerInfo>, EcpError> {
     .filter(|n| n.is_element() && !n.has_tag_name("plugin") && *n != root)
     .find_map(|n| {
       if n.tag_name().name().eq_ignore_ascii_case("title") {
-        n.text().map(|t| t.trim().to_string()).filter(|t| !t.is_empty())
+        n.text()
+          .map(|t| t.trim().to_string())
+          .filter(|t| !t.is_empty())
       } else {
         n.attributes()
           .find(|a| a.name().eq_ignore_ascii_case("title") || a.name().eq_ignore_ascii_case("name"))
@@ -566,7 +650,13 @@ pub fn parse_media_player(xml: &str) -> Result<Option<PlayerInfo>, EcpError> {
       }
     });
 
-  Ok(Some(PlayerInfo { state, position_ms, duration_ms, is_live, title }))
+  Ok(Some(PlayerInfo {
+    state,
+    position_ms,
+    duration_ms,
+    is_live,
+    title,
+  }))
 }
 
 #[cfg(test)]
@@ -624,7 +714,12 @@ mod tests {
     let a = parse_active_app(xml).unwrap().unwrap();
     assert_eq!(
       a,
-      AppInfo { id: "12".into(), name: "Netflix".into(), kind: "appl".into(), version: "4.1.218".into() }
+      AppInfo {
+        id: "12".into(),
+        name: "Netflix".into(),
+        kind: "appl".into(),
+        version: "4.1.218".into()
+      }
     );
   }
 
@@ -651,7 +746,9 @@ mod tests {
 
   #[test]
   fn media_player_idle_and_title() {
-    let p = parse_media_player(r#"<player error="false" state="close"/>"#).unwrap().unwrap();
+    let p = parse_media_player(r#"<player error="false" state="close"/>"#)
+      .unwrap()
+      .unwrap();
     assert_eq!(p.state, "close");
     assert_eq!(p.position_ms, None);
 
@@ -689,7 +786,8 @@ mod tests {
 
   // Respostas reais de uma Roku TV (AOC, sintonizador ISDB) sem canais escaneados
   // e rodando um app (fora do sintonizador).
-  const REAL_TV_CHANNELS_EMPTY: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<tv-channels />\n";
+  const REAL_TV_CHANNELS_EMPTY: &str =
+    "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<tv-channels />\n";
   const REAL_ACTIVE_CHANNEL_EMPTY: &str =
     "<?xml version=\"1.0\" encoding=\"UTF-8\" ?>\n<tv-channel>\n\t<channel />\n</tv-channel>\n";
 
@@ -733,8 +831,15 @@ mod tests {
 
   #[test]
   fn tv_channels_real_empty() {
-    assert!(parse_tv_channels(REAL_TV_CHANNELS_EMPTY).unwrap().is_empty());
-    assert_eq!(parse_active_tv_channel(REAL_ACTIVE_CHANNEL_EMPTY).unwrap(), None);
+    assert!(
+      parse_tv_channels(REAL_TV_CHANNELS_EMPTY)
+        .unwrap()
+        .is_empty()
+    );
+    assert_eq!(
+      parse_active_tv_channel(REAL_ACTIVE_CHANNEL_EMPTY).unwrap(),
+      None
+    );
   }
 
   #[test]
@@ -743,8 +848,18 @@ mod tests {
     assert_eq!(
       list,
       vec![
-        TvChannel { number: "7.1".into(), name: "Canal Sete HD".into(), kind: "air-digital".into(), hidden: false },
-        TvChannel { number: "13.2".into(), name: "Treze".into(), kind: "air-digital".into(), hidden: true },
+        TvChannel {
+          number: "7.1".into(),
+          name: "Canal Sete HD".into(),
+          kind: "air-digital".into(),
+          hidden: false
+        },
+        TvChannel {
+          number: "13.2".into(),
+          name: "Treze".into(),
+          kind: "air-digital".into(),
+          hidden: true
+        },
       ]
     );
   }
@@ -781,10 +896,21 @@ mod tests {
   fn device_info_macs() {
     let xml = "<device-info><serial-number>S1</serial-number><wifi-mac>84:C8:A0:00:11:22</wifi-mac>\
 <ethernet-mac>00:00:00:00:00:00</ethernet-mac></device-info>";
-    assert_eq!(parse_device_info("10.0.0.2", xml).unwrap().macs, vec!["84:c8:a0:00:11:22".to_string()]);
+    assert_eq!(
+      parse_device_info("10.0.0.2", xml).unwrap().macs,
+      vec!["84:c8:a0:00:11:22".to_string()]
+    );
     let xml = "<device-info><wifi-mac></wifi-mac><ethernet-mac>a8-4a-63-00-11-22</ethernet-mac></device-info>";
-    assert_eq!(parse_device_info("10.0.0.2", xml).unwrap().macs, vec!["a8:4a:63:00:11:22".to_string()]);
-    assert!(parse_device_info("10.0.0.2", DEVICE_INFO).unwrap().macs.is_empty());
+    assert_eq!(
+      parse_device_info("10.0.0.2", xml).unwrap().macs,
+      vec!["a8:4a:63:00:11:22".to_string()]
+    );
+    assert!(
+      parse_device_info("10.0.0.2", DEVICE_INFO)
+        .unwrap()
+        .macs
+        .is_empty()
+    );
   }
 
   #[test]
@@ -792,7 +918,18 @@ mod tests {
     for ok in ["7", "13", "7.1", "13.12", "2.1.3"] {
       assert!(validate_channel(ok).is_ok(), "{ok}");
     }
-    for bad in ["", ".", "7.", ".7", "7..1", "7a", "7/1", "7 1", "7&x=1", "12345678901234567"] {
+    for bad in [
+      "",
+      ".",
+      "7.",
+      ".7",
+      "7..1",
+      "7a",
+      "7/1",
+      "7 1",
+      "7&x=1",
+      "12345678901234567",
+    ] {
       assert!(validate_channel(bad).is_err(), "{bad}");
     }
   }
@@ -814,7 +951,10 @@ mod tests {
     assert!(validate_content_id(&"x".repeat(301)).is_err());
     assert!(validate_content_id("").is_err());
     assert!(validate_content_id("a\nb").is_err());
-    assert_eq!(validate_keyword("  Stranger Things "), Ok("Stranger Things"));
+    assert_eq!(
+      validate_keyword("  Stranger Things "),
+      Ok("Stranger Things")
+    );
     assert!(validate_keyword("   ").is_err());
     assert!(validate_keyword(&"é".repeat(200)).is_ok());
     assert!(validate_keyword(&"é".repeat(201)).is_err());
@@ -822,16 +962,25 @@ mod tests {
 
   #[test]
   fn query_paths_are_encoded() {
-    assert_eq!(search_path("a b&c", None, true), "/search/browse?keyword=a%20b%26c");
+    assert_eq!(
+      search_path("a b&c", None, true),
+      "/search/browse?keyword=a%20b%26c"
+    );
     assert_eq!(
       search_path("Coração", Some("12"), true),
       "/search/browse?keyword=Cora%C3%A7%C3%A3o&provider-id=12&launch=true"
     );
-    assert_eq!(search_path("x", Some("12"), false), "/search/browse?keyword=x&provider-id=12");
+    assert_eq!(
+      search_path("x", Some("12"), false),
+      "/search/browse?keyword=x&provider-id=12"
+    );
     assert_eq!(
       launch_content_path("12", "81/x?y=1&z", Some("movie")),
       "/launch/12?contentId=81%2Fx%3Fy%3D1%26z&mediaType=movie"
     );
-    assert_eq!(launch_content_path("837", "dQw4w9WgXcQ", None), "/launch/837?contentId=dQw4w9WgXcQ");
+    assert_eq!(
+      launch_content_path("837", "dQw4w9WgXcQ", None),
+      "/launch/837?contentId=dQw4w9WgXcQ"
+    );
   }
 }

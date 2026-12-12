@@ -33,7 +33,10 @@ pub struct KnownDevice {
 pub struct KnownDevices(Mutex<Option<Vec<KnownDevice>>>);
 
 pub fn now_secs() -> u64 {
-  SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
+  SystemTime::now()
+    .duration_since(UNIX_EPOCH)
+    .map(|d| d.as_secs())
+    .unwrap_or(0)
 }
 
 fn file_path(app: &AppHandle) -> Result<PathBuf, String> {
@@ -45,7 +48,9 @@ fn file_path(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn load(app: &AppHandle) -> Vec<KnownDevice> {
-  let Ok(path) = file_path(app) else { return Vec::new() };
+  let Ok(path) = file_path(app) else {
+    return Vec::new();
+  };
   match std::fs::read_to_string(&path) {
     Ok(text) => serde_json::from_str(&text).unwrap_or_else(|e| {
       log::warn!("known_devices.json inválido, ignorando: {e}");
@@ -63,7 +68,8 @@ fn save(app: &AppHandle, list: &[KnownDevice]) -> Result<(), String> {
   let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
   // Grava num arquivo temporário e renomeia, para não corromper em caso de queda.
   let tmp = path.with_extension("json.tmp");
-  std::fs::write(&tmp, json).map_err(|e| format!("Falha ao salvar dispositivos conhecidos: {e}"))?;
+  std::fs::write(&tmp, json)
+    .map_err(|e| format!("Falha ao salvar dispositivos conhecidos: {e}"))?;
   std::fs::rename(&tmp, &path).map_err(|e| format!("Falha ao salvar dispositivos conhecidos: {e}"))
 }
 
@@ -107,8 +113,15 @@ pub fn merge(list: &mut Vec<KnownDevice>, d: &RokuDevice, now: u64) -> bool {
 }
 
 impl KnownDevices {
-  fn with<R>(&self, app: &AppHandle, f: impl FnOnce(&mut Vec<KnownDevice>) -> R) -> Result<R, String> {
-    let mut guard = self.0.lock().map_err(|_| "Lista de dispositivos conhecidos indisponível")?;
+  fn with<R>(
+    &self,
+    app: &AppHandle,
+    f: impl FnOnce(&mut Vec<KnownDevice>) -> R,
+  ) -> Result<R, String> {
+    let mut guard = self
+      .0
+      .lock()
+      .map_err(|_| "Lista de dispositivos conhecidos indisponível")?;
     let list = guard.get_or_insert_with(|| load(app));
     Ok(f(list))
   }
@@ -131,12 +144,18 @@ impl KnownDevices {
   /// Lista ordenada do visto mais recentemente para o mais antigo.
   pub fn list(&self, app: &AppHandle) -> Result<Vec<KnownDevice>, String> {
     let mut out = self.with(app, |list| list.clone())?;
-    out.sort_by(|a, b| b.last_seen.cmp(&a.last_seen).then_with(|| a.name.cmp(&b.name)));
+    out.sort_by(|a, b| {
+      b.last_seen
+        .cmp(&a.last_seen)
+        .then_with(|| a.name.cmp(&b.name))
+    });
     Ok(out)
   }
 
   pub fn get(&self, app: &AppHandle, serial: &str) -> Result<Option<KnownDevice>, String> {
-    self.with(app, |list| list.iter().find(|k| k.serial == serial).cloned())
+    self.with(app, |list| {
+      list.iter().find(|k| k.serial == serial).cloned()
+    })
   }
 }
 
@@ -148,7 +167,11 @@ mod tests {
     RokuDevice {
       ip: ip.into(),
       serial: serial.into(),
-      name: if model.is_empty() { format!("Roku ({ip})") } else { "TV da Sala".into() },
+      name: if model.is_empty() {
+        format!("Roku ({ip})")
+      } else {
+        "TV da Sala".into()
+      },
       model: model.into(),
       is_tv: true,
       power_mode: String::new(),
@@ -159,11 +182,19 @@ mod tests {
   #[test]
   fn merge_inserts_updates_and_keeps_known_data() {
     let mut list = Vec::new();
-    assert!(merge(&mut list, &dev("S1", "192.168.1.3", "50U6125", &["84:c8:a0:00:11:22"]), 1000));
+    assert!(merge(
+      &mut list,
+      &dev("S1", "192.168.1.3", "50U6125", &["84:c8:a0:00:11:22"]),
+      1000
+    ));
     assert_eq!(list.len(), 1);
 
     // Mesma informação logo depois: não precisa gravar.
-    assert!(!merge(&mut list, &dev("S1", "192.168.1.3", "50U6125", &["84:c8:a0:00:11:22"]), 1010));
+    assert!(!merge(
+      &mut list,
+      &dev("S1", "192.168.1.3", "50U6125", &["84:c8:a0:00:11:22"]),
+      1010
+    ));
     assert_eq!(list[0].last_seen, 1010);
 
     // Visto parcialmente (modo limitado) em outro IP: mantém nome/modelo/MACs.
@@ -175,7 +206,11 @@ mod tests {
     assert_eq!(k.macs, vec!["84:c8:a0:00:11:22".to_string()]);
 
     // Sem mudanças mas após o intervalo: regrava para atualizar lastSeen.
-    assert!(merge(&mut list, &dev("S1", "192.168.1.9", "", &[]), 1020 + TOUCH_INTERVAL_SECS));
+    assert!(merge(
+      &mut list,
+      &dev("S1", "192.168.1.9", "", &[]),
+      1020 + TOUCH_INTERVAL_SECS
+    ));
   }
 
   #[test]
@@ -190,7 +225,11 @@ mod tests {
       last_seen: 5,
     };
     let json = serde_json::to_string(&k).unwrap();
-    assert!(json.contains("\"isTv\":true") && json.contains("\"lastIp\"") && json.contains("\"lastSeen\":5"));
+    assert!(
+      json.contains("\"isTv\":true")
+        && json.contains("\"lastIp\"")
+        && json.contains("\"lastSeen\":5")
+    );
     assert_eq!(serde_json::from_str::<KnownDevice>(&json).unwrap(), k);
   }
 }

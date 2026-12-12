@@ -25,22 +25,42 @@ fn remember(app: &AppHandle, known: &KnownDevices, devices: &[RokuDevice]) {
 }
 
 #[tauri::command]
-pub async fn discover_devices(app: AppHandle, known: State<'_, KnownDevices>) -> Result<Vec<RokuDevice>, String> {
+pub async fn discover_devices(
+  app: AppHandle,
+  known: State<'_, KnownDevices>,
+) -> Result<Vec<RokuDevice>, String> {
   let devices = discovery::discover().await;
   remember(&app, &known, &devices);
   Ok(devices)
 }
 
 #[tauri::command]
-pub async fn get_status(handle: AppHandle, known: State<'_, KnownDevices>, ip: String) -> Result<DeviceStatus, String> {
+pub async fn get_status(
+  handle: AppHandle,
+  known: State<'_, KnownDevices>,
+  ip: String,
+) -> Result<DeviceStatus, String> {
   let ip = ecp::validate_ip(&ip)?;
-  let (info, app, player) = tokio::join!(ecp::device_info(ip), ecp::active_app(ip), ecp::media_player(ip));
+  let (info, app, player) = tokio::join!(
+    ecp::device_info(ip),
+    ecp::active_app(ip),
+    ecp::media_player(ip)
+  );
 
-  let errors = [info.as_ref().err(), app.as_ref().err(), player.as_ref().err()];
-  if errors.iter().all(|e| matches!(e, Some(EcpError::Unreachable))) {
+  let errors = [
+    info.as_ref().err(),
+    app.as_ref().err(),
+    player.as_ref().err(),
+  ];
+  if errors
+    .iter()
+    .all(|e| matches!(e, Some(EcpError::Unreachable)))
+  {
     return Err(EcpError::Unreachable.to_string());
   }
-  let limited = errors.iter().any(|e| matches!(e, Some(EcpError::Forbidden)));
+  let limited = errors
+    .iter()
+    .any(|e| matches!(e, Some(EcpError::Forbidden)));
   if let Ok(d) = &info {
     remember(&handle, &known, std::slice::from_ref(d));
   }
@@ -60,11 +80,20 @@ pub async fn get_apps(ip: String) -> Result<Vec<AppInfo>, String> {
 }
 
 #[tauri::command]
-pub async fn get_app_icon(ip: String, app_id: String, cache: State<'_, IconCache>) -> Result<String, String> {
+pub async fn get_app_icon(
+  ip: String,
+  app_id: String,
+  cache: State<'_, IconCache>,
+) -> Result<String, String> {
   let addr = ecp::validate_ip(&ip)?;
   ecp::validate_app_id(&app_id)?;
   let key = (addr.to_string(), app_id.clone());
-  if let Some(url) = cache.0.lock().map_err(|_| "Cache de ícones indisponível")?.get(&key) {
+  if let Some(url) = cache
+    .0
+    .lock()
+    .map_err(|_| "Cache de ícones indisponível")?
+    .get(&key)
+  {
     return Ok(url.clone());
   }
   let (content_type, bytes) = ecp::app_icon(addr, &app_id).await?;
@@ -102,7 +131,12 @@ pub async fn launch_app(ip: String, app_id: String) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub async fn search_browse(ip: String, keyword: String, provider_id: Option<String>, launch: bool) -> Result<(), String> {
+pub async fn search_browse(
+  ip: String,
+  keyword: String,
+  provider_id: Option<String>,
+  launch: bool,
+) -> Result<(), String> {
   let ip = ecp::validate_ip(&ip)?;
   let keyword = ecp::validate_keyword(&keyword)?;
   if let Some(p) = &provider_id {
@@ -121,7 +155,10 @@ pub async fn launch_content(
   let ip = ecp::validate_ip(&ip)?;
   ecp::validate_app_id(&app_id)?;
   ecp::validate_content_id(&content_id)?;
-  let media_type = media_type.as_deref().map(ecp::validate_media_type).transpose()?;
+  let media_type = media_type
+    .as_deref()
+    .map(ecp::validate_media_type)
+    .transpose()?;
   Ok(ecp::launch_content(ip, &app_id, &content_id, media_type).await?)
 }
 
@@ -159,18 +196,29 @@ pub async fn launch_tv_channel(ip: String, channel: String) -> Result<(), String
 }
 
 #[tauri::command]
-pub fn get_known_devices(app: AppHandle, known: State<'_, KnownDevices>) -> Result<Vec<KnownDevice>, String> {
+pub fn get_known_devices(
+  app: AppHandle,
+  known: State<'_, KnownDevices>,
+) -> Result<Vec<KnownDevice>, String> {
   known.list(&app)
 }
 
 /// Acorda a TV: magic packets para cada MAC conhecido e, em seguida, tenta
 /// `PowerOn` via ECP (TVs em modo de espera com inicialização rápida).
 #[tauri::command]
-pub async fn wake_device(app: AppHandle, known: State<'_, KnownDevices>, serial: String) -> Result<(), String> {
+pub async fn wake_device(
+  app: AppHandle,
+  known: State<'_, KnownDevices>,
+  serial: String,
+) -> Result<(), String> {
   let device = known
     .get(&app, &serial)?
     .ok_or_else(|| format!("Dispositivo desconhecido: {serial}"))?;
-  let macs: Vec<[u8; 6]> = device.macs.iter().filter_map(|m| wol::parse_mac(m)).collect();
+  let macs: Vec<[u8; 6]> = device
+    .macs
+    .iter()
+    .filter_map(|m| wol::parse_mac(m))
+    .collect();
   if macs.is_empty() {
     return Err(format!(
       "Nenhum endereço MAC conhecido para \"{}\"; conecte-se à TV ligada ao menos uma vez.",
@@ -190,7 +238,9 @@ pub async fn wake_device(app: AppHandle, known: State<'_, KnownDevices>, serial:
 
 #[tauri::command]
 pub fn set_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
-  let tray = app.tray_by_id(TRAY_ID).ok_or("Ícone da bandeja não encontrado")?;
+  let tray = app
+    .tray_by_id(TRAY_ID)
+    .ok_or("Ícone da bandeja não encontrado")?;
   let text: String = text.chars().take(120).collect();
   tray
     .set_tooltip(Some(text))

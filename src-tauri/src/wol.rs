@@ -38,7 +38,11 @@ pub fn parse_mac(s: &str) -> Option<[u8; 6]> {
 
 /// Formato canônico guardado em disco: "aa:bb:cc:dd:ee:ff".
 pub fn format_mac(mac: &[u8; 6]) -> String {
-  mac.iter().map(|b| format!("{b:02x}")).collect::<Vec<_>>().join(":")
+  mac
+    .iter()
+    .map(|b| format!("{b:02x}"))
+    .collect::<Vec<_>>()
+    .join(":")
 }
 
 /// Normaliza um MAC em texto; `None` se vazio, inválido ou nulo.
@@ -74,7 +78,11 @@ fn broadcast_socket(bind: Ipv4Addr) -> std::io::Result<UdpSocket> {
 /// /24 de `last_ip`, nas portas 9 e 7. Usa um socket genérico e, se houver,
 /// outro preso à interface local da mesma /24 (no Windows o broadcast
 /// limitado sai por uma única interface). Retorna quantos envios deram certo.
-pub async fn send_magic_packets(macs: &[[u8; 6]], last_ip: Option<Ipv4Addr>, locals: &[Ipv4Addr]) -> usize {
+pub async fn send_magic_packets(
+  macs: &[[u8; 6]],
+  last_ip: Option<Ipv4Addr>,
+  locals: &[Ipv4Addr],
+) -> usize {
   let mut binds = vec![Ipv4Addr::UNSPECIFIED];
   if let Some(ip) = last_ip {
     let net = &ip.octets()[..3];
@@ -89,12 +97,18 @@ pub async fn send_magic_packets(macs: &[[u8; 6]], last_ip: Option<Ipv4Addr>, loc
 
   let mut ok = 0usize;
   for bind in binds {
-    let Ok(sock) = broadcast_socket(bind) else { continue };
+    let Ok(sock) = broadcast_socket(bind) else {
+      continue;
+    };
     for mac in macs {
       let packet = magic_packet(mac);
       for target in &targets {
         for port in WOL_PORTS {
-          if sock.send_to(&packet, SocketAddrV4::new(*target, port)).await.is_ok() {
+          if sock
+            .send_to(&packet, SocketAddrV4::new(*target, port))
+            .await
+            .is_ok()
+          {
             ok += 1;
           }
         }
@@ -125,7 +139,10 @@ mod tests {
     assert_eq!(parse_mac("a8:4a:63:0a:bc:fd"), Some(expected));
     assert_eq!(parse_mac("A8-4A-63-0A-BC-FD"), Some(expected));
     assert_eq!(parse_mac(" a84a630abcfd "), Some(expected));
-    assert_eq!(normalize_mac("A8-4A-63-0A-BC-FD").as_deref(), Some("a8:4a:63:0a:bc:fd"));
+    assert_eq!(
+      normalize_mac("A8-4A-63-0A-BC-FD").as_deref(),
+      Some("a8:4a:63:0a:bc:fd")
+    );
   }
 
   #[test]
@@ -139,11 +156,18 @@ mod tests {
     assert_eq!(parse_mac("a8:4a-63:0a:bc:fd"), None);
     assert_eq!(parse_mac("+8:4a:63:0a:bc:fd"), None);
     assert_eq!(parse_mac("a8:4a:63:0a:bc:fdé"), None);
-    assert_eq!(parse_mac("a84a630abcé"), None, "12 bytes não-ASCII não pode causar pânico");
+    assert_eq!(
+      parse_mac("a84a630abcé"),
+      None,
+      "12 bytes não-ASCII não pode causar pânico"
+    );
   }
 
   #[test]
   fn broadcast_of_subnet() {
-    assert_eq!(subnet_broadcast(Ipv4Addr::new(192, 168, 1, 3)), Ipv4Addr::new(192, 168, 1, 255));
+    assert_eq!(
+      subnet_broadcast(Ipv4Addr::new(192, 168, 1, 3)),
+      Ipv4Addr::new(192, 168, 1, 255)
+    );
   }
 }
