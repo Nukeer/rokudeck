@@ -14,6 +14,9 @@
   const duration = $derived(player?.durationMs && player.durationMs > 0 ? player.durationMs : null);
   const remaining = $derived(position != null && duration != null ? Math.max(0, duration - position) : null);
   const showPlayer = $derived(player != null && st !== "stop");
+  const live = $derived(remote.liveChannel);
+  const signal = $derived(live?.signalQuality != null ? Math.max(0, Math.min(100, live.signalQuality)) : null);
+  const signalColor = $derived(signal == null ? "" : signal >= 60 ? "bg-emerald-500" : signal >= 30 ? "bg-amber-400" : "bg-red-500");
 
   const badge: Record<string, string> = {
     play: "bg-emerald-500/15 text-emerald-300",
@@ -56,6 +59,46 @@
         <div class="h-[72px] w-24 rounded-lg bg-zinc-800"></div>
         <div class="h-4 w-40 rounded bg-zinc-800"></div>
       </div>
+    {:else if remote.onLiveTv}
+      <div class="flex items-center gap-4">
+        <AppIcon ip={device.ip} appId={status.activeApp?.id} name={status.activeApp?.name ?? "TV"} class="h-[72px] w-24" />
+        <div class="min-w-0 flex-1">
+          <div class="flex flex-wrap items-center gap-2">
+            {#if live}
+              <span class="rounded-md bg-violet-600 px-1.5 py-0.5 font-mono text-xs font-semibold text-white tabular-nums">{live.number}</span>
+              <span class="truncate text-sm font-medium text-zinc-200">{live.name || "Canal sem nome"}</span>
+            {:else}
+              <span class="truncate text-sm font-medium text-zinc-200">{status.activeApp?.name ?? "TV ao vivo"}</span>
+            {/if}
+            <span class="rounded-full bg-red-500/20 px-2 py-0.5 text-[11px] font-bold tracking-wide text-red-300">AO VIVO</span>
+            {#if live?.programRating}
+              <span class="rounded border border-zinc-600 px-1.5 text-[11px] font-semibold text-zinc-300" title="Classificação indicativa"
+                >{live.programRating}</span
+              >
+            {/if}
+          </div>
+          {#if live?.programTitle}
+            <p class="mt-1 truncate text-base font-semibold text-zinc-50" title={live.programTitle}>{live.programTitle}</p>
+          {:else if live}
+            <p class="mt-1 text-xs text-zinc-500 italic">Programação não informada pela emissora</p>
+          {:else}
+            <p class="mt-1 text-xs text-zinc-500">Carregando canal…</p>
+          {/if}
+        </div>
+      </div>
+      {#if live?.programDescription}
+        <p class="mt-3 line-clamp-2 text-xs leading-relaxed text-zinc-400" title={live.programDescription}>{live.programDescription}</p>
+      {/if}
+      {#if signal != null}
+        <div class="mt-4 flex items-center gap-2 text-xs text-zinc-400">
+          <Icon name="signal" class="size-4 shrink-0 text-zinc-500" />
+          <span class="shrink-0">Sinal</span>
+          <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-800" role="meter" aria-label="Qualidade do sinal" aria-valuemin={0} aria-valuemax={100} aria-valuenow={signal}>
+            <div class="h-full rounded-full transition-[width] duration-300 {signalColor}" style="width: {signal}%"></div>
+          </div>
+          <span class="w-9 shrink-0 text-right tabular-nums text-zinc-300">{signal}%</span>
+        </div>
+      {/if}
     {:else}
       <div class="flex items-center gap-4">
         <AppIcon ip={device.ip} appId={status.activeApp?.id} name={status.activeApp?.name ?? "?"} class="h-[72px] w-24" />

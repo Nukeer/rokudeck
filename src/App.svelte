@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import type { RokuKey } from "./lib/api";
-  import { remote } from "./lib/stores.svelte";
+  import { HOLD_KEYS, remote } from "./lib/stores.svelte";
   import DeviceList from "./lib/components/DeviceList.svelte";
   import NowPlaying from "./lib/components/NowPlaying.svelte";
   import Remote from "./lib/components/Remote.svelte";
@@ -10,6 +10,23 @@
   import Toast from "./lib/components/Toast.svelte";
   import ShortcutsHelp from "./lib/components/ShortcutsHelp.svelte";
   import Icon from "./lib/components/Icon.svelte";
+  import SearchPanel from "./lib/components/SearchPanel.svelte";
+  import LinkPanel from "./lib/components/LinkPanel.svelte";
+  import ChannelList from "./lib/components/ChannelList.svelte";
+  import OfflinePanel from "./lib/components/OfflinePanel.svelte";
+
+  type Tab = "now" | "apps" | "search" | "channels";
+  let tab = $state<Tab>("now");
+  const tabs = $derived(
+    [
+      { id: "now", label: "Agora", icon: "play" },
+      { id: "apps", label: "Apps", icon: "grid" },
+      { id: "search", label: "Buscar & Links", icon: "search" },
+      ...(remote.selected?.isTv ? [{ id: "channels", label: "Canais", icon: "antenna" }] : []),
+    ] as { id: Tab; label: string; icon: string }[],
+  );
+  // The "Canais" tab only exists for TVs.
+  const activeTab = $derived(tabs.some((t) => t.id === tab) ? tab : "now");
 
   onMount(() => {
     void remote.discover();
@@ -44,9 +61,35 @@
     return el.isContentEditable || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
   }
 
+  /** Keyboard holds, keyed by e.code so the release matches even if Shift changed e.key ("+" vs "="). */
+  const keyboardHolds = new Map<string, RokuKey>();
+
+  function onKeyup(e: KeyboardEvent) {
+    const key = keyboardHolds.get(e.code);
+    if (!key) return;
+    keyboardHolds.delete(e.code);
+    remote.holdEnd(key);
+  }
+
+  function releaseAll() {
+    keyboardHolds.clear();
+    remote.releaseAll();
+  }
+
   function onKeydown(e: KeyboardEvent) {
-    if (!remote.selected || e.ctrlKey || e.metaKey || e.altKey || e.repeat && e.key.length === 1) return;
+    if (!remote.selected || e.ctrlKey || e.metaKey || e.altKey) return;
     if (isEditable(e.target)) return;
+
+    // Press-and-hold keys (outside typing mode): key_down now, key_up on keyup; OS auto-repeat ignored.
+    const holdKey = !remote.typingMode ? shortcutMap[e.key.length === 1 ? e.key.toLowerCase() : e.key] : undefined;
+    if (holdKey && HOLD_KEYS.has(holdKey)) {
+      e.preventDefault();
+      if (e.repeat || keyboardHolds.has(e.code)) return;
+      keyboardHolds.set(e.code, holdKey);
+      remote.holdStart(holdKey);
+      return;
+    }
+    if (e.repeat && e.key.length === 1) return;
 
     let handled = true;
     if (remote.typingMode) {
@@ -70,12 +113,13 @@
   }
 </script>
 
-<svelte:window onkeydown={onKeydown} />
+<svelte:window onkeydown={onKeydown} onkeyup={onKeyup} onblur={releaseAll} />
+<svelte:document onvisibilitychange={() => document.hidden && releaseAll()} />
 
 <div class="grid h-screen min-h-[600px] min-w-[900px] grid-cols-[230px_minmax(0,1fr)_300px] max-[1000px]:grid-cols-[200px_minmax(0,1fr)_272px] overflow-hidden bg-zinc-950 text-zinc-100">
   <DeviceList />
 
-  {#if remote.devices.length === 0}
+  {#if remote.devices.length === 0 && remote.offline.length === 0}
     <main class="col-span-2 flex items-center justify-center p-8">
       {#if remote.scanning || !remote.hasScanned}
         <div class="flex flex-col items-center gap-4 text-center">
@@ -117,16 +161,46 @@
         </div>
       {/if}
     </main>
+  {:else if remote.selectedOffline}
+    <main class="flex min-h-0 flex-col overflow-y-auto p-4">
+      <OfflinePanel device={remote.selectedOffline} />
+    </main>
+    <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">
+      <Remote />
+    </div>
   {:else}
-    <main class="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
-      <div class="-mb-1 flex items-center justify-between">
-        <span class="text-xs font-semibold tracking-wider text-zinc-500 uppercase">Agora na tela</span>
-        <ShortcutsHelp />
+    <main class="flex min-h-0 flex-col">
+      <div class="flex items-center gap-2 border-b border-zinc-800 px-4 pt-3">
+        <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Seções">
+          {#each tabs as t (t.id)}
+            <button
+              role="tab"
+              aria-selected={activeTab === t.id}
+              class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 transition-colors {activeTab === t.id
+                ? 'border-violet-500 text-zinc-50'
+                : 'border-transparent text-zinc-400 hover:text-zinc-200'}"
+              onclick={() => (tab = t.id)}
+            >
+              <Icon name={t.icon} class="size-4 max-[1000px]:hidden" />{t.label}
+            </button>
+          {/each}
+        </div>
+        <div class="-mt-2 shrink-0"><ShortcutsHelp /></div>
       </div>
-      <NowPlaying />
-      <TextInput />
-      <div class="flex min-h-[220px] flex-1 flex-col">
-        <AppGrid />
+      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4" role="tabpanel">
+        {#if activeTab === "now"}
+          <NowPlaying />
+          <TextInput />
+        {:else if activeTab === "apps"}
+          <div class="flex min-h-[220px] flex-1 flex-col">
+            <AppGrid collapsible={false} />
+          </div>
+        {:else if activeTab === "search"}
+          <SearchPanel />
+          <LinkPanel />
+        {:else}
+          <ChannelList />
+        {/if}
       </div>
     </main>
     <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">

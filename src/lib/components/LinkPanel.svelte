@@ -1,0 +1,197 @@
+<script lang="ts">
+  import type { MediaType } from "../api";
+  import { MEDIA_TYPES, YOUTUBE_APP_ID, parseYouTubeId } from "../links";
+  import { favorites, remote, type Favorite } from "../stores.svelte";
+  import AppIcon from "./AppIcon.svelte";
+  import Icon from "./Icon.svelte";
+
+  const ip = $derived(remote.selected?.ip ?? "");
+  const apps = $derived(
+    remote.appsFor === remote.selectedSerial ? remote.apps.filter((a) => a.kind !== "tvin" && a.kind !== "menu") : [],
+  );
+
+  $effect(() => {
+    if (remote.selectedSerial) remote.loadApps();
+  });
+
+  function appName(appId: string): string {
+    if (appId === YOUTUBE_APP_ID && !apps.some((a) => a.id === appId)) return "YouTube";
+    return apps.find((a) => a.id === appId)?.name ?? `App ${appId}`;
+  }
+
+  function mediaLabel(type: MediaType | null): string {
+    return MEDIA_TYPES.find((m) => m.value === type)?.label ?? "";
+  }
+
+  // --- YouTube link --------------------------------------------------------
+  let link = $state("");
+  let linkError = $state<string | null>(null);
+  const videoId = $derived(parseYouTubeId(link));
+
+  function parseOrComplain(): string | null {
+    if (!link.trim()) return null;
+    if (!videoId) {
+      linkError = "Link inválido. Use um link de vídeo do YouTube (watch, youtu.be, shorts, live ou embed).";
+      return null;
+    }
+    linkError = null;
+    return videoId;
+  }
+
+  async function openLink(e: SubmitEvent) {
+    e.preventDefault();
+    const id = parseOrComplain();
+    if (id) await remote.launchContent(YOUTUBE_APP_ID, id, "live", "vídeo do YouTube");
+  }
+
+  function saveLink() {
+    const id = parseOrComplain();
+    if (!id) return;
+    form = { name: `YouTube ${id}`, appId: YOUTUBE_APP_ID, contentId: id, mediaType: "live" };
+    formOpen = true;
+  }
+
+  // --- Favorites -----------------------------------------------------------
+  type Draft = { name: string; appId: string; contentId: string; mediaType: MediaType | "" };
+  const emptyDraft = (): Draft => ({ name: "", appId: "", contentId: "", mediaType: "" });
+  let formOpen = $state(false);
+  let form = $state<Draft>(emptyDraft());
+  const formValid = $derived(form.name.trim() !== "" && form.appId !== "" && form.contentId.trim() !== "");
+
+  function saveFavorite(e: SubmitEvent) {
+    e.preventDefault();
+    if (!formValid) return;
+    favorites.add({
+      name: form.name.trim(),
+      appId: form.appId,
+      contentId: form.contentId.trim(),
+      mediaType: form.mediaType || null,
+    });
+    form = emptyDraft();
+    formOpen = false;
+  }
+
+  function launchFavorite(f: Favorite) {
+    void remote.launchContent(f.appId, f.contentId, f.mediaType, f.name);
+  }
+
+  const inputClass =
+    "min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none";
+</script>
+
+<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Abrir link</h3>
+  <p class="mb-3 text-xs text-zinc-500">Cole um link do YouTube para abrir o vídeo direto na TV.</p>
+  <form class="flex gap-2" onsubmit={openLink}>
+    <input
+      bind:value={link}
+      oninput={() => (linkError = null)}
+      placeholder="Cole um link do YouTube"
+      class="{inputClass} flex-1"
+      aria-invalid={linkError != null}
+      disabled={!remote.selected}
+    />
+    <button
+      type="submit"
+      class="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+      disabled={!remote.selected || !link.trim()}
+    >
+      <Icon name="play" class="size-4" />Abrir
+    </button>
+    <button
+      type="button"
+      class="flex items-center rounded-xl bg-zinc-800 px-3 text-zinc-300 hover:bg-zinc-700 disabled:opacity-40"
+      title="Salvar nos favoritos"
+      aria-label="Salvar nos favoritos"
+      disabled={!link.trim()}
+      onclick={saveLink}
+    >
+      <Icon name="heart" class="size-4" />
+    </button>
+  </form>
+  {#if linkError}
+    <p class="mt-2 text-xs text-red-300">{linkError}</p>
+  {:else if videoId}
+    <p class="mt-2 text-xs text-zinc-500">Vídeo <code class="text-zinc-300">{videoId}</code></p>
+  {/if}
+</section>
+
+<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+  <div class="mb-3 flex items-center justify-between">
+    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+      Favoritos {#if favorites.items.length}<span class="text-zinc-600">({favorites.items.length})</span>{/if}
+    </h3>
+    <button
+      class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+      aria-expanded={formOpen}
+      onclick={() => {
+        if (formOpen) form = emptyDraft();
+        formOpen = !formOpen;
+      }}
+    >
+      <Icon name={formOpen ? "x" : "plus"} class="size-3.5" />{formOpen ? "Cancelar" : "Adicionar"}
+    </button>
+  </div>
+
+  {#if formOpen}
+    <form class="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-zinc-950/60 p-3" onsubmit={saveFavorite}>
+      <input bind:value={form.name} placeholder="Nome" class="{inputClass} col-span-2" />
+      <select bind:value={form.appId} class="{inputClass}" aria-label="App">
+        <option value="" disabled>Escolha o app…</option>
+        {#if form.appId && !apps.some((a) => a.id === form.appId)}
+          <option value={form.appId}>{appName(form.appId)}</option>
+        {/if}
+        {#each apps as app (app.id)}
+          <option value={app.id}>{app.name}</option>
+        {/each}
+      </select>
+      <select bind:value={form.mediaType} class="{inputClass}" aria-label="Tipo de mídia">
+        <option value="">Tipo (opcional)</option>
+        {#each MEDIA_TYPES as m (m.value)}
+          <option value={m.value}>{m.label}</option>
+        {/each}
+      </select>
+      <input bind:value={form.contentId} placeholder="ID do conteúdo (contentId)" class="{inputClass} col-span-2" />
+      <button
+        type="submit"
+        class="col-span-2 rounded-xl bg-violet-600 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+        disabled={!formValid}>Salvar favorito</button
+      >
+    </form>
+  {/if}
+
+  {#if favorites.items.length === 0}
+    {#if !formOpen}
+      <p class="text-sm text-zinc-500">Nenhum favorito ainda. Salve um link do YouTube ou adicione um conteúdo de qualquer app.</p>
+    {/if}
+  {:else}
+    <ul class="space-y-1.5">
+      {#each favorites.items as f (f.id)}
+        <li class="group flex items-center gap-2 rounded-xl p-1.5 hover:bg-zinc-800/70">
+          <button
+            class="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-50"
+            title="Abrir {f.name}"
+            disabled={!remote.selected}
+            onclick={() => launchFavorite(f)}
+          >
+            <AppIcon {ip} appId={f.appId} name={appName(f.appId)} class="h-8 w-11" />
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm text-zinc-100">{f.name}</span>
+              <span class="block truncate text-[11px] text-zinc-500">
+                {appName(f.appId)}{#if f.mediaType} · {mediaLabel(f.mediaType)}{/if} · {f.contentId}
+              </span>
+            </span>
+          </button>
+          <button
+            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+            title="Remover favorito"
+            aria-label="Remover {f.name}"
+            onclick={() => favorites.remove(f.id)}
+          >
+            <Icon name="trash" class="size-4" />
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+</section>

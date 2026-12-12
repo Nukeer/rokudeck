@@ -85,5 +85,35 @@
         </div>
       </button>
     {/each}
+
+    {#if remote.offline.length > 0}
+      <h2 class="px-2 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">Desligadas / fora da rede</h2>
+      {#each remote.offline as known (known.serial)}
+        {@const active = known.serial === remote.selectedSerial}
+        {@const waking = remote.waking.has(known.serial)}
+        <div
+          class="flex items-center gap-2 rounded-xl border p-2 pl-3 transition-colors {active
+            ? 'border-zinc-600 bg-zinc-800/60'
+            : 'border-transparent hover:bg-zinc-800/50'}"
+        >
+          <button class="flex min-w-0 flex-1 items-center gap-2 text-left opacity-60" onclick={() => remote.select(known.serial)}>
+            <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-zinc-500" />
+            <span class="min-w-0">
+              <span class="block truncate text-sm text-zinc-300">{known.name}</span>
+              <span class="block truncate text-[11px] text-zinc-500">{waking ? "Aguardando resposta…" : "Desligada"}</span>
+            </span>
+          </button>
+          <button
+            class="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2 text-[11px] font-medium text-zinc-200 hover:bg-violet-600 hover:text-white disabled:pointer-events-none disabled:opacity-70"
+            title="Ligar pela rede (Wake-on-LAN)"
+            disabled={waking}
+            onclick={() => remote.wake(known.serial)}
+          >
+            <Icon name={waking ? "refresh" : "power"} class="size-3.5 {waking ? 'animate-spin' : ''}" />
+            {waking ? "Ligando…" : "Ligar"}
+          </button>
+        </div>
+      {/each}
+    {/if}
   </div>
 </aside>

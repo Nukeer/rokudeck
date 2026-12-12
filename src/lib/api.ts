@@ -31,6 +31,39 @@ export interface DeviceStatus {
   limited: boolean;
 }
 
+export interface TvChannel {
+  number: string;
+  name: string;
+  kind: string;
+  hidden: boolean;
+}
+
+export interface ActiveTvChannel {
+  number: string;
+  name: string;
+  programTitle: string | null;
+  programDescription: string | null;
+  programRating: string | null;
+  signalQuality: number | null;
+}
+
+export interface KnownDevice {
+  serial: string;
+  name: string;
+  model: string;
+  isTv: boolean;
+  lastIp: string;
+  macs: string[];
+  /** Unix seconds. */
+  lastSeen: number;
+}
+
+export type MediaType =
+  | "movie" | "episode" | "season" | "series" | "shortFormVideo" | "tvSpecial" | "live" | "special";
+
+/** App id of the live TV tuner input on Roku TVs. */
+export const LIVE_TV_APP_ID = "tvinput.dtv";
+
 export type RokuKey =
   | "Home" | "Rev" | "Fwd" | "Play" | "Select" | "Left" | "Right" | "Down" | "Up" | "Back"
   | "InstantReplay" | "Info" | "Backspace" | "Search" | "Enter" | "FindRemote"
@@ -79,10 +112,12 @@ const mockApps: AppInfo[] = [
   { id: "2285", name: "Globoplay", kind: "appl", version: "4.4" },
   { id: "22297", name: "Spotify", kind: "appl", version: "3.0" },
   { id: "tvinput.hdmi1", name: "HDMI 1", kind: "tvin", version: "1.0" },
+  { id: "tvinput.dtv", name: "TV ao vivo", kind: "tvin", version: "1.0" },
 ];
 const mockColors: Record<string, string> = {
   "12": "#e50914", "837": "#ff0000", "13": "#00a8e1", "291097": "#113ccf",
   "61322": "#002be7", "2285": "#f24f00", "22297": "#1db954", "tvinput.hdmi1": "#52525b",
+  "tvinput.dtv": "#0f766e",
 };
 
 const mockDevices: RokuDevice[] = [
@@ -91,15 +126,64 @@ const mockDevices: RokuDevice[] = [
 ];
 
 const mockTvIp = mockDevices[0].ip;
+const mockBoxIp = mockDevices[1].ip;
 const mockHome: AppInfo = { id: "", name: "Início", kind: "menu", version: "" };
+
+/** A TV that was seen before but is currently off (not answering discovery). */
+const mockOffline: RokuDevice = {
+  ip: "192.168.0.63", serial: "X00000CCCC03", name: "Escritório", model: "Roku TV 43\"", isTv: true, powerMode: "Ready",
+};
+const mockWoken = { at: 0 };
+
+const mockKnown: KnownDevice[] = [...mockDevices, mockOffline].map((d, i) => ({
+  serial: d.serial,
+  name: d.name,
+  model: d.model,
+  isTv: d.isTv,
+  lastIp: d.ip,
+  macs: [`aa:bb:cc:dd:ee:0${i + 1}`],
+  lastSeen: Math.floor(Date.now() / 1000) - (d === mockOffline ? 3 * 86400 : 60),
+}));
+
+const mockChannels: TvChannel[] = [
+  { number: "2.1", name: "TV Cultura", kind: "air-digital", hidden: false },
+  { number: "4.1", name: "SBT", kind: "air-digital", hidden: false },
+  { number: "5.1", name: "Globo", kind: "air-digital", hidden: false },
+  { number: "7.1", name: "Record", kind: "air-digital", hidden: false },
+  { number: "9.1", name: "RedeTV!", kind: "air-digital", hidden: false },
+  { number: "11.1", name: "Gazeta", kind: "air-digital", hidden: false },
+  { number: "13.1", name: "Band", kind: "air-digital", hidden: false },
+  { number: "13.2", name: "BandNews", kind: "air-digital", hidden: true },
+  { number: "21.1", name: "Canal Shop", kind: "air-digital", hidden: true },
+];
+const mockTuned = { number: "5.1" };
+
+const mockPrograms: Record<string, Omit<ActiveTvChannel, "number" | "name">> = {
+  "5.1": {
+    programTitle: "Jornal Hoje",
+    programDescription:
+      "As principais notícias do Brasil e do mundo, com reportagens especiais, previsão do tempo e o resumo do esporte do dia.",
+    programRating: "L",
+    signalQuality: 82,
+  },
+  "7.1": { programTitle: "Balanço Geral", programDescription: null, programRating: "12", signalQuality: 64 },
+};
 
 async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   await sleep(cmd === "discover_devices" ? 1200 : 60);
   switch (cmd) {
-    case "discover_devices":
-      return mockDevices.map((d) => ({ ...d })) as T;
+    case "discover_devices": {
+      const list = mockDevices.map((d) => ({ ...d }));
+      if (mockWoken.at && Date.now() - mockWoken.at > 6000) list.push({ ...mockOffline, powerMode: "PowerOn" });
+      return list as T;
+    }
     case "get_status": {
       if (args.ip === mockTvIp) {
+        return { activeApp: mockApps.find((a) => a.id === LIVE_TV_APP_ID)!, player: {
+          state: "play", positionMs: null, durationMs: null, isLive: true, title: null,
+        }, powerMode: "PowerOn", limited: false } as T;
+      }
+      if (args.ip === mockBoxIp) {
         const durationMs = 2 * 3600_000 + 1000;
         const status: DeviceStatus = {
           activeApp: mockApps[0],
@@ -127,13 +211,40 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       return `data:image/svg+xml;base64,${btoa(svg)}` as T;
     }
     case "send_key":
-      if (args.ip === mockTvIp && args.key === "Play") {
+      if (args.ip === mockBoxIp && args.key === "Play") {
         mockPlayState.offsetMs = mockPosition();
         mockPlayState.since = Date.now();
         mockPlayState.playing = !mockPlayState.playing;
       }
       console.info("[mock] send_key", args);
       return undefined as T;
+    case "get_known_devices":
+      return mockKnown.map((d) => ({ ...d })) as T;
+    case "wake_device":
+      if (!mockKnown.some((d) => d.serial === args.serial)) throw new Error("Dispositivo desconhecido.");
+      mockWoken.at = Date.now();
+      console.info("[mock] wake_device", args);
+      return undefined as T;
+    case "get_tv_channels":
+      if (args.ip !== mockTvIp) throw new Error("Este dispositivo não tem sintonizador de TV.");
+      return mockChannels.map((c) => ({ ...c })) as T;
+    case "get_active_tv_channel": {
+      if (args.ip !== mockTvIp) return null as T;
+      const ch = mockChannels.find((c) => c.number === mockTuned.number)!;
+      const prog = mockPrograms[ch.number] ?? {
+        programTitle: null, programDescription: null, programRating: null, signalQuality: 50,
+      };
+      return { number: ch.number, name: ch.name, ...prog } as T;
+    }
+    case "launch_tv_channel":
+      if (!mockChannels.some((c) => c.number === args.channel)) throw new Error("Canal não encontrado.");
+      mockTuned.number = String(args.channel);
+      console.info("[mock] launch_tv_channel", args);
+      return undefined as T;
+    case "search_browse":
+    case "launch_content":
+    case "key_down":
+    case "key_up":
     case "send_text":
     case "launch_app":
     case "set_tray_tooltip":
@@ -158,3 +269,14 @@ export const sendKey = (ip: string, key: RokuKey) => run<void>("send_key", { ip,
 export const sendText = (ip: string, text: string) => run<void>("send_text", { ip, text });
 export const launchApp = (ip: string, appId: string) => run<void>("launch_app", { ip, appId });
 export const setTrayTooltip = (text: string) => run<void>("set_tray_tooltip", { text });
+export const searchBrowse = (ip: string, keyword: string, providerId: string | null, launch: boolean) =>
+  run<void>("search_browse", { ip, keyword, providerId, launch });
+export const launchContent = (ip: string, appId: string, contentId: string, mediaType: MediaType | null) =>
+  run<void>("launch_content", { ip, appId, contentId, mediaType });
+export const keyDown = (ip: string, key: RokuKey) => run<void>("key_down", { ip, key });
+export const keyUp = (ip: string, key: RokuKey) => run<void>("key_up", { ip, key });
+export const getTvChannels = (ip: string) => run<TvChannel[]>("get_tv_channels", { ip });
+export const getActiveTvChannel = (ip: string) => run<ActiveTvChannel | null>("get_active_tv_channel", { ip });
+export const launchTvChannel = (ip: string, channel: string) => run<void>("launch_tv_channel", { ip, channel });
+export const getKnownDevices = () => run<KnownDevice[]>("get_known_devices");
+export const wakeDevice = (serial: string) => run<void>("wake_device", { serial });

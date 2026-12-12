@@ -32,6 +32,14 @@
     send: "M4 12l16-8-6 16-3-7z",
     wifi: "M2 8.5a15 15 0 0 1 20 0 M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19v.01",
     warn: "M12 3 2 20h20z M12 10v4 M12 17v.01",
+    play: "M7 4l13 8-13 8z",
+    grid: "M4 4h7v7H4z M13 4h7v7h-7z M4 13h7v7H4z M13 13h7v7h-7z",
+    antenna: "M4 10h16v10H4z M8 3l4 4 4-4 M8 15h.01 M12 15h4",
+    link: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1 M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+    heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
+    trash: "M4 7h16 M9 7V4h6v3 M6 7l1 13h10l1-13",
+    plus: "M12 5v14 M5 12h14",
+    signal: "M4 20v-3 M9 20v-7 M14 20v-11 M19 20V4",
   };
 
   let { name, class: klass = "size-5", strokeWidth = 2 }: { name: string; class?: string; strokeWidth?: number } =

@@ -1,6 +1,6 @@
-import { SvelteMap } from "svelte/reactivity";
+import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import * as api from "./api";
-import type { AppInfo, DeviceStatus, RokuDevice, RokuKey } from "./api";
+import type { ActiveTvChannel, AppInfo, DeviceStatus, KnownDevice, MediaType, RokuDevice, RokuKey, TvChannel } from "./api";
 import { formatTime, normalizeState, stateSymbol, truncate } from "./format";
 
 const LAST_SERIAL_KEY = "roku-remote:lastSerial";
@@ -8,6 +8,29 @@ const SELECTED_POLL_MS = 1000;
 const OTHERS_POLL_MS = 5000;
 const OTHERS_BACKOFF_MS = 30_000;
 const TOOLTIP_REFRESH_MS = 10_000;
+const TV_CHANNEL_POLL_MS = 5000;
+const WAKE_RESCAN_MS = 8000;
+const WAKE_ATTEMPTS = 2;
+const FAVORITES_KEY = "roku-remote:favorites";
+
+/** Keys that repeat while held (key_down / key_up) instead of a single send_key. */
+export const HOLD_KEYS: ReadonlySet<RokuKey> = new Set<RokuKey>([
+  "Up", "Down", "Left", "Right", "Rev", "Fwd", "VolumeUp", "VolumeDown",
+]);
+
+export interface Favorite {
+  id: string;
+  name: string;
+  appId: string;
+  contentId: string;
+  mediaType: MediaType | null;
+}
+
+export interface ActiveChannelEntry {
+  serial: string;
+  channel: ActiveTvChannel | null;
+  fetchedAt: number;
+}
 
 export interface StatusEntry {
   status: DeviceStatus | null;
@@ -69,6 +92,48 @@ export function requestIcon(ip: string, appId: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Favorites (deep links saved in localStorage)
+// ---------------------------------------------------------------------------
+
+function loadFavorites(): Favorite[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FAVORITES_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (f): f is Favorite =>
+        f && typeof f.id === "string" && typeof f.name === "string" && typeof f.appId === "string" && typeof f.contentId === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+class FavoritesStore {
+  items = $state<Favorite[]>(loadFavorites());
+
+  add(fav: Omit<Favorite, "id">) {
+    const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+    this.items = [...this.items, { ...fav, id }];
+    this.#save();
+  }
+
+  remove(id: string) {
+    this.items = this.items.filter((f) => f.id !== id);
+    this.#save();
+  }
+
+  #save() {
+    try {
+      localStorage.setItem(FAVORITES_KEY, JSON.stringify(this.items));
+    } catch {
+      toasts.push("Não foi possível salvar os favoritos.");
+    }
+  }
+}
+
+export const favorites = new FavoritesStore();
+
+// ---------------------------------------------------------------------------
 // Main state
 // ---------------------------------------------------------------------------
 
@@ -89,29 +154,71 @@ class RemoteStore {
   appsFor = $state<string | null>(null);
   appsLoading = $state(false);
   appsError = $state<string | null>(null);
+  /** Devices remembered by the backend (incl. ones that are currently off). */
+  known = $state<KnownDevice[]>([]);
+  /** Serials with a Wake-on-LAN in progress (waiting for the rescan). */
+  waking = new SvelteSet<string>();
+  /** Keys currently held down (press-and-hold buttons / keyboard). */
+  held = new SvelteSet<RokuKey>();
+  channels = $state<TvChannel[]>([]);
+  channelsFor = $state<string | null>(null);
+  channelsLoading = $state(false);
+  channelsError = $state<string | null>(null);
+  /** Live TV channel/program of the selected device, when it is on the tuner input. */
+  activeChannel = $state<ActiveChannelEntry | null>(null);
 
   selected = $derived(this.devices.find((d) => d.serial === this.selectedSerial) ?? null);
   selectedEntry = $derived(this.selectedSerial ? (this.statuses.get(this.selectedSerial) ?? null) : null);
+  /** Known devices that did not answer the last discovery. */
+  offline = $derived(
+    this.known
+      .filter((k) => !this.devices.some((d) => d.serial === k.serial))
+      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+  );
+  selectedOffline = $derived(this.selected ? null : (this.offline.find((k) => k.serial === this.selectedSerial) ?? null));
+  onLiveTv = $derived(this.selectedEntry?.status?.activeApp?.id === api.LIVE_TV_APP_ID);
+  /** Active channel info for the selected device, only while it is on live TV. */
+  liveChannel = $derived(
+    this.onLiveTv && this.activeChannel?.serial === this.selectedSerial ? this.activeChannel.channel : null,
+  );
 
   #inFlight = new Set<string>();
   #lastTooltip = { key: "", at: 0 };
+  #rescan = false;
+  #channelInFlight = false;
+  #lastChannelAttempt = 0;
+  /** ip + pending key_down promise per held key, so key_up goes to the same device after key_down. */
+  #holds = new Map<RokuKey, { ip: string; down: Promise<boolean> }>();
 
   async discover() {
-    if (this.scanning) return;
+    if (this.scanning) {
+      this.#rescan = true;
+      return;
+    }
     this.scanning = true;
     this.scanError = null;
     try {
-      const found = await api.discoverDevices();
+      const [found, known] = await Promise.all([
+        api.discoverDevices(),
+        api.getKnownDevices().catch(() => null),
+      ]);
       found.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
       this.devices = found;
+      if (known) this.known = known;
+      for (const d of found) if (this.waking.has(d.serial)) this.waking.delete(d.serial);
       // Drop stale statuses for devices no longer present.
       for (const serial of [...this.statuses.keys()]) {
         if (!found.some((d) => d.serial === serial)) this.statuses.delete(serial);
       }
+      // Prefer: current selection (online or a known-offline one the user clicked), the remembered
+      // serial if it is online, any online device, then the remembered/first offline one.
       const remembered = localStorage.getItem(LAST_SERIAL_KEY);
-      const keep = found.find((d) => d.serial === this.selectedSerial);
+      const offline = this.offline;
+      const keep =
+        found.find((d) => d.serial === this.selectedSerial) ?? offline.find((k) => k.serial === this.selectedSerial);
       const last = found.find((d) => d.serial === remembered);
-      const pick = keep ?? last ?? found[0] ?? null;
+      const pick =
+        keep ?? last ?? found[0] ?? offline.find((k) => k.serial === remembered) ?? offline[0] ?? null;
       this.selectedSerial = pick?.serial ?? null;
       for (const d of found) void this.poll(d);
     } catch (e) {
@@ -120,9 +227,37 @@ class RemoteStore {
       this.scanning = false;
       this.hasScanned = true;
     }
+    if (this.#rescan) {
+      this.#rescan = false;
+      void this.discover();
+    }
+  }
+
+  /** Wake-on-LAN, then rediscover (twice, ~8s apart) until the device shows up. */
+  async wake(serial: string) {
+    if (this.waking.has(serial)) return;
+    const name = this.known.find((k) => k.serial === serial)?.name ?? "TV";
+    this.waking.add(serial);
+    try {
+      await api.wakeDevice(serial);
+      toasts.push(`Sinal para ligar enviado para ${name}…`, "info", 3000);
+    } catch (e) {
+      this.waking.delete(serial);
+      toasts.push(msg(e));
+      return;
+    }
+    for (let i = 0; i < WAKE_ATTEMPTS && this.waking.has(serial); i++) {
+      await new Promise((r) => setTimeout(r, WAKE_RESCAN_MS));
+      await this.discover();
+    }
+    if (this.waking.has(serial)) {
+      this.waking.delete(serial);
+      toasts.push(`${name} não respondeu. Verifique se a inicialização rápida da TV está ativada.`);
+    }
   }
 
   select(serial: string) {
+    if (serial !== this.selectedSerial) this.releaseAll();
     this.selectedSerial = serial;
     localStorage.setItem(LAST_SERIAL_KEY, serial);
     const d = this.devices.find((x) => x.serial === serial);
@@ -144,7 +279,10 @@ class RemoteStore {
         lastAttempt: attempt,
       });
       if (status.activeApp?.id) requestIcon(device.ip, status.activeApp.id);
-      if (device.serial === this.selectedSerial) this.#updateTooltip(device, status);
+      if (device.serial === this.selectedSerial) {
+        this.#updateTooltip(device, status);
+        if (status.activeApp?.id === api.LIVE_TV_APP_ID) void this.pollActiveChannel();
+      }
     } catch (e) {
       this.statuses.set(device.serial, {
         status: prev?.status ?? null,
@@ -169,6 +307,25 @@ class RemoteStore {
       const entry = this.statuses.get(d.serial);
       const interval = (entry?.errorCount ?? 0) >= 3 ? OTHERS_BACKOFF_MS : OTHERS_POLL_MS;
       if (!entry || t - entry.lastAttempt >= interval) void this.poll(d);
+    }
+  }
+
+  /** Fetches the live TV channel of the selected device (throttled to ~5s unless forced). */
+  async pollActiveChannel(force = false) {
+    const d = this.selected;
+    if (!d || this.#channelInFlight) return;
+    const t = Date.now();
+    const sameDevice = this.activeChannel?.serial === d.serial;
+    if (!force && sameDevice && t - this.#lastChannelAttempt < TV_CHANNEL_POLL_MS) return;
+    this.#channelInFlight = true;
+    this.#lastChannelAttempt = t;
+    try {
+      const channel = await api.getActiveTvChannel(d.ip);
+      if (this.selectedSerial === d.serial) this.activeChannel = { serial: d.serial, channel, fetchedAt: Date.now() };
+    } catch {
+      // Keep the last known value; the status poll already surfaces connectivity errors.
+    } finally {
+      this.#channelInFlight = false;
     }
   }
 
@@ -208,6 +365,38 @@ class RemoteStore {
     }
   }
 
+  /** Press-and-hold start: sends key_down once (no-op if already held). */
+  holdStart(key: RokuKey) {
+    const d = this.selected;
+    if (!d || this.#holds.has(key)) return;
+    this.held.add(key);
+    const down = api.keyDown(d.ip, key).then(
+      () => true,
+      (e) => {
+        toasts.push(msg(e));
+        return false;
+      },
+    );
+    this.#holds.set(key, { ip: d.ip, down });
+  }
+
+  /** Press-and-hold end: sends key_up exactly once, after the matching key_down completed. */
+  holdEnd(key: RokuKey) {
+    const h = this.#holds.get(key);
+    if (!h) return;
+    this.#holds.delete(key);
+    this.held.delete(key);
+    void h.down.then((ok) => {
+      // key_down failed: nothing to release.
+      if (ok) api.keyUp(h.ip, key).catch((e) => toasts.push(msg(e)));
+    });
+  }
+
+  /** Releases every held key (window blur, tab hidden, device change). */
+  releaseAll() {
+    for (const key of [...this.#holds.keys()]) this.holdEnd(key);
+  }
+
   async sendText(text: string) {
     const d = this.selected;
     if (!d || !text) return;
@@ -225,6 +414,67 @@ class RemoteStore {
       await api.launchApp(d.ip, app.id);
       toasts.push(`Abrindo ${app.name}…`, "info", 2000);
       setTimeout(() => void this.poll(d), 1500);
+    } catch (e) {
+      toasts.push(msg(e));
+    }
+  }
+
+  async search(keyword: string, providerId: string | null, launch: boolean) {
+    const d = this.selected;
+    if (!d || !keyword.trim()) return;
+    try {
+      await api.searchBrowse(d.ip, keyword.trim(), providerId, launch);
+      toasts.push(`Buscando “${truncate(keyword.trim(), 40)}” na TV…`, "info", 2000);
+      setTimeout(() => void this.poll(d), 1500);
+    } catch (e) {
+      toasts.push(msg(e));
+    }
+  }
+
+  async launchContent(appId: string, contentId: string, mediaType: MediaType | null, label?: string) {
+    const d = this.selected;
+    if (!d) return false;
+    try {
+      await api.launchContent(d.ip, appId, contentId, mediaType);
+      toasts.push(`Abrindo ${label ? truncate(label, 40) : "conteúdo"}…`, "info", 2000);
+      setTimeout(() => void this.poll(d), 1500);
+      return true;
+    } catch (e) {
+      toasts.push(msg(e));
+      return false;
+    }
+  }
+
+  async loadChannels(force = false) {
+    const d = this.selected;
+    if (!d || !d.isTv) return;
+    if (!force && this.channelsFor === d.serial && (this.channels.length > 0 || this.channelsLoading)) return;
+    this.channelsFor = d.serial;
+    this.channelsLoading = true;
+    this.channelsError = null;
+    try {
+      const list = await api.getTvChannels(d.ip);
+      if (this.channelsFor !== d.serial) return;
+      this.channels = list;
+    } catch (e) {
+      if (this.channelsFor !== d.serial) return;
+      this.channels = [];
+      this.channelsError = msg(e);
+    } finally {
+      if (this.channelsFor === d.serial) this.channelsLoading = false;
+    }
+  }
+
+  async tuneChannel(channel: TvChannel) {
+    const d = this.selected;
+    if (!d) return;
+    try {
+      await api.launchTvChannel(d.ip, channel.number);
+      toasts.push(`Sintonizando ${channel.number} ${channel.name}…`, "info", 2000);
+      setTimeout(() => {
+        void this.poll(d);
+        void this.pollActiveChannel(true);
+      }, 1500);
     } catch (e) {
       toasts.push(msg(e));
     }

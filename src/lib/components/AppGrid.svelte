@@ -3,6 +3,7 @@
   import AppIcon from "./AppIcon.svelte";
   import Icon from "./Icon.svelte";
 
+  let { collapsible = true }: { collapsible?: boolean } = $props();
   let open = $state(true);
 
   // Reload the app list whenever the selected device changes (and the section is open).
@@ -16,14 +17,17 @@
 
 <section class="flex min-h-0 flex-col rounded-2xl border border-zinc-800 bg-zinc-900/70">
   <button
-    class="flex items-center justify-between px-4 py-3 text-left"
+    class="flex items-center justify-between px-4 py-3 text-left {collapsible ? '' : 'pointer-events-none'}"
     onclick={() => (open = !open)}
     aria-expanded={open}
+    tabindex={collapsible ? 0 : -1}
   >
     <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
       Apps instalados {#if remote.apps.length && remote.appsFor === remote.selectedSerial}<span class="text-zinc-600">({remote.apps.length})</span>{/if}
     </h3>
-    <Icon name="chevron" class="size-4 text-zinc-500 transition-transform {open ? 'rotate-180' : ''}" />
+    {#if collapsible}
+      <Icon name="chevron" class="size-4 text-zinc-500 transition-transform {open ? 'rotate-180' : ''}" />
+    {/if}
   </button>
   {#if open}
     <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">

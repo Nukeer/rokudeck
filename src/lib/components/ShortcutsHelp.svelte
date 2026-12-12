@@ -21,9 +21,10 @@
   <button
     class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
     aria-expanded={open}
+    title="Atalhos de teclado"
     onclick={() => (open = !open)}
   >
-    <Icon name="help" class="size-4" />Atalhos
+    <Icon name="help" class="size-4" /><span class="max-[1000px]:hidden">Atalhos</span>
   </button>
   {#if open}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -40,7 +41,7 @@
           </div>
         {/each}
       </dl>
-      <p class="mt-3 text-[11px] text-zinc-500">Funcionam quando o cursor não está num campo de texto.</p>
+      <p class="mt-3 text-[11px] text-zinc-500">Setas, retroceder/avançar e volume repetem enquanto segurados (teclado ou botão). Funcionam quando o cursor não está num campo de texto.</p>
     </div>
   {/if}
 </div>
