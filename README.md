@@ -1,0 +1,176 @@
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="Ícone do RokuDeck">
+</p>
+
+<h1 align="center">RokuDeck</h1>
+
+<p align="center">
+  Monitore e controle TVs e aparelhos Roku da sua rede local, direto do PC.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nukeer/rokudeck/actions/workflows/ci.yml"><img src="https://github.com/Nukeer/rokudeck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg" alt="Licença MIT"></a>
+</p>
+
+RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos Roku da rede, mostra o que cada um está reproduzindo e oferece um controle remoto completo com teclado, busca, links do YouTube e canais da TV aberta.
+
+![Aba "Agora": prévia do que está tocando e controle remoto](docs/screenshots/agora.png)
+
+| Buscar & Links | Canais (Roku TV) | TV desligada (Wake-on-LAN) |
+| --- | --- | --- |
+| ![Aba Buscar & Links](docs/screenshots/buscar-links.png) | ![Aba Canais](docs/screenshots/canais.png) | ![TV desligada](docs/screenshots/offline.png) |
+
+## Funcionalidades
+
+- **Descoberta automática**: SSDP (`roku:ecp`) em todas as interfaces de rede, em paralelo com uma varredura da porta 8060 na sub-rede /24 local. Não é preciso digitar IP.
+- **Várias TVs ao mesmo tempo**: a lista lateral mostra cada dispositivo com o app aberto e o progresso; o selecionado é atualizado a cada segundo e os demais a cada 5 s.
+- **Prévia do que está passando**: app em uso, estado (reproduzindo, pausado, carregando), barra de progresso, tempo decorrido e restante. Na TV ao vivo, mostra canal, nome do programa, descrição, classificação e qualidade do sinal.
+- **Controle remoto completo**: direcionais, OK, voltar, início, replay, opções (*), mídia, volume, ligar/desligar (com opções separadas de ligar e desligar), busca e "achar controle". Em Roku TVs também há canal +/- e seleção de entrada (Antena, HDMI 1 a 4, AV).
+- **Segurar para repetir**: setas, retroceder/avançar e volume repetem enquanto o botão ou a tecla estiver pressionado.
+- **Atalhos de teclado** (valem quando o cursor não está num campo de texto):
+
+  | Tecla | Ação |
+  | --- | --- |
+  | `←` `↑` `→` `↓` | Direcionais |
+  | `Enter` | OK |
+  | `Backspace` / `Esc` | Voltar |
+  | `H` | Início |
+  | `Espaço` | Reproduzir/pausar |
+  | `,` / `.` | Retroceder / avançar |
+  | `+` (ou `=`) / `-` | Volume |
+  | `M` | Mudo |
+  | `R` | Replay instantâneo |
+  | `I` | Opções (*) |
+
+- **Envio de texto**: um campo para mandar texto para a busca da TV e um **modo digitação**, que encaminha cada tecla digitada para a TV (`Esc` sai do modo).
+- **Apps**: grade com os apps instalados e seus ícones; um clique abre o app.
+- **Busca global**: abre a busca da Roku já preenchida, em todos os apps ou num app específico (com opção de abrir o conteúdo direto).
+- **Links do YouTube e favoritos**: cole um link (`youtube.com/watch`, `youtu.be`, Shorts, lives, embed etc.) para abrir o vídeo na TV. Links e conteúdos de qualquer app (por `contentId` e tipo de mídia) podem ser salvos como favoritos.
+- **Canais da TV (Roku TV)**: lista de canais da antena com filtro, canais ocultos opcionais e indicação do canal no ar; um clique sintoniza.
+- **Wake-on-LAN**: TVs já vistas antes aparecem em "Desligadas / fora da rede" com um botão **Ligar**, que envia o *magic packet* e tenta `PowerOn`.
+- **Bandeja do sistema**: fechar a janela só a esconde na bandeja; a dica do ícone mostra o que está tocando (ex.: `Sala — Netflix ▶ 42:10 / faltam 1:17:50`). "Sair" no menu da bandeja encerra o app.
+- **Lembra a última TV** usada e a seleciona na próxima abertura.
+
+## Limitações
+
+O RokuDeck usa o [External Control Protocol (ECP)](https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md) da Roku, que tem limites:
+
+- **Sem imagem da tela**: não há captura de tela nem espelhamento de vídeo. A "prévia" é só informação (app, estado, tempo).
+- **Título do conteúdo**: o ECP normalmente não informa o nome do filme ou episódio. O título só aparece na TV ao vivo (nome do programa) ou quando o app, raramente, o expõe.
+- **Duração**: alguns apps (ex.: Netflix) não informam a duração, então não há tempo restante nem barra de progresso completa.
+- **Volume**: dá para aumentar, diminuir e silenciar, mas não para ler o nível atual.
+- **Controle por apps móveis**: em firmwares mais novos a Roku bloqueia consultas e comandos por padrão. Se o app avisar que a TV recusou o comando, abra na Roku **Configurações › Sistema › Configurações avançadas › Controle por apps móveis** e escolha **Permissivo**.
+- **Wake-on-LAN**:
+  - a TV precisa ter sido vista ligada pelo app ao menos uma vez (para guardar o endereço MAC);
+  - a opção **Inicialização rápida da TV** (ou modo de espera em rede) deve estar ativada em **Configurações › Sistema › Energia**;
+  - o PC e a TV precisam estar no mesmo segmento de rede;
+  - por Wi-Fi pode não funcionar em alguns modelos.
+
+## Instalação
+
+1. Baixe o instalador (`RokuDeck_x.y.z_x64-setup.exe`) na página de [Releases](https://github.com/Nukeer/rokudeck/releases).
+2. Execute o instalador.
+
+O executável não é assinado digitalmente, então o Windows SmartScreen pode mostrar "O Windows protegeu o computador". Clique em **Mais informações › Executar assim mesmo**. Se preferir, compile você mesmo a partir do código (veja abaixo).
+
+Na primeira execução, o Windows pode pedir permissão de rede para o app: ela é necessária para a descoberta (SSDP/UDP) e o Wake-on-LAN.
+
+## Desenvolvimento
+
+### Pré-requisitos
+
+- [Node.js](https://nodejs.org/) LTS (22.18 ou mais novo para rodar o teste de links sem transpilar)
+- [Rust](https://rustup.rs/) estável (1.92 ou mais novo)
+- [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), que já vem no Windows 11
+- As [dependências do Tauri para Windows](https://v2.tauri.app/start/prerequisites/) (Build Tools do Visual Studio com C++)
+
+### Comandos
+
+```sh
+npm install            # dependências do frontend e da CLI do Tauri
+npm run tauri dev      # app em modo de desenvolvimento (recarrega ao salvar)
+npm run tauri build    # gera o instalador NSIS em src-tauri/target/release/bundle/nsis/
+```
+
+`npm run dev` sozinho sobe só o frontend em http://localhost:1420. Fora do Tauri, o app usa **dados simulados** (dois aparelhos online e uma TV desligada), útil para mexer na interface sem uma Roku na rede.
+
+### Testes
+
+```sh
+npm run check                      # svelte-check + TypeScript
+node --test src/lib/links.test.mjs # parser de links do YouTube
+cd src-tauri && cargo test         # backend Rust (parsing de XML, validação, SSDP, WOL)
+```
+
+Há também um teste manual de descoberta na rede real, ignorado por padrão: `cargo test discover_live -- --ignored --nocapture`.
+
+### Antivírus e `build-override`
+
+Alguns antivírus (o Kaspersky, por exemplo) apagavam os *build scripts* compilados em release, logo após o link, por falso positivo, e a compilação falhava com `Acesso negado (os error 5)`. Por isso o `src-tauri/Cargo.toml` tem:
+
+```toml
+[profile.release.build-override]
+debug = true
+```
+
+Compilar os build scripts com informação de depuração evita o problema e não muda o executável final.
+
+## Como funciona
+
+```mermaid
+flowchart LR
+  UI["Frontend<br/>Svelte 5 + TypeScript"] -- "invoke()" --> CMD["Comandos Tauri<br/>(commands.rs)"]
+  CMD --> ECP["Cliente ECP<br/>(ecp.rs)"]
+  CMD --> DISC["Descoberta<br/>(discovery.rs)"]
+  CMD --> WOL["Wake-on-LAN<br/>(wol.rs)"]
+  CMD --> KNOWN["Dispositivos conhecidos<br/>(known.rs)"]
+  ECP -- "HTTP :8060" --> ROKU[("Roku")]
+  DISC -- "SSDP 239.255.255.250:1900<br/>+ varredura TCP :8060" --> ROKU
+  WOL -- "UDP broadcast :9 / :7" --> ROKU
+  KNOWN --> FILE[("known_devices.json")]
+```
+
+- O **frontend** (Svelte 5, Tailwind v4) guarda o estado em `stores.svelte.ts`, consulta o status periodicamente e chama o backend com `invoke()`.
+- O **backend** em Rust expõe comandos Tauri que validam as entradas e falam com a Roku pelo ECP (HTTP na porta 8060, respostas em XML).
+- A **descoberta** junta SSDP e a varredura TCP e remove duplicatas pelo número de série.
+- Os **dispositivos conhecidos** (nome, modelo, último IP e MACs) ficam em `known_devices.json` na pasta de dados do app, para mostrar TVs desligadas e acordá-las por Wake-on-LAN.
+- Favoritos e a última TV usada ficam no `localStorage` do WebView.
+
+### Estrutura do projeto
+
+```
+rokudeck/
+├── src/                    # frontend
+│   ├── App.svelte          # layout, abas e atalhos de teclado
+│   └── lib/
+│       ├── api.ts          # chamadas ao backend (e dados simulados fora do Tauri)
+│       ├── stores.svelte.ts# estado, polling, favoritos
+│       ├── links.ts        # parser de links do YouTube
+│       └── components/     # controle remoto, prévia, apps, busca, canais...
+├── src-tauri/              # backend Rust
+│   ├── src/
+│   │   ├── lib.rs          # inicialização, bandeja, registro dos comandos
+│   │   ├── commands.rs     # comandos expostos ao frontend
+│   │   ├── ecp.rs          # cliente ECP, validação e parsing de XML
+│   │   ├── discovery.rs    # SSDP + varredura da porta 8060
+│   │   ├── known.rs        # dispositivos conhecidos (known_devices.json)
+│   │   └── wol.rs          # Wake-on-LAN
+│   ├── icons/
+│   └── tauri.conf.json
+└── docs/screenshots/
+```
+
+## Segurança e privacidade
+
+- Toda a comunicação fica na **rede local**: o app não usa servidores externos, não tem conta nem telemetria.
+- O backend **valida tudo que vem da interface** antes de montar uma URL: o IP precisa ser um IPv4 válido, as teclas vêm de uma lista fechada, IDs de app, canais, tipos de mídia e `contentId` têm formato e tamanho restritos, e textos de busca são codificados. Assim a interface não consegue fazer o app acessar endereços arbitrários.
+- Os endereços MAC usados no Wake-on-LAN ficam só no backend e no arquivo local `known_devices.json`.
+
+## Aviso legal
+
+O RokuDeck é um projeto independente e não oficial. Não é afiliado, patrocinado nem endossado pela Roku, Inc. "Roku" é marca registrada da Roku, Inc.
+
+## Licença
+
+[MIT](LICENSE) © 2026 Nukeer
