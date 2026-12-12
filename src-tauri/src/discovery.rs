@@ -57,6 +57,7 @@ pub async fn discover() -> Vec<RokuDevice> {
         model: String::new(),
         is_tv: false,
         power_mode: String::new(),
+        macs: Vec::new(),
       }),
       Err(EcpError::Unreachable) => None,
     }

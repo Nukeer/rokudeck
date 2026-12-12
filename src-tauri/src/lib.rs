@@ -1,6 +1,8 @@
 mod commands;
 mod discovery;
 mod ecp;
+mod known;
+mod wol;
 
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -45,6 +47,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
 pub fn run() {
   tauri::Builder::default()
     .manage(commands::IconCache::default())
+    .manage(known::KnownDevices::default())
     .setup(|app| {
       if cfg!(debug_assertions) {
         app.handle().plugin(
@@ -74,6 +77,15 @@ pub fn run() {
       commands::send_text,
       commands::launch_app,
       commands::set_tray_tooltip,
+      commands::search_browse,
+      commands::launch_content,
+      commands::key_down,
+      commands::key_up,
+      commands::get_tv_channels,
+      commands::get_active_tv_channel,
+      commands::launch_tv_channel,
+      commands::get_known_devices,
+      commands::wake_device,
     ])
     .run(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri");
