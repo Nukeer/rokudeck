@@ -10,6 +10,10 @@ updates:
         update-types: [minor, patch]
       npm-major:
         update-types: [major]
+    ignore:
+      # svelte-check aceita TypeScript ^5, ^6 ou >=7.1; a 7.0.x quebra o npm ci.
+      - dependency-name: typescript
+        versions: ['7.0.x']
 
   - package-ecosystem: cargo
     directory: /src-tauri
