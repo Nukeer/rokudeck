@@ -32,15 +32,24 @@ jobs:
 
       - run: npm ci
 
+      # Assina os artefatos do updater (.sig) com a chave privada guardada no secret
+      # TAURI_SIGNING_PRIVATE_KEY (chave sem senha) e publica o latest.json no release.
+      # O app só recebe a atualização depois que o rascunho for PUBLICADO, porque o
+      # endpoint é releases/latest/download/latest.json (último release publicado).
       - uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: v__VERSION__
           releaseName: RokuDeck v__VERSION__
           releaseDraft: true
           prerelease: false
           uploadPlainBinary: true
+          uploadUpdaterJson: true
+          uploadUpdaterSignatures: true
+          updaterJsonPreferNsis: true
           releaseBody: |
             ## RokuDeck v__VERSION__
 
@@ -55,5 +64,12 @@ jobs:
                e depois em **Executar assim mesmo**.
             3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
                para que o RokuDeck consiga encontrar as TVs Roku.
+
+            ### Atualização automática
+
+            Quem já tem o RokuDeck instalado recebe esta versão pelo próprio app: ao abrir,
+            ele verifica se há versão nova e mostra um aviso com **Atualizar**. Também dá para
+            verificar em **Configurações › Atualizações**. O download tem a assinatura
+            conferida antes de instalar, e o app reinicia sozinho ao terminar.
 
             Requer Windows 10/11 (64 bits) com o WebView2 (já incluso no Windows 11).
