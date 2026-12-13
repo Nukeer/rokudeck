@@ -56,6 +56,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Bandeja do sistema**: fechar a janela só a esconde na bandeja; a dica do ícone mostra o que está tocando (ex.: `Sala — Netflix ▶ 42:10 / faltam 1:17:50`). "Sair" no menu da bandeja encerra o app.
 - **Lembra a última TV** usada e a seleciona na próxima abertura.
 - **Português ou inglês**: em **Configurações** (ícone de engrenagem na barra lateral), escolha o idioma da interface, das mensagens e do menu da bandeja. No modo **Automático** (padrão), o app segue o idioma do Windows: português para qualquer variante de português e inglês para os demais. A troca vale na hora, sem reiniciar.
+- **Atualização automática**: ao abrir, o app verifica (em segundo plano) se há versão nova no GitHub e mostra um aviso discreto com **Atualizar** / **Depois**. Em **Configurações › Atualizações** dá para desligar a verificação ao abrir, ver a versão atual, **Verificar agora** e **Baixar e instalar** com barra de progresso. A assinatura do pacote é conferida antes de instalar e o app reinicia sozinho.
 
 ## Limitações
 
@@ -81,6 +82,8 @@ O executável não é assinado digitalmente, então o Windows SmartScreen pode m
 
 Na primeira execução, o Windows pode pedir permissão de rede para o app: ela é necessária para a descoberta (SSDP/UDP) e o Wake-on-LAN.
 
+Depois de instalado, o RokuDeck **se atualiza sozinho**: as versões novas chegam pelo próprio app (aviso ao abrir ou **Configurações › Atualizações**), sem precisar baixar o instalador de novo. O app consulta o `latest.json` do último release **publicado** nesta página.
+
 ## Desenvolvimento
 
 ### Pré-requisitos
@@ -96,6 +99,12 @@ Na primeira execução, o Windows pode pedir permissão de rede para o app: ela 
 npm install            # dependências do frontend e da CLI do Tauri
 npm run tauri dev      # app em modo de desenvolvimento (recarrega ao salvar)
 npm run tauri build    # gera o instalador NSIS em src-tauri/target/release/bundle/nsis/
+```
+
+`npm run tauri build` gera também os artefatos assinados do atualizador (`bundle.createUpdaterArtifacts`) e por isso precisa da chave privada (veja [Como publicar um release](#como-publicar-um-release)). Sem ela, gere só o instalador com:
+
+```sh
+npm run tauri build -- --config "{\"bundle\":{\"createUpdaterArtifacts\":false}}"
 ```
 
 `npm run dev` sozinho sobe só o frontend em http://localhost:1420. Fora do Tauri, o app usa **dados simulados** (dois aparelhos online e uma TV desligada), útil para mexer na interface sem uma Roku na rede. Nesse modo as configurações ficam no `localStorage` e o "Automático" segue o idioma do navegador.
@@ -120,6 +129,27 @@ debug = true
 ```
 
 Compilar os build scripts com informação de depuração evita o problema e não muda o executável final.
+
+### Como publicar um release
+
+1. Atualize a versão nos três lugares (`package.json`, `src-tauri/Cargo.toml` e `src-tauri/tauri.conf.json`, além dos lockfiles) com um comando só:
+
+   ```sh
+   npm run version:bump -- 0.2.0
+   ```
+
+2. Faça o commit e crie a tag `vX.Y.Z` (a mesma versão):
+
+   ```sh
+   git commit -am "chore: versão 0.2.0"
+   git tag v0.2.0
+   git push origin main v0.2.0
+   ```
+
+3. O workflow **Release** (`.github/workflows/release.yml`) compila, assina os artefatos do atualizador e cria um release em **rascunho** com o instalador (`RokuDeck_X.Y.Z_x64-setup.exe`), a assinatura (`.sig`), o executável avulso e o `latest.json`.
+4. Revise o rascunho e clique em **Publish release**. **Só então** os usuários recebem a atualização: o app consulta `https://github.com/Nukeer/rokudeck/releases/latest/download/latest.json`, que sempre aponta para o último release **publicado** (rascunhos e pré-releases são ignorados).
+
+**Chave de assinatura das atualizações.** O app só instala atualizações assinadas com a chave privada do projeto; a chave pública correspondente está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). A chave privada fica **fora do repositório**: no computador do mantenedor (`~/.tauri/rokudeck.key`) e no secret `TAURI_SIGNING_PRIVATE_KEY` do GitHub (sem senha, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vazio). **Guarde uma cópia de segurança dela**: se ela for perdida, as versões já instaladas não conseguem mais se atualizar (será preciso gerar outra chave e reinstalar manualmente). Nunca faça commit da chave privada. Para um build assinado local, defina `TAURI_SIGNING_PRIVATE_KEY` (caminho ou conteúdo da chave) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""` só no comando do build.
 
 ## Como funciona
 
@@ -166,6 +196,7 @@ rokudeck/
 │   │   ├── settings.rs     # configurações (settings.json) e evento settings-changed
 │   │   ├── i18n.rs         # mensagens em português e inglês
 │   │   ├── tray.rs         # ícone e menu da bandeja
+│   │   ├── updater.rs      # atualização automática (GitHub Releases)
 │   │   ├── storage.rs      # arquivos JSON na pasta de dados (gravação atômica)
 │   │   ├── ecp.rs          # cliente ECP, validação e parsing de XML
 │   │   ├── discovery.rs    # SSDP + varredura da porta 8060
@@ -178,7 +209,7 @@ rokudeck/
 
 ## Segurança e privacidade
 
-- Toda a comunicação fica na **rede local**: o app não usa servidores externos, não tem conta nem telemetria.
+- O controle das TVs fica todo na **rede local**: o app não tem conta nem telemetria. A única conexão externa é a verificação de atualizações no GitHub (`latest.json` e, ao atualizar, o instalador), que pode ser desligada em **Configurações › Atualizações**. A assinatura do instalador baixado é verificada com a chave pública embutida no app antes de instalar.
 - O backend **valida tudo que vem da interface** antes de montar uma URL: o IP precisa ser um IPv4 válido, as teclas vêm de uma lista fechada, IDs de app, canais, tipos de mídia e `contentId` têm formato e tamanho restritos, e textos de busca são codificados. Assim a interface não consegue fazer o app acessar endereços arbitrários.
 - Os endereços MAC usados no Wake-on-LAN ficam só no backend e no arquivo local `known_devices.json`.
 
