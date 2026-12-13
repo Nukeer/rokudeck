@@ -1,4 +1,8 @@
 <p align="center">
+  🇧🇷 Português | <a href="README.en.md">🇺🇸 English</a>
+</p>
+
+<p align="center">
   <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="Ícone do RokuDeck">
 </p>
 
@@ -51,6 +55,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Wake-on-LAN**: TVs já vistas antes aparecem em "Desligadas / fora da rede" com um botão **Ligar**, que envia o *magic packet* e tenta `PowerOn`.
 - **Bandeja do sistema**: fechar a janela só a esconde na bandeja; a dica do ícone mostra o que está tocando (ex.: `Sala — Netflix ▶ 42:10 / faltam 1:17:50`). "Sair" no menu da bandeja encerra o app.
 - **Lembra a última TV** usada e a seleciona na próxima abertura.
+- **Português ou inglês**: em **Configurações** (ícone de engrenagem na barra lateral), escolha o idioma da interface, das mensagens e do menu da bandeja. No modo **Automático** (padrão), o app segue o idioma do Windows: português para qualquer variante de português e inglês para os demais. A troca vale na hora, sem reiniciar.
 
 ## Limitações
 
@@ -93,14 +98,14 @@ npm run tauri dev      # app em modo de desenvolvimento (recarrega ao salvar)
 npm run tauri build    # gera o instalador NSIS em src-tauri/target/release/bundle/nsis/
 ```
 
-`npm run dev` sozinho sobe só o frontend em http://localhost:1420. Fora do Tauri, o app usa **dados simulados** (dois aparelhos online e uma TV desligada), útil para mexer na interface sem uma Roku na rede.
+`npm run dev` sozinho sobe só o frontend em http://localhost:1420. Fora do Tauri, o app usa **dados simulados** (dois aparelhos online e uma TV desligada), útil para mexer na interface sem uma Roku na rede. Nesse modo as configurações ficam no `localStorage` e o "Automático" segue o idioma do navegador.
 
 ### Testes
 
 ```sh
 npm run check                      # svelte-check + TypeScript
 node --test src/lib/links.test.mjs # parser de links do YouTube
-cd src-tauri && cargo test         # backend Rust (parsing de XML, validação, SSDP, WOL)
+cd src-tauri && cargo test         # backend Rust (parsing de XML, validação, SSDP, WOL, configurações, i18n)
 ```
 
 Há também um teste manual de descoberta na rede real, ignorado por padrão: `cargo test discover_live -- --ignored --nocapture`.
@@ -125,16 +130,19 @@ flowchart LR
   CMD --> DISC["Descoberta<br/>(discovery.rs)"]
   CMD --> WOL["Wake-on-LAN<br/>(wol.rs)"]
   CMD --> KNOWN["Dispositivos conhecidos<br/>(known.rs)"]
+  UI -- "invoke() + evento settings-changed" --> SET["Configurações<br/>(settings.rs)"]
   ECP -- "HTTP :8060" --> ROKU[("Roku")]
   DISC -- "SSDP 239.255.255.250:1900<br/>+ varredura TCP :8060" --> ROKU
   WOL -- "UDP broadcast :9 / :7" --> ROKU
   KNOWN --> FILE[("known_devices.json")]
+  SET --> SFILE[("settings.json")]
 ```
 
 - O **frontend** (Svelte 5, Tailwind v4) guarda o estado em `stores.svelte.ts`, consulta o status periodicamente e chama o backend com `invoke()`.
 - O **backend** em Rust expõe comandos Tauri que validam as entradas e falam com a Roku pelo ECP (HTTP na porta 8060, respostas em XML).
 - A **descoberta** junta SSDP e a varredura TCP e remove duplicatas pelo número de série.
 - Os **dispositivos conhecidos** (nome, modelo, último IP e MACs) ficam em `known_devices.json` na pasta de dados do app, para mostrar TVs desligadas e acordá-las por Wake-on-LAN.
+- As **configurações** (por enquanto, o idioma) ficam em `settings.json` na mesma pasta. O backend é a fonte da verdade: o frontend lê com `get_settings`, altera com `update_settings` (um *patch* JSON mesclado e validado) e acompanha o evento `settings-changed`. Os textos estão em `src/lib/i18n/` (frontend) e `src-tauri/src/i18n.rs` (mensagens de erro e bandeja).
 - Favoritos e a última TV usada ficam no `localStorage` do WebView.
 
 ### Estrutura do projeto
@@ -146,12 +154,19 @@ rokudeck/
 │   └── lib/
 │       ├── api.ts          # chamadas ao backend (e dados simulados fora do Tauri)
 │       ├── stores.svelte.ts# estado, polling, favoritos
+│       ├── settings.svelte.ts # configurações (espelho do backend)
+│       ├── i18n/           # dicionários pt-BR e en, t() e tn()
 │       ├── links.ts        # parser de links do YouTube
 │       └── components/     # controle remoto, prévia, apps, busca, canais...
+│           └── settings/   # tela de Configurações (uma seção por arquivo)
 ├── src-tauri/              # backend Rust
 │   ├── src/
-│   │   ├── lib.rs          # inicialização, bandeja, registro dos comandos
+│   │   ├── lib.rs          # inicialização e registro dos comandos
 │   │   ├── commands.rs     # comandos expostos ao frontend
+│   │   ├── settings.rs     # configurações (settings.json) e evento settings-changed
+│   │   ├── i18n.rs         # mensagens em português e inglês
+│   │   ├── tray.rs         # ícone e menu da bandeja
+│   │   ├── storage.rs      # arquivos JSON na pasta de dados (gravação atômica)
 │   │   ├── ecp.rs          # cliente ECP, validação e parsing de XML
 │   │   ├── discovery.rs    # SSDP + varredura da porta 8060
 │   │   ├── known.rs        # dispositivos conhecidos (known_devices.json)

@@ -1,0 +1,193 @@
+<p align="center">
+  <a href="README.md">🇧🇷 Português</a> | 🇺🇸 English
+</p>
+
+<p align="center">
+  <img src="src-tauri/icons/128x128.png" width="96" height="96" alt="RokuDeck icon">
+</p>
+
+<h1 align="center">RokuDeck</h1>
+
+<p align="center">
+  Monitor and control the Roku TVs and players on your local network, right from your PC.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Nukeer/rokudeck/actions/workflows/ci.yml"><img src="https://github.com/Nukeer/rokudeck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="MIT License"></a>
+</p>
+
+RokuDeck is a Windows desktop app that finds the Roku devices on your network by itself, shows what each one is playing and offers a full remote control with keyboard support, search, YouTube links and over-the-air TV channels.
+
+![“Now” tab: preview of what is playing and the remote control](docs/screenshots/agora.png)
+
+| Search & Links | Channels (Roku TV) | TV turned off (Wake-on-LAN) |
+| --- | --- | --- |
+| ![Search & Links tab](docs/screenshots/buscar-links.png) | ![Channels tab](docs/screenshots/canais.png) | ![TV turned off](docs/screenshots/offline.png) |
+
+The screenshots show the interface in Portuguese; the app is also available in English.
+
+## Features
+
+- **Automatic discovery**: SSDP (`roku:ecp`) on every network interface, in parallel with a scan of port 8060 on the local /24 subnet. No need to type an IP.
+- **Several TVs at once**: the side list shows each device with its open app and progress; the selected one is refreshed every second and the others every 5 s.
+- **Preview of what is on**: app in use, state (playing, paused, loading), progress bar, elapsed and remaining time. On live TV, it shows the channel, program name, description, rating and signal quality.
+- **Full remote control**: directional pad, OK, back, home, replay, options (*), media, volume, power (with separate on and off options), search and “find remote”. Roku TVs also get channel +/- and input selection (Antenna, HDMI 1 to 4, AV).
+- **Hold to repeat**: arrows, rewind/fast forward and volume repeat while the button or key is held down.
+- **Keyboard shortcuts** (active when the cursor is not in a text field):
+
+  | Key | Action |
+  | --- | --- |
+  | `←` `↑` `→` `↓` | Directional pad |
+  | `Enter` | OK |
+  | `Backspace` / `Esc` | Back |
+  | `H` | Home |
+  | `Space` | Play/pause |
+  | `,` / `.` | Rewind / fast forward |
+  | `+` (or `=`) / `-` | Volume |
+  | `M` | Mute |
+  | `R` | Instant replay |
+  | `I` | Options (*) |
+
+- **Sending text**: a field to send text to the TV search and a **typing mode** that forwards every key you type to the TV (`Esc` leaves the mode).
+- **Apps**: grid with the installed apps and their icons; one click opens the app.
+- **Global search**: opens the Roku search already filled in, across all apps or in a specific app (with an option to open the content directly).
+- **YouTube links and favorites**: paste a link (`youtube.com/watch`, `youtu.be`, Shorts, lives, embed etc.) to open the video on the TV. Links and content from any app (by `contentId` and media type) can be saved as favorites.
+- **TV channels (Roku TV)**: list of antenna channels with a filter, optional hidden channels and an indication of the channel on air; one click tunes in.
+- **Wake-on-LAN**: TVs seen before show up under “Off / not on the network” with a **Turn on** button, which sends the *magic packet* and tries `PowerOn`.
+- **System tray**: closing the window only hides it in the tray; the icon tooltip shows what is playing (e.g. `Living room — Netflix ▶ 42:10 / 1:17:50 left`). “Quit” in the tray menu exits the app.
+- **Remembers the last TV** used and selects it the next time the app opens.
+- **Portuguese or English**: in **Settings** (gear icon in the sidebar), choose the language of the interface, messages and tray menu. In **Automatic** mode (the default), the app follows the Windows language: Portuguese for any Portuguese variant and English for everything else. The change applies immediately, no restart needed.
+
+## Limitations
+
+RokuDeck uses Roku's [External Control Protocol (ECP)](https://developer.roku.com/docs/developer-program/dev-tools/external-control-api.md), which has limits:
+
+- **No screen image**: there is no screen capture or video mirroring. The “preview” is information only (app, state, time).
+- **Content title**: ECP usually does not report the name of the movie or episode. The title only appears on live TV (program name) or when the app, rarely, exposes it.
+- **Duration**: some apps (e.g. Netflix) do not report the duration, so there is no remaining time or full progress bar.
+- **Volume**: you can turn it up, down and mute, but not read the current level.
+- **Control by mobile apps**: on newer firmware Roku blocks queries and commands by default. If the app warns that the TV refused the command, open **Settings › System › Advanced system settings › Control by mobile apps** on the Roku and choose **Permissive**.
+- **Wake-on-LAN**:
+  - the app must have seen the TV turned on at least once (to store its MAC address);
+  - **Fast TV start** (or network standby) must be enabled in **Settings › System › Power**;
+  - the PC and the TV must be on the same network segment;
+  - over Wi-Fi it may not work on some models.
+
+## Installation
+
+1. Download the installer (`RokuDeck_x.y.z_x64-setup.exe`) from the [Releases](https://github.com/Nukeer/rokudeck/releases) page.
+2. Run the installer.
+
+The executable is not digitally signed, so Windows SmartScreen may show “Windows protected your PC”. Click **More info › Run anyway**. If you prefer, build it yourself from source (see below).
+
+On first run, Windows may ask for network permission for the app: it is required for discovery (SSDP/UDP) and Wake-on-LAN.
+
+## Development
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) LTS (22.18 or newer to run the links test without transpiling)
+- Stable [Rust](https://rustup.rs/) (1.92 or newer)
+- [Microsoft WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), which already ships with Windows 11
+- The [Tauri dependencies for Windows](https://v2.tauri.app/start/prerequisites/) (Visual Studio Build Tools with C++)
+
+### Commands
+
+```sh
+npm install            # frontend dependencies and the Tauri CLI
+npm run tauri dev      # app in development mode (reloads on save)
+npm run tauri build    # builds the NSIS installer in src-tauri/target/release/bundle/nsis/
+```
+
+`npm run dev` alone starts only the frontend at http://localhost:1420. Outside Tauri, the app uses **mock data** (two online devices and one TV turned off), handy for working on the interface without a Roku on the network. In this mode the settings are kept in `localStorage` and “Automatic” follows the browser language.
+
+### Tests
+
+```sh
+npm run check                      # svelte-check + TypeScript
+node --test src/lib/links.test.mjs # YouTube link parser
+cd src-tauri && cargo test         # Rust backend (XML parsing, validation, SSDP, WOL, settings, i18n)
+```
+
+There is also a manual discovery test against the real network, ignored by default: `cargo test discover_live -- --ignored --nocapture`.
+
+### Antivirus and `build-override`
+
+Some antivirus products (Kaspersky, for example) deleted the *build scripts* compiled in release mode right after linking, as a false positive, and the build failed with `Access denied (os error 5)`. That is why `src-tauri/Cargo.toml` has:
+
+```toml
+[profile.release.build-override]
+debug = true
+```
+
+Compiling the build scripts with debug information avoids the problem and does not change the final executable.
+
+## How it works
+
+```mermaid
+flowchart LR
+  UI["Frontend<br/>Svelte 5 + TypeScript"] -- "invoke()" --> CMD["Tauri commands<br/>(commands.rs)"]
+  CMD --> ECP["ECP client<br/>(ecp.rs)"]
+  CMD --> DISC["Discovery<br/>(discovery.rs)"]
+  CMD --> WOL["Wake-on-LAN<br/>(wol.rs)"]
+  CMD --> KNOWN["Known devices<br/>(known.rs)"]
+  UI -- "invoke() + settings-changed event" --> SET["Settings<br/>(settings.rs)"]
+  ECP -- "HTTP :8060" --> ROKU[("Roku")]
+  DISC -- "SSDP 239.255.255.250:1900<br/>+ TCP scan :8060" --> ROKU
+  WOL -- "UDP broadcast :9 / :7" --> ROKU
+  KNOWN --> FILE[("known_devices.json")]
+  SET --> SFILE[("settings.json")]
+```
+
+- The **frontend** (Svelte 5, Tailwind v4) keeps its state in `stores.svelte.ts`, polls the status periodically and calls the backend with `invoke()`.
+- The Rust **backend** exposes Tauri commands that validate their inputs and talk to the Roku over ECP (HTTP on port 8060, XML responses).
+- **Discovery** combines SSDP and the TCP scan and removes duplicates by serial number.
+- **Known devices** (name, model, last IP and MACs) are stored in `known_devices.json` in the app data folder, to show TVs that are off and wake them with Wake-on-LAN.
+- **Settings** (for now, the language) are stored in `settings.json` in the same folder. The backend is the source of truth: the frontend reads them with `get_settings`, changes them with `update_settings` (a JSON *patch* that is merged and validated) and follows the `settings-changed` event. The texts live in `src/lib/i18n/` (frontend) and `src-tauri/src/i18n.rs` (error messages and tray).
+- Favorites and the last TV used are kept in the WebView `localStorage`.
+
+### Project structure
+
+```
+rokudeck/
+├── src/                    # frontend
+│   ├── App.svelte          # layout, tabs and keyboard shortcuts
+│   └── lib/
+│       ├── api.ts          # backend calls (and mock data outside Tauri)
+│       ├── stores.svelte.ts# state, polling, favorites
+│       ├── settings.svelte.ts # settings (mirror of the backend)
+│       ├── i18n/           # pt-BR and en dictionaries, t() and tn()
+│       ├── links.ts        # YouTube link parser
+│       └── components/     # remote control, preview, apps, search, channels...
+│           └── settings/   # Settings screen (one section per file)
+├── src-tauri/              # Rust backend
+│   ├── src/
+│   │   ├── lib.rs          # startup and command registration
+│   │   ├── commands.rs     # commands exposed to the frontend
+│   │   ├── settings.rs     # settings (settings.json) and settings-changed event
+│   │   ├── i18n.rs         # messages in Portuguese and English
+│   │   ├── tray.rs         # tray icon and menu
+│   │   ├── storage.rs      # JSON files in the data folder (atomic writes)
+│   │   ├── ecp.rs          # ECP client, validation and XML parsing
+│   │   ├── discovery.rs    # SSDP + port 8060 scan
+│   │   ├── known.rs        # known devices (known_devices.json)
+│   │   └── wol.rs          # Wake-on-LAN
+│   ├── icons/
+│   └── tauri.conf.json
+└── docs/screenshots/
+```
+
+## Security and privacy
+
+- All communication stays on the **local network**: the app uses no external servers, has no account and no telemetry.
+- The backend **validates everything that comes from the interface** before building a URL: the IP must be a valid IPv4, keys come from a closed list, app IDs, channels, media types and `contentId` have restricted format and length, and search terms are encoded. This way the interface cannot make the app access arbitrary addresses.
+- The MAC addresses used for Wake-on-LAN stay in the backend and in the local `known_devices.json` file.
+
+## Legal notice
+
+RokuDeck is an independent, unofficial project. It is not affiliated with, sponsored or endorsed by Roku, Inc. “Roku” is a registered trademark of Roku, Inc.
+
+## License
+
+[MIT](LICENSE) © 2026 Nukeer
