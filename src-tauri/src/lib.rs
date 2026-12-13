@@ -9,11 +9,11 @@ mod tray;
 mod wol;
 
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
-// [autostart]: mod autostart;
+mod autostart; // [autostart]
 
 // [parental]: mod parental;
 
-// [shortcuts]: mod shortcuts;
+mod shortcuts; // [shortcuts]
 
 // [sleepTimer]: mod sleep_timer;
 
@@ -26,9 +26,9 @@ pub fn run() {
   let builder = tauri::Builder::default();
 
   // Plugins de funcionalidades: uma linha cada, separadas por linha em branco.
-  // [shortcuts]: let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+  let builder = builder.plugin(shortcuts::plugin()); // [shortcuts]
 
-  // [autostart]: let builder = builder.plugin(tauri_plugin_autostart::init(...));
+  let builder = builder.plugin(autostart::plugin()); // [autostart]
 
   // [updater]: let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
@@ -50,11 +50,11 @@ pub fn run() {
       tray::setup(app, lang)?;
 
       // Inicialização de funcionalidades (leem `app.state::<settings::SettingsState>()`):
-      // [autostart]: autostart::init(app.handle());
+      autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
       // [parental]: parental::init(app.handle());
 
-      // [shortcuts]: shortcuts::init(app.handle());
+      shortcuts::init(app.handle()); // [shortcuts]
 
       // [sleepTimer]: sleep_timer::init(app.handle());
 
@@ -96,7 +96,9 @@ pub fn run() {
       // [parental]
 
       // [shortcuts]
-
+      shortcuts::set_shortcut_target,
+      shortcuts::get_shortcut_status,
+      autostart::get_autostart_status,
       // [sleepTimer]
 
       // [updater]

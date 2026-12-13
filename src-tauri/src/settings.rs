@@ -63,13 +63,15 @@ pub enum LanguagePref {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
-  // [autostart] iniciar com o Windows: `pub autostart: crate::autostart::AutostartSettings,`
+  // [autostart] iniciar com o Windows.
+  pub autostart: crate::autostart::AutostartSettings,
+
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
   // [parental] limites de tempo: `pub parental: crate::parental::ParentalSettings,`
 
-  // [shortcuts] atalhos globais: `pub shortcuts: crate::shortcuts::ShortcutsSettings,`
-
+  // [shortcuts] atalhos globais.
+  pub shortcuts: crate::shortcuts::ShortcutsSettings,
   // [sleepTimer] timer de desligamento: `pub sleep_timer: crate::sleep_timer::SleepTimerSettings,`
 
   // [updater] atualização automática: `pub updater: crate::updater::UpdaterSettings,`
@@ -80,11 +82,11 @@ impl Settings {
   pub fn validate(&self) -> Result<(), Msg> {
     // `language` já é validado pelo serde (enum).
 
-    // [autostart]: self.autostart.validate()?;
+    self.autostart.validate()?; // [autostart]
 
     // [parental]: self.parental.validate()?;
 
-    // [shortcuts]: self.shortcuts.validate()?;
+    self.shortcuts.validate()?; // [shortcuts]
 
     // [sleepTimer]: self.sleep_timer.validate()?;
 
@@ -204,11 +206,11 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
     crate::tray::refresh_menu(app, new.lang());
   }
 
-  // [autostart]: crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart);
+  crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
 
   // [parental]: crate::parental::on_settings_changed(app, &old.parental, &new.parental);
 
-  // [shortcuts]: crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts);
+  crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
 
   // [sleepTimer]: crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer);
 

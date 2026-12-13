@@ -78,7 +78,15 @@ pub enum Msg {
   // --- [parental] limites de tempo: variantes aqui ---
 
   // --- [shortcuts] atalhos globais + iniciar com o Windows: variantes aqui ---
-
+  /// Atalho não reconhecido.
+  ShortcutInvalid(String),
+  /// Atalho sem Ctrl/Alt/Win.
+  ShortcutNeedsModifier(String),
+  /// (atalho, ação que já o usa, ação nova).
+  ShortcutDuplicate(String, String, String),
+  ShortcutInUse,
+  ShortcutTargetInvalid,
+  AutostartFailed(String),
   // --- [sleepTimer] timer de desligamento: variantes aqui ---
 
   // --- [updater] atualização automática: variantes aqui ---
@@ -222,7 +230,28 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       // --- [parental]: braços aqui ---
 
       // --- [shortcuts]: braços aqui ---
-
+      Msg::ShortcutInvalid(a) => match lang {
+        PtBr => format!("Atalho inválido: {a}"),
+        En => format!("Invalid shortcut: {a}"),
+      },
+      Msg::ShortcutNeedsModifier(a) => match lang {
+        PtBr => format!("O atalho {a} precisa de Ctrl, Alt ou Win"),
+        En => format!("Shortcut {a} needs Ctrl, Alt or Win"),
+      },
+      Msg::ShortcutDuplicate(a, first, second) => match lang {
+        PtBr => format!("O atalho {a} está repetido ({first} e {second})"),
+        En => format!("Shortcut {a} is used twice ({first} and {second})"),
+      },
+      Msg::ShortcutInUse => pick(
+        lang,
+        "Não foi possível registrar: em uso por outro programa ou reservado pelo Windows",
+        "Could not register: in use by another program or reserved by Windows",
+      ),
+      Msg::ShortcutTargetInvalid => pick(lang, "TV alvo inválida", "Invalid target TV"),
+      Msg::AutostartFailed(e) => match lang {
+        PtBr => format!("Falha ao ajustar a inicialização com o Windows: {e}"),
+        En => format!("Failed to update start with Windows: {e}"),
+      },
       // --- [sleepTimer]: braços aqui ---
 
       // --- [updater]: braços aqui ---
