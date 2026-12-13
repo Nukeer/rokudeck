@@ -120,6 +120,22 @@ export interface ParentalLimitReached {
 }
 export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
 export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
+// [updater] auto-update (src-tauri/src/updater.rs)
+export interface UpdateInfo {
+  version: string;
+  currentVersion: string;
+  /** RFC 3339, when latest.json has it. */
+  date: string | null;
+  notes: string | null;
+}
+
+export interface UpdateProgress {
+  downloaded: number;
+  total: number | null;
+}
+
+export const UPDATE_AVAILABLE_EVENT = "update-available";
+export const UPDATE_PROGRESS_EVENT = "update-progress";
 
 export type MediaType =
   | "movie" | "episode" | "season" | "series" | "shortFormVideo" | "tvSpecial" | "live" | "special";
@@ -367,6 +383,30 @@ function mockParentalUsage(): ParentalUsage[] {
   return out.sort((a, b) => a.deviceName.localeCompare(b.deviceName) || a.appName.localeCompare(b.appName));
 }
 
+// [updater] mock: a newer version is "published"; installing fakes a download, then reloads.
+const MOCK_APP_VERSION = "0.1.0";
+const mockUpdate: UpdateInfo = {
+  version: "0.2.0",
+  currentVersion: MOCK_APP_VERSION,
+  date: new Date(Date.now() - 86400_000).toISOString(),
+  notes: "- Atualização automática\n- Correções de bugs",
+};
+const mockListeners = new Map<string, Set<(payload: unknown) => void>>();
+
+function mockEmitUpdate(event: string, payload: unknown) {
+  mockListeners.get(event)?.forEach((cb) => cb(payload));
+}
+
+async function mockInstallUpdate(): Promise<void> {
+  const total = 8_400_000;
+  for (let downloaded = 0; downloaded <= total; downloaded += 420_000) {
+    mockEmitUpdate(UPDATE_PROGRESS_EVENT, { downloaded, total } satisfies UpdateProgress);
+    await sleep(150);
+  }
+  await sleep(1200);
+  location.reload();
+}
+
 async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   await sleep(cmd === "discover_devices" ? 1200 : 60);
   switch (cmd) {
@@ -495,6 +535,22 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       mockEmit(PARENTAL_USAGE_CHANGED_EVENT, list);
       return list as T;
     }
+    // [updater]
+    case "check_for_update": {
+      await sleep(700);
+      const s = mockSettings();
+      const updater = isObject(s.updater) ? s.updater : {};
+      localStorage.setItem(
+        MOCK_SETTINGS_KEY,
+        JSON.stringify({ ...s, updater: { ...updater, lastCheck: Math.floor(Date.now() / 1000) } }),
+      );
+      return { ...mockUpdate } as T;
+    }
+    case "install_update":
+      await mockInstallUpdate();
+      return undefined as T;
+    case "get_app_version":
+      return MOCK_APP_VERSION as T;
     case "search_browse":
     case "launch_content":
     case "key_down":
@@ -550,3 +606,19 @@ export const getSleepTimers = () => run<SleepTimer[]>("get_sleep_timers");
 export const getParentalUsage = () => run<ParentalUsage[]>("get_parental_usage");
 export const resetParentalUsage = (serial: string | null = null, appId: string | null = null) =>
   run<ParentalUsage[]>("reset_parental_usage", { serial, appId });
+
+// [updater]
+export const checkForUpdate = () => run<UpdateInfo | null>("check_for_update");
+/** Downloads, verifies, installs and restarts the app; only resolves/rejects on failure. */
+export const installUpdate = () => run<void>("install_update");
+export const getAppVersion = () => run<string>("get_app_version");
+
+/** Subscribes to a backend event (or to the dev mock's fake events). Returns an unlisten function. */
+export async function listenEvent<T>(event: string, cb: (payload: T) => void): Promise<() => void> {
+  if (isTauri) return listen<T>(event, (e) => cb(e.payload));
+  const set = mockListeners.get(event) ?? new Set();
+  mockListeners.set(event, set);
+  const fn = (p: unknown) => cb(p as T);
+  set.add(fn);
+  return () => set.delete(fn);
+}

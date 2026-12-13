@@ -25,7 +25,14 @@ export interface Settings {
 
   sleepTimer?: import("./sleepTimer.svelte").SleepTimerSettings; // [sleepTimer]
 
-  // [updater] updater?: UpdaterSettings;
+  updater?: UpdaterSettings;
+}
+
+/** [updater] Mirrors `UpdaterSettings` in src-tauri/src/updater.rs. */
+export interface UpdaterSettings {
+  checkOnStartup: boolean;
+  /** Unix seconds of the last completed check. */
+  lastCheck?: number;
 }
 
 type DeepPartial<T> = { [K in keyof T]?: T[K] extends object ? DeepPartial<T[K]> | null : T[K] | null };

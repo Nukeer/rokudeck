@@ -333,5 +333,25 @@ export const en: Dict = {
     invalidMinutes: "Enter 1 to 1440 minutes.",
   },
 
-  // [updater] updater: { title: "Updates", ... },
+  // [updater]
+  updater: {
+    title: "Updates",
+    description: "New versions are downloaded from GitHub and their signature is verified before installing.",
+    checkOnStartup: "Check for updates on startup",
+    currentVersion: "Current version: {version}",
+    lastCheck: "Last checked: {date}",
+    checkNow: "Check now",
+    checking: "Checking…",
+    upToDate: "You are on the latest version.",
+    available: "New version {version} available",
+    publishedOn: "Published on {date}",
+    notes: "What's new",
+    install: "Download and install",
+    downloading: "Downloading… {percent}%",
+    downloadingSize: "Downloading… {size}",
+    installing: "Installing… RokuDeck will restart.",
+    bannerText: "New version {version} available",
+    bannerUpdate: "Update",
+    bannerLater: "Later",
+  },
 };

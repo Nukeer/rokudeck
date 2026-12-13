@@ -342,7 +342,27 @@ export const ptBR = {
     invalidMinutes: "Digite de 1 a 1440 minutos.",
   },
 
-  // [updater] updater: { title: "Atualizações", ... },
+  // [updater]
+  updater: {
+    title: "Atualizações",
+    description: "Novas versões são baixadas do GitHub, com assinatura verificada antes de instalar.",
+    checkOnStartup: "Verificar atualizações ao abrir",
+    currentVersion: "Versão atual: {version}",
+    lastCheck: "Última verificação: {date}",
+    checkNow: "Verificar agora",
+    checking: "Verificando…",
+    upToDate: "Você está na versão mais recente.",
+    available: "Nova versão {version} disponível",
+    publishedOn: "Publicada em {date}",
+    notes: "Novidades",
+    install: "Baixar e instalar",
+    downloading: "Baixando… {percent}%",
+    downloadingSize: "Baixando… {size}",
+    installing: "Instalando… o RokuDeck será reiniciado.",
+    bannerText: "Nova versão {version} disponível",
+    bannerUpdate: "Atualizar",
+    bannerLater: "Depois",
+  },
 };
 
 export type Dict = typeof ptBR;

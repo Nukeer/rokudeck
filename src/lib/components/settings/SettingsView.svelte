@@ -14,7 +14,7 @@
 
   import SleepTimerSection from "./SleepTimerSection.svelte"; // [sleepTimer]
 
-  // [updater] import UpdaterSection from "./UpdaterSection.svelte";
+  import UpdaterSection from "./UpdaterSection.svelte"; // [updater]
 
   const close = () => (settings.panelOpen = false);
 
@@ -55,7 +55,7 @@
 
       <ShortcutsSection /><!-- [shortcuts] -->
 
-      <!-- [updater] <UpdaterSection /> -->
+      <UpdaterSection /><!-- [updater] -->
     </div>
   </div>
 </div>

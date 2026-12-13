@@ -16,6 +16,7 @@
   import ChannelList from "./lib/components/ChannelList.svelte";
   import OfflinePanel from "./lib/components/OfflinePanel.svelte";
   import SettingsView from "./lib/components/settings/SettingsView.svelte";
+  import UpdateBanner from "./lib/components/UpdateBanner.svelte";
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
@@ -223,6 +224,7 @@
 
 <Toast />
 <BackgroundAlerts /><!-- [sleepTimer] [parental] -->
+<UpdateBanner />
 
 {#if settings.panelOpen}
   <SettingsView />
