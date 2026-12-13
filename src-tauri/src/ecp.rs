@@ -6,11 +6,9 @@ use std::time::Duration;
 
 use serde::Serialize;
 
-pub const ECP_PORT: u16 = 8060;
+use crate::i18n::Msg;
 
-/// Mensagem exibida quando a TV recusa comandos (HTTP 403).
-pub const LIMITED_MSG: &str = "A TV recusou o comando (controle por apps limitado). No Roku, abra \
-Configurações > Sistema > Configurações avançadas > Controle por apps móveis e escolha \"Permissivo\".";
+pub const ECP_PORT: u16 = 8060;
 
 /// Conjunto de teclas aceitas pelo ECP.
 pub const VALID_KEYS: &[&str] = &[
@@ -123,7 +121,7 @@ pub const MEDIA_TYPES: &[&str] = &[
   "special",
 ];
 
-/// Erros internos do ECP; convertidos em texto PT-BR para o frontend.
+/// Erros internos do ECP; convertidos em [`Msg`] (texto no idioma do usuário).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum EcpError {
   /// HTTP 403: "Controle por apps móveis" está limitado/desativado.
@@ -134,22 +132,19 @@ pub enum EcpError {
   Status(u16),
   /// Resposta inválida (XML malformado etc.).
   Invalid(String),
+  /// Ícone de app sem conteúdo.
+  EmptyIcon,
 }
 
-impl std::fmt::Display for EcpError {
-  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-    match self {
-      EcpError::Forbidden => f.write_str(LIMITED_MSG),
-      EcpError::Unreachable => f.write_str("TV não respondeu"),
-      EcpError::Status(s) => write!(f, "A TV respondeu com erro HTTP {s}"),
-      EcpError::Invalid(m) => write!(f, "Resposta inválida da TV: {m}"),
+impl From<EcpError> for Msg {
+  fn from(e: EcpError) -> Msg {
+    match e {
+      EcpError::Forbidden => Msg::TvForbidden,
+      EcpError::Unreachable => Msg::TvUnreachable,
+      EcpError::Status(s) => Msg::TvHttpStatus(s),
+      EcpError::Invalid(m) => Msg::TvInvalidResponse(m),
+      EcpError::EmptyIcon => Msg::TvEmptyIcon,
     }
-  }
-}
-
-impl From<EcpError> for String {
-  fn from(e: EcpError) -> String {
-    e.to_string()
   }
 }
 
@@ -170,21 +165,21 @@ pub fn client() -> &'static reqwest::Client {
 // Validação de entradas vindas do frontend
 // ---------------------------------------------------------------------------
 
-pub fn validate_ip(ip: &str) -> Result<Ipv4Addr, String> {
+pub fn validate_ip(ip: &str) -> Result<Ipv4Addr, Msg> {
   ip.trim()
     .parse::<Ipv4Addr>()
-    .map_err(|_| format!("Endereço IP inválido: {ip}"))
+    .map_err(|_| Msg::InvalidIp(ip.to_string()))
 }
 
-pub fn validate_key(key: &str) -> Result<&'static str, String> {
+pub fn validate_key(key: &str) -> Result<&'static str, Msg> {
   VALID_KEYS
     .iter()
     .find(|k| **k == key)
     .copied()
-    .ok_or_else(|| format!("Tecla desconhecida: {key}"))
+    .ok_or_else(|| Msg::UnknownKey(key.to_string()))
 }
 
-pub fn validate_app_id(id: &str) -> Result<(), String> {
+pub fn validate_app_id(id: &str) -> Result<(), Msg> {
   // Aceita '.' porque entradas de TV usam ids como "tvinput.hdmi1"; sem '/', e
   // sem ".." nem ponto inicial, não há como escapar do caminho.
   let chars_ok = id
@@ -193,12 +188,12 @@ pub fn validate_app_id(id: &str) -> Result<(), String> {
   if !id.is_empty() && id.len() <= 64 && chars_ok && !id.starts_with('.') && !id.contains("..") {
     Ok(())
   } else {
-    Err(format!("Identificador de app inválido: {id}"))
+    Err(Msg::InvalidAppId(id.to_string()))
   }
 }
 
 /// Canal da TV aberta: "7", "13", "7.1"... (só dígitos e pontos).
-pub fn validate_channel(ch: &str) -> Result<(), String> {
+pub fn validate_channel(ch: &str) -> Result<(), Msg> {
   let ok = !ch.is_empty()
     && ch.len() <= 16
     && ch.chars().all(|c| c.is_ascii_digit() || c == '.')
@@ -208,33 +203,33 @@ pub fn validate_channel(ch: &str) -> Result<(), String> {
   if ok {
     Ok(())
   } else {
-    Err(format!("Canal inválido: {ch}"))
+    Err(Msg::InvalidChannel(ch.to_string()))
   }
 }
 
-pub fn validate_media_type(t: &str) -> Result<&'static str, String> {
+pub fn validate_media_type(t: &str) -> Result<&'static str, Msg> {
   MEDIA_TYPES
     .iter()
     .find(|m| **m == t)
     .copied()
-    .ok_or_else(|| format!("Tipo de mídia inválido: {t}"))
+    .ok_or_else(|| Msg::InvalidMediaType(t.to_string()))
 }
 
-pub fn validate_content_id(id: &str) -> Result<(), String> {
+pub fn validate_content_id(id: &str) -> Result<(), Msg> {
   let n = id.chars().count();
   if n == 0 || n > 300 || id.chars().any(char::is_control) {
-    Err("Identificador de conteúdo inválido (1 a 300 caracteres)".into())
+    Err(Msg::InvalidContentId)
   } else {
     Ok(())
   }
 }
 
 /// Termo de busca: 1 a 200 caracteres (após remover espaços nas pontas).
-pub fn validate_keyword(kw: &str) -> Result<&str, String> {
+pub fn validate_keyword(kw: &str) -> Result<&str, Msg> {
   let kw = kw.trim();
   let n = kw.chars().count();
   if n == 0 || n > 200 || kw.chars().any(char::is_control) {
-    Err("Termo de busca inválido (1 a 200 caracteres)".into())
+    Err(Msg::InvalidKeyword)
   } else {
     Ok(kw)
   }
@@ -339,7 +334,7 @@ pub async fn app_icon(ip: Ipv4Addr, app_id: &str) -> Result<(String, Vec<u8>), E
     .unwrap_or_else(|| "image/png".to_string());
   let bytes = resp.bytes().await.map_err(map_send_err)?;
   if bytes.is_empty() {
-    return Err(EcpError::Invalid("ícone vazio".into()));
+    return Err(EcpError::EmptyIcon);
   }
   Ok((ct, bytes.to_vec()))
 }

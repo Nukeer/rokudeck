@@ -30,6 +30,7 @@ futures = "0.3"
 tauri-plugin-log = "2"
 if-addrs = "0.16.0"
 socket2 = "0.6.7"
+sys-locale = "0.3"
 
 # No release, os build scripts (ex.: o do tauri-runtime) compilados sem debuginfo eram
 # apagados pelo antivírus logo após o link (falso positivo, "Acesso negado (os error 5)").

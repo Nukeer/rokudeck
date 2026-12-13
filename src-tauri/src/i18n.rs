@@ -1,0 +1,292 @@
+//! Textos do backend em português (Brasil) e inglês.
+//!
+//! Cada mensagem é uma variante de [`Msg`] e tem os dois idiomas lado a lado
+//! num único braço de [`Msg::tr`]. Para adicionar uma mensagem: uma variante no
+//! enum e um braço no `match`, na seção da sua funcionalidade (as seções são
+//! separadas por linhas em branco para os merges entre branches não colidirem).
+//!
+//! Os comandos convertem erros com [`TrResult::tr_err`], usando o idioma
+//! efetivo lido de `SettingsState` (ver `settings.rs`).
+
+/// Idioma efetivo da interface (já resolvido: nunca "auto").
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Lang {
+  #[default]
+  PtBr,
+  En,
+}
+
+impl Lang {
+  /// Código BCP 47 usado no frontend e em `settings.json`.
+  pub fn code(self) -> &'static str {
+    match self {
+      Lang::PtBr => "pt-BR",
+      Lang::En => "en",
+    }
+  }
+
+  /// Converte um código de idioma ("pt-BR", "pt_PT", "en-US"...) num idioma
+  /// suportado: qualquer variante de português vira `PtBr`; o resto, `En`.
+  pub fn from_code(code: &str) -> Lang {
+    let code = code.trim().to_ascii_lowercase();
+    if code == "pt" || code.starts_with("pt-") || code.starts_with("pt_") {
+      Lang::PtBr
+    } else {
+      Lang::En
+    }
+  }
+}
+
+/// Mensagens exibidas ao usuário (erros dos comandos, bandeja...).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Msg {
+  // --- TV / ECP (ecp.rs) ---
+  TvUnreachable,
+  TvForbidden,
+  TvHttpStatus(u16),
+  TvInvalidResponse(String),
+  TvEmptyIcon,
+  InvalidIp(String),
+  UnknownKey(String),
+  InvalidAppId(String),
+  InvalidChannel(String),
+  InvalidMediaType(String),
+  InvalidContentId,
+  InvalidKeyword,
+
+  // --- Comandos (commands.rs) ---
+  TextTooLong,
+  IconCacheUnavailable,
+  UnknownDevice(String),
+  NoKnownMac(String),
+  WolSendFailed,
+  TrayIconNotFound,
+  TrayTooltipFailed(String),
+
+  // --- Armazenamento (storage.rs, known.rs, settings.rs) ---
+  AppDataDirUnavailable(String),
+  DataDirCreateFailed(String),
+  KnownSaveFailed(String),
+  KnownListUnavailable,
+  SettingsUnavailable,
+  SettingsSaveFailed(String),
+  SettingsInvalid(String),
+
+  // --- Bandeja (tray.rs) ---
+  TrayShow,
+  TrayQuit,
+  // --- [parental] limites de tempo: variantes aqui ---
+
+  // --- [shortcuts] atalhos globais + iniciar com o Windows: variantes aqui ---
+
+  // --- [sleepTimer] timer de desligamento: variantes aqui ---
+
+  // --- [updater] atualização automática: variantes aqui ---
+}
+
+/// Escolhe o texto do idioma.
+fn pick(lang: Lang, pt: &str, en: &str) -> String {
+  match lang {
+    Lang::PtBr => pt.to_string(),
+    Lang::En => en.to_string(),
+  }
+}
+
+impl Msg {
+  /// Texto da mensagem no idioma pedido.
+  pub fn tr(&self, lang: Lang) -> String {
+    use Lang::*;
+    match self {
+      // --- TV / ECP ---
+      Msg::TvUnreachable => pick(lang, "TV não respondeu", "TV did not respond"),
+      Msg::TvForbidden => pick(
+        lang,
+        "A TV recusou o comando (controle por apps limitado). No Roku, abra \
+Configurações > Sistema > Configurações avançadas > Controle por apps móveis e escolha \"Permissivo\".",
+        "The TV refused the command (mobile app control is limited). On the Roku, open \
+Settings > System > Advanced system settings > Control by mobile apps and choose \"Permissive\".",
+      ),
+      Msg::TvHttpStatus(s) => match lang {
+        PtBr => format!("A TV respondeu com erro HTTP {s}"),
+        En => format!("The TV answered with HTTP error {s}"),
+      },
+      Msg::TvInvalidResponse(m) => match lang {
+        PtBr => format!("Resposta inválida da TV: {m}"),
+        En => format!("Invalid response from the TV: {m}"),
+      },
+      Msg::TvEmptyIcon => pick(
+        lang,
+        "Resposta inválida da TV: ícone vazio",
+        "Invalid response from the TV: empty icon",
+      ),
+      Msg::InvalidIp(ip) => match lang {
+        PtBr => format!("Endereço IP inválido: {ip}"),
+        En => format!("Invalid IP address: {ip}"),
+      },
+      Msg::UnknownKey(k) => match lang {
+        PtBr => format!("Tecla desconhecida: {k}"),
+        En => format!("Unknown key: {k}"),
+      },
+      Msg::InvalidAppId(id) => match lang {
+        PtBr => format!("Identificador de app inválido: {id}"),
+        En => format!("Invalid app identifier: {id}"),
+      },
+      Msg::InvalidChannel(ch) => match lang {
+        PtBr => format!("Canal inválido: {ch}"),
+        En => format!("Invalid channel: {ch}"),
+      },
+      Msg::InvalidMediaType(t) => match lang {
+        PtBr => format!("Tipo de mídia inválido: {t}"),
+        En => format!("Invalid media type: {t}"),
+      },
+      Msg::InvalidContentId => pick(
+        lang,
+        "Identificador de conteúdo inválido (1 a 300 caracteres)",
+        "Invalid content identifier (1 to 300 characters)",
+      ),
+      Msg::InvalidKeyword => pick(
+        lang,
+        "Termo de busca inválido (1 a 200 caracteres)",
+        "Invalid search term (1 to 200 characters)",
+      ),
+
+      // --- Comandos ---
+      Msg::TextTooLong => pick(
+        lang,
+        "Texto muito longo (máximo de 500 caracteres)",
+        "Text too long (500 characters max)",
+      ),
+      Msg::IconCacheUnavailable => pick(
+        lang,
+        "Cache de ícones indisponível",
+        "Icon cache unavailable",
+      ),
+      Msg::UnknownDevice(serial) => match lang {
+        PtBr => format!("Dispositivo desconhecido: {serial}"),
+        En => format!("Unknown device: {serial}"),
+      },
+      Msg::NoKnownMac(name) => match lang {
+        PtBr => format!(
+          "Nenhum endereço MAC conhecido para \"{name}\"; conecte-se à TV ligada ao menos uma vez."
+        ),
+        En => format!(
+          "No known MAC address for \"{name}\"; connect to the TV while it is on at least once."
+        ),
+      },
+      Msg::WolSendFailed => pick(
+        lang,
+        "Falha ao enviar o pacote Wake-on-LAN",
+        "Failed to send the Wake-on-LAN packet",
+      ),
+      Msg::TrayIconNotFound => pick(
+        lang,
+        "Ícone da bandeja não encontrado",
+        "Tray icon not found",
+      ),
+      Msg::TrayTooltipFailed(e) => match lang {
+        PtBr => format!("Falha ao atualizar a dica da bandeja: {e}"),
+        En => format!("Failed to update the tray tooltip: {e}"),
+      },
+
+      // --- Armazenamento ---
+      Msg::AppDataDirUnavailable(e) => match lang {
+        PtBr => format!("Pasta de dados do app indisponível: {e}"),
+        En => format!("App data folder unavailable: {e}"),
+      },
+      Msg::DataDirCreateFailed(e) => match lang {
+        PtBr => format!("Falha ao criar a pasta de dados: {e}"),
+        En => format!("Failed to create the data folder: {e}"),
+      },
+      Msg::KnownSaveFailed(e) => match lang {
+        PtBr => format!("Falha ao salvar dispositivos conhecidos: {e}"),
+        En => format!("Failed to save known devices: {e}"),
+      },
+      Msg::KnownListUnavailable => pick(
+        lang,
+        "Lista de dispositivos conhecidos indisponível",
+        "Known device list unavailable",
+      ),
+      Msg::SettingsUnavailable => pick(lang, "Configurações indisponíveis", "Settings unavailable"),
+      Msg::SettingsSaveFailed(e) => match lang {
+        PtBr => format!("Falha ao salvar as configurações: {e}"),
+        En => format!("Failed to save settings: {e}"),
+      },
+      Msg::SettingsInvalid(e) => match lang {
+        PtBr => format!("Configuração inválida: {e}"),
+        En => format!("Invalid setting: {e}"),
+      },
+
+      // --- Bandeja ---
+      Msg::TrayShow => pick(lang, "Mostrar", "Show"),
+      Msg::TrayQuit => pick(lang, "Sair", "Quit"),
+      // --- [parental]: braços aqui ---
+
+      // --- [shortcuts]: braços aqui ---
+
+      // --- [sleepTimer]: braços aqui ---
+
+      // --- [updater]: braços aqui ---
+    }
+  }
+}
+
+/// Converte o erro de um `Result` em texto no idioma do usuário:
+/// `ecp::validate_ip(&ip).tr_err(lang)?`.
+pub trait TrResult<T> {
+  fn tr_err(self, lang: Lang) -> Result<T, String>;
+}
+
+impl<T, E: Into<Msg>> TrResult<T> for Result<T, E> {
+  fn tr_err(self, lang: Lang) -> Result<T, String> {
+    self.map_err(|e| e.into().tr(lang))
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn lang_from_code() {
+    assert_eq!(Lang::from_code("pt-BR"), Lang::PtBr);
+    assert_eq!(Lang::from_code("pt_PT"), Lang::PtBr);
+    assert_eq!(Lang::from_code("PT"), Lang::PtBr);
+    assert_eq!(Lang::from_code("en-US"), Lang::En);
+    assert_eq!(Lang::from_code("es-ES"), Lang::En);
+    assert_eq!(Lang::from_code("ptx"), Lang::En);
+    assert_eq!(Lang::from_code(""), Lang::En);
+    assert_eq!(Lang::PtBr.code(), "pt-BR");
+    assert_eq!(Lang::En.code(), "en");
+  }
+
+  #[test]
+  fn messages_in_both_languages() {
+    assert_eq!(Msg::TvUnreachable.tr(Lang::PtBr), "TV não respondeu");
+    assert_eq!(Msg::TvUnreachable.tr(Lang::En), "TV did not respond");
+    assert_eq!(
+      Msg::InvalidIp("x".into()).tr(Lang::PtBr),
+      "Endereço IP inválido: x"
+    );
+    assert_eq!(
+      Msg::InvalidIp("x".into()).tr(Lang::En),
+      "Invalid IP address: x"
+    );
+    assert_eq!(Msg::TrayShow.tr(Lang::En), "Show");
+    assert_eq!(Msg::TrayQuit.tr(Lang::PtBr), "Sair");
+    assert!(Msg::TvForbidden.tr(Lang::PtBr).contains("Permissivo"));
+    assert!(Msg::TvForbidden.tr(Lang::En).contains("Permissive"));
+  }
+
+  #[test]
+  fn tr_err_converts_errors() {
+    let r: Result<(), Msg> = Err(Msg::TextTooLong);
+    assert_eq!(
+      r.clone().tr_err(Lang::PtBr).unwrap_err(),
+      "Texto muito longo (máximo de 500 caracteres)"
+    );
+    assert_eq!(
+      r.tr_err(Lang::En).unwrap_err(),
+      "Text too long (500 characters max)"
+    );
+  }
+}

@@ -1,4 +1,7 @@
 //! Comandos Tauri expostos ao frontend.
+//!
+//! Os erros voltam como texto no idioma do usuário: cada comando lê o idioma
+//! de `SettingsState` e converte com `tr_err(lang)` (ver `i18n.rs`).
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -8,19 +11,20 @@ use tauri::{AppHandle, State};
 
 use crate::discovery;
 use crate::ecp::{self, ActiveTvChannel, AppInfo, DeviceStatus, EcpError, RokuDevice, TvChannel};
+use crate::i18n::{Lang, Msg, TrResult};
 use crate::known::{KnownDevice, KnownDevices};
+use crate::settings::SettingsState;
+use crate::tray::TRAY_ID;
 use crate::wol;
 
 /// Cache de ícones: (ip, appId) -> data URL.
 #[derive(Default)]
 pub struct IconCache(pub Mutex<HashMap<(String, String), String>>);
 
-pub const TRAY_ID: &str = "main-tray";
-
 /// Atualiza `known_devices.json`; falhas de disco não devem quebrar o controle.
 fn remember(app: &AppHandle, known: &KnownDevices, devices: &[RokuDevice]) {
   if let Err(e) = known.upsert(app, devices) {
-    log::warn!("{e}");
+    log::warn!("{}", e.tr(Lang::PtBr));
   }
 }
 
@@ -38,9 +42,11 @@ pub async fn discover_devices(
 pub async fn get_status(
   handle: AppHandle,
   known: State<'_, KnownDevices>,
+  settings: State<'_, SettingsState>,
   ip: String,
 ) -> Result<DeviceStatus, String> {
-  let ip = ecp::validate_ip(&ip)?;
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
   let (info, app, player) = tokio::join!(
     ecp::device_info(ip),
     ecp::active_app(ip),
@@ -56,7 +62,7 @@ pub async fn get_status(
     .iter()
     .all(|e| matches!(e, Some(EcpError::Unreachable)))
   {
-    return Err(EcpError::Unreachable.to_string());
+    return Err(Msg::TvUnreachable.tr(lang));
   }
   let limited = errors
     .iter()
@@ -74,9 +80,13 @@ pub async fn get_status(
 }
 
 #[tauri::command]
-pub async fn get_apps(ip: String) -> Result<Vec<AppInfo>, String> {
-  let ip = ecp::validate_ip(&ip)?;
-  Ok(ecp::apps(ip).await?)
+pub async fn get_apps(
+  settings: State<'_, SettingsState>,
+  ip: String,
+) -> Result<Vec<AppInfo>, String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::apps(ip).await.tr_err(lang)
 }
 
 #[tauri::command]
@@ -84,19 +94,21 @@ pub async fn get_app_icon(
   ip: String,
   app_id: String,
   cache: State<'_, IconCache>,
+  settings: State<'_, SettingsState>,
 ) -> Result<String, String> {
-  let addr = ecp::validate_ip(&ip)?;
-  ecp::validate_app_id(&app_id)?;
+  let lang = settings.lang();
+  let addr = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::validate_app_id(&app_id).tr_err(lang)?;
   let key = (addr.to_string(), app_id.clone());
   if let Some(url) = cache
     .0
     .lock()
-    .map_err(|_| "Cache de ícones indisponível")?
+    .map_err(|_| Msg::IconCacheUnavailable.tr(lang))?
     .get(&key)
   {
     return Ok(url.clone());
   }
-  let (content_type, bytes) = ecp::app_icon(addr, &app_id).await?;
+  let (content_type, bytes) = ecp::app_icon(addr, &app_id).await.tr_err(lang)?;
   let url = format!(
     "data:{content_type};base64,{}",
     base64::engine::general_purpose::STANDARD.encode(bytes)
@@ -108,99 +120,147 @@ pub async fn get_app_icon(
 }
 
 #[tauri::command]
-pub async fn send_key(ip: String, key: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  let key = ecp::validate_key(&key)?;
-  Ok(ecp::keypress(ip, key).await?)
+pub async fn send_key(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  key: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  let key = ecp::validate_key(&key).tr_err(lang)?;
+  ecp::keypress(ip, key).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn send_text(ip: String, text: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
+pub async fn send_text(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  text: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
   if text.chars().count() > 500 {
-    return Err("Texto muito longo (máximo de 500 caracteres)".into());
+    return Err(Msg::TextTooLong.tr(lang));
   }
-  Ok(ecp::send_text(ip, &text).await?)
+  ecp::send_text(ip, &text).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn launch_app(ip: String, app_id: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  ecp::validate_app_id(&app_id)?;
-  Ok(ecp::launch(ip, &app_id).await?)
+pub async fn launch_app(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  app_id: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::validate_app_id(&app_id).tr_err(lang)?;
+  ecp::launch(ip, &app_id).await.tr_err(lang)
 }
 
 #[tauri::command]
 pub async fn search_browse(
+  settings: State<'_, SettingsState>,
   ip: String,
   keyword: String,
   provider_id: Option<String>,
   launch: bool,
 ) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  let keyword = ecp::validate_keyword(&keyword)?;
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  let keyword = ecp::validate_keyword(&keyword).tr_err(lang)?;
   if let Some(p) = &provider_id {
-    ecp::validate_app_id(p)?;
+    ecp::validate_app_id(p).tr_err(lang)?;
   }
-  Ok(ecp::search_browse(ip, keyword, provider_id.as_deref(), launch).await?)
+  ecp::search_browse(ip, keyword, provider_id.as_deref(), launch)
+    .await
+    .tr_err(lang)
 }
 
 #[tauri::command]
 pub async fn launch_content(
+  settings: State<'_, SettingsState>,
   ip: String,
   app_id: String,
   content_id: String,
   media_type: Option<String>,
 ) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  ecp::validate_app_id(&app_id)?;
-  ecp::validate_content_id(&content_id)?;
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::validate_app_id(&app_id).tr_err(lang)?;
+  ecp::validate_content_id(&content_id).tr_err(lang)?;
   let media_type = media_type
     .as_deref()
     .map(ecp::validate_media_type)
-    .transpose()?;
-  Ok(ecp::launch_content(ip, &app_id, &content_id, media_type).await?)
+    .transpose()
+    .tr_err(lang)?;
+  ecp::launch_content(ip, &app_id, &content_id, media_type)
+    .await
+    .tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn key_down(ip: String, key: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  let key = ecp::validate_key(&key)?;
-  Ok(ecp::keydown(ip, key).await?)
+pub async fn key_down(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  key: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  let key = ecp::validate_key(&key).tr_err(lang)?;
+  ecp::keydown(ip, key).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn key_up(ip: String, key: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  let key = ecp::validate_key(&key)?;
-  Ok(ecp::keyup(ip, key).await?)
+pub async fn key_up(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  key: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  let key = ecp::validate_key(&key).tr_err(lang)?;
+  ecp::keyup(ip, key).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn get_tv_channels(ip: String) -> Result<Vec<TvChannel>, String> {
-  let ip = ecp::validate_ip(&ip)?;
-  Ok(ecp::tv_channels(ip).await?)
+pub async fn get_tv_channels(
+  settings: State<'_, SettingsState>,
+  ip: String,
+) -> Result<Vec<TvChannel>, String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::tv_channels(ip).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn get_active_tv_channel(ip: String) -> Result<Option<ActiveTvChannel>, String> {
-  let ip = ecp::validate_ip(&ip)?;
-  Ok(ecp::active_tv_channel(ip).await?)
+pub async fn get_active_tv_channel(
+  settings: State<'_, SettingsState>,
+  ip: String,
+) -> Result<Option<ActiveTvChannel>, String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::active_tv_channel(ip).await.tr_err(lang)
 }
 
 #[tauri::command]
-pub async fn launch_tv_channel(ip: String, channel: String) -> Result<(), String> {
-  let ip = ecp::validate_ip(&ip)?;
-  ecp::validate_channel(&channel)?;
-  Ok(ecp::launch_tv_channel(ip, &channel).await?)
+pub async fn launch_tv_channel(
+  settings: State<'_, SettingsState>,
+  ip: String,
+  channel: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  ecp::validate_channel(&channel).tr_err(lang)?;
+  ecp::launch_tv_channel(ip, &channel).await.tr_err(lang)
 }
 
 #[tauri::command]
 pub fn get_known_devices(
   app: AppHandle,
   known: State<'_, KnownDevices>,
+  settings: State<'_, SettingsState>,
 ) -> Result<Vec<KnownDevice>, String> {
-  known.list(&app)
+  known.list(&app).tr_err(settings.lang())
 }
 
 /// Acorda a TV: magic packets para cada MAC conhecido e, em seguida, tenta
@@ -209,26 +269,26 @@ pub fn get_known_devices(
 pub async fn wake_device(
   app: AppHandle,
   known: State<'_, KnownDevices>,
+  settings: State<'_, SettingsState>,
   serial: String,
 ) -> Result<(), String> {
+  let lang = settings.lang();
   let device = known
-    .get(&app, &serial)?
-    .ok_or_else(|| format!("Dispositivo desconhecido: {serial}"))?;
+    .get(&app, &serial)
+    .tr_err(lang)?
+    .ok_or_else(|| Msg::UnknownDevice(serial.clone()).tr(lang))?;
   let macs: Vec<[u8; 6]> = device
     .macs
     .iter()
     .filter_map(|m| wol::parse_mac(m))
     .collect();
   if macs.is_empty() {
-    return Err(format!(
-      "Nenhum endereço MAC conhecido para \"{}\"; conecte-se à TV ligada ao menos uma vez.",
-      device.name
-    ));
+    return Err(Msg::NoKnownMac(device.name).tr(lang));
   }
   let last_ip = ecp::validate_ip(&device.last_ip).ok();
   let locals = discovery::local_ipv4s();
   if wol::send_magic_packets(&macs, last_ip, &locals).await == 0 {
-    return Err("Falha ao enviar o pacote Wake-on-LAN".into());
+    return Err(Msg::WolSendFailed.tr(lang));
   }
   if let Some(ip) = last_ip {
     let _ = ecp::keypress(ip, "PowerOn").await;
@@ -237,12 +297,17 @@ pub async fn wake_device(
 }
 
 #[tauri::command]
-pub fn set_tray_tooltip(app: AppHandle, text: String) -> Result<(), String> {
+pub fn set_tray_tooltip(
+  app: AppHandle,
+  settings: State<'_, SettingsState>,
+  text: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
   let tray = app
     .tray_by_id(TRAY_ID)
-    .ok_or("Ícone da bandeja não encontrado")?;
+    .ok_or_else(|| Msg::TrayIconNotFound.tr(lang))?;
   let text: String = text.chars().take(120).collect();
   tray
     .set_tooltip(Some(text))
-    .map_err(|e| format!("Falha ao atualizar a dica da bandeja: {e}"))
+    .map_err(|e| Msg::TrayTooltipFailed(e.to_string()).tr(lang))
 }

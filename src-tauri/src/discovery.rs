@@ -48,20 +48,18 @@ pub async fn discover() -> Vec<RokuDevice> {
   let checks = pending.into_iter().map(|(ip, usn_serial)| async move {
     match ecp::device_info(ip).await {
       Ok(d) => Some(d),
+      Err(EcpError::Unreachable) => None,
       // Respondeu ao SSDP como Roku, mas recusa consultas (modo limitado) ou
       // falhou agora: inclui mesmo assim com o que sabemos.
-      Err(EcpError::Forbidden) | Err(EcpError::Status(_)) | Err(EcpError::Invalid(_)) => {
-        Some(RokuDevice {
-          ip: ip.to_string(),
-          serial: usn_serial.unwrap_or_else(|| ip.to_string()),
-          name: format!("Roku ({ip})"),
-          model: String::new(),
-          is_tv: false,
-          power_mode: String::new(),
-          macs: Vec::new(),
-        })
-      }
-      Err(EcpError::Unreachable) => None,
+      Err(_) => Some(RokuDevice {
+        ip: ip.to_string(),
+        serial: usn_serial.unwrap_or_else(|| ip.to_string()),
+        name: format!("Roku ({ip})"),
+        model: String::new(),
+        is_tv: false,
+        power_mode: String::new(),
+        macs: Vec::new(),
+      }),
     }
   });
   for d in join_all(checks).await.into_iter().flatten() {

@@ -1,56 +1,38 @@
 mod commands;
 mod discovery;
 mod ecp;
+mod i18n;
 mod known;
+mod settings;
+mod storage;
+mod tray;
 mod wol;
 
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+// Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
+// [autostart]: mod autostart;
 
-/// Mostra, restaura e foca a janela principal.
-fn show_main_window(app: &AppHandle) {
-  if let Some(window) = app.get_webview_window("main") {
-    let _ = window.unminimize();
-    let _ = window.show();
-    let _ = window.set_focus();
-  }
-}
+// [parental]: mod parental;
 
-fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
-  let show = MenuItem::with_id(app, "show", "Mostrar", true, None::<&str>)?;
-  let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-  let menu = Menu::with_items(app, &[&show, &quit])?;
+// [shortcuts]: mod shortcuts;
 
-  let mut builder = TrayIconBuilder::with_id(commands::TRAY_ID)
-    .tooltip("RokuDeck")
-    .menu(&menu)
-    .show_menu_on_left_click(false)
-    .on_menu_event(|app, event| match event.id().as_ref() {
-      "show" => show_main_window(app),
-      "quit" => app.exit(0),
-      _ => {}
-    })
-    .on_tray_icon_event(|tray, event| {
-      if let TrayIconEvent::Click {
-        button: MouseButton::Left,
-        button_state: MouseButtonState::Up,
-        ..
-      } = event
-      {
-        show_main_window(tray.app_handle());
-      }
-    });
-  if let Some(icon) = app.default_window_icon() {
-    builder = builder.icon(icon.clone());
-  }
-  builder.build(app)?;
-  Ok(())
-}
+// [sleepTimer]: mod sleep_timer;
+
+// [updater]: mod updater;
+
+use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  tauri::Builder::default()
+  let builder = tauri::Builder::default();
+
+  // Plugins de funcionalidades: uma linha cada, separadas por linha em branco.
+  // [shortcuts]: let builder = builder.plugin(tauri_plugin_global_shortcut::Builder::new().build());
+
+  // [autostart]: let builder = builder.plugin(tauri_plugin_autostart::init(...));
+
+  // [updater]: let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+
+  builder
     .manage(commands::IconCache::default())
     .manage(known::KnownDevices::default())
     .setup(|app| {
@@ -61,7 +43,23 @@ pub fn run() {
             .build(),
         )?;
       }
-      setup_tray(app)?;
+      // Configurações primeiro: o resto (bandeja, funcionalidades) depende delas.
+      let state = settings::SettingsState::load(app.handle());
+      let lang = state.lang();
+      app.manage(state);
+      tray::setup(app, lang)?;
+
+      // Inicialização de funcionalidades (leem `app.state::<settings::SettingsState>()`):
+      // [autostart]: autostart::init(app.handle());
+
+      // [parental]: parental::init(app.handle());
+
+      // [shortcuts]: shortcuts::init(app.handle());
+
+      // [sleepTimer]: sleep_timer::init(app.handle());
+
+      // [updater]: updater::init(app.handle());
+
       Ok(())
     })
     .on_window_event(|window, event| {
@@ -91,6 +89,17 @@ pub fn run() {
       commands::launch_tv_channel,
       commands::get_known_devices,
       commands::wake_device,
+      settings::get_settings,
+      settings::update_settings,
+      settings::get_system_language,
+      // Comandos de funcionalidades: um bloco cada, separados por linha em branco.
+      // [parental]
+
+      // [shortcuts]
+
+      // [sleepTimer]
+
+      // [updater]
     ])
     .run(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri");

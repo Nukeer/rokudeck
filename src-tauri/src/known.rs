@@ -1,14 +1,15 @@
 //! Dispositivos já vistos, persistidos em `known_devices.json` na pasta de
 //! dados do app. Usado para Wake-on-LAN (MACs + último IP).
 
-use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 use crate::ecp::RokuDevice;
+use crate::i18n::Msg;
+use crate::storage;
 
 const FILE_NAME: &str = "known_devices.json";
 /// Sem mudanças, o `lastSeen` só é regravado em disco após este intervalo.
@@ -39,16 +40,8 @@ pub fn now_secs() -> u64 {
     .unwrap_or(0)
 }
 
-fn file_path(app: &AppHandle) -> Result<PathBuf, String> {
-  app
-    .path()
-    .app_data_dir()
-    .map(|d| d.join(FILE_NAME))
-    .map_err(|e| format!("Pasta de dados do app indisponível: {e}"))
-}
-
 fn load(app: &AppHandle) -> Vec<KnownDevice> {
-  let Ok(path) = file_path(app) else {
+  let Ok(path) = storage::data_file(app, FILE_NAME) else {
     return Vec::new();
   };
   match std::fs::read_to_string(&path) {
@@ -60,17 +53,10 @@ fn load(app: &AppHandle) -> Vec<KnownDevice> {
   }
 }
 
-fn save(app: &AppHandle, list: &[KnownDevice]) -> Result<(), String> {
-  let path = file_path(app)?;
-  if let Some(dir) = path.parent() {
-    std::fs::create_dir_all(dir).map_err(|e| format!("Falha ao criar a pasta de dados: {e}"))?;
-  }
-  let json = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
-  // Grava num arquivo temporário e renomeia, para não corromper em caso de queda.
-  let tmp = path.with_extension("json.tmp");
-  std::fs::write(&tmp, json)
-    .map_err(|e| format!("Falha ao salvar dispositivos conhecidos: {e}"))?;
-  std::fs::rename(&tmp, &path).map_err(|e| format!("Falha ao salvar dispositivos conhecidos: {e}"))
+fn save(app: &AppHandle, list: &[KnownDevice]) -> Result<(), Msg> {
+  let path = storage::data_file(app, FILE_NAME)?;
+  let json = serde_json::to_string_pretty(list).map_err(|e| Msg::KnownSaveFailed(e.to_string()))?;
+  storage::write_atomic(&path, &json).map_err(|e| e.into_msg(Msg::KnownSaveFailed))
 }
 
 /// Mescla `d` na lista. Retorna `true` se algo relevante mudou (exceto um
@@ -113,21 +99,14 @@ pub fn merge(list: &mut Vec<KnownDevice>, d: &RokuDevice, now: u64) -> bool {
 }
 
 impl KnownDevices {
-  fn with<R>(
-    &self,
-    app: &AppHandle,
-    f: impl FnOnce(&mut Vec<KnownDevice>) -> R,
-  ) -> Result<R, String> {
-    let mut guard = self
-      .0
-      .lock()
-      .map_err(|_| "Lista de dispositivos conhecidos indisponível")?;
+  fn with<R>(&self, app: &AppHandle, f: impl FnOnce(&mut Vec<KnownDevice>) -> R) -> Result<R, Msg> {
+    let mut guard = self.0.lock().map_err(|_| Msg::KnownListUnavailable)?;
     let list = guard.get_or_insert_with(|| load(app));
     Ok(f(list))
   }
 
   /// Registra os dispositivos vistos agora e grava em disco se necessário.
-  pub fn upsert(&self, app: &AppHandle, devices: &[RokuDevice]) -> Result<(), String> {
+  pub fn upsert(&self, app: &AppHandle, devices: &[RokuDevice]) -> Result<(), Msg> {
     if devices.is_empty() {
       return Ok(());
     }
@@ -142,7 +121,7 @@ impl KnownDevices {
   }
 
   /// Lista ordenada do visto mais recentemente para o mais antigo.
-  pub fn list(&self, app: &AppHandle) -> Result<Vec<KnownDevice>, String> {
+  pub fn list(&self, app: &AppHandle) -> Result<Vec<KnownDevice>, Msg> {
     let mut out = self.with(app, |list| list.clone())?;
     out.sort_by(|a, b| {
       b.last_seen
@@ -152,7 +131,7 @@ impl KnownDevices {
     Ok(out)
   }
 
-  pub fn get(&self, app: &AppHandle, serial: &str) -> Result<Option<KnownDevice>, String> {
+  pub fn get(&self, app: &AppHandle, serial: &str) -> Result<Option<KnownDevice>, Msg> {
     self.with(app, |list| {
       list.iter().find(|k| k.serial == serial).cloned()
     })
