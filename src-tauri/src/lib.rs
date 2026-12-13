@@ -17,7 +17,7 @@ mod shortcuts; // [shortcuts]
 
 mod sleep_timer; // [sleepTimer]
 
-// [updater]: mod updater;
+mod updater;
 
 use tauri::{Manager, WindowEvent};
 
@@ -30,7 +30,7 @@ pub fn run() {
 
   let builder = builder.plugin(autostart::plugin()); // [autostart]
 
-  // [updater]: let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+  let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
   builder
     .manage(commands::IconCache::default())
@@ -58,7 +58,7 @@ pub fn run() {
 
       sleep_timer::init(app.handle()); // [sleepTimer]
 
-      // [updater]: updater::init(app.handle());
+      updater::init(app.handle());
 
       Ok(())
     })
@@ -105,6 +105,9 @@ pub fn run() {
       sleep_timer::cancel_sleep_timer,
       sleep_timer::get_sleep_timers,
       // [updater]
+      updater::check_for_update,
+      updater::install_update,
+      updater::get_app_version,
     ])
     .run(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri");

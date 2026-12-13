@@ -40,6 +40,18 @@
     ],
     "android": {
       "debugApplicationIdSuffix": ".debug"
+    },
+    "createUpdaterArtifacts": true
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IERFNDdDRDhFRjk3OEI5OTQKUldTVXVYajVqczFIM2dlRk5MM05VQzc1c0xFMkp3OXQyZ2VWV0M1V01CQU5abW43Tjc0dkJKdHUK",
+      "endpoints": [
+        "https://github.com/Nukeer/rokudeck/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
     }
   }
 }

@@ -99,6 +99,11 @@ pub enum Msg {
   SleepTimerInvalidWarning,
   SleepTimerUnavailable,
   // --- [updater] atualização automática: variantes aqui ---
+  UpdateNoInternet,
+  UpdateSignatureInvalid,
+  UpdateNotAvailable,
+  UpdateAlreadyInstalling,
+  UpdateFailed(String),
 }
 
 /// Escolhe o texto do idioma.
@@ -311,6 +316,30 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         "Sleep timer unavailable",
       ),
       // --- [updater]: braços aqui ---
+      Msg::UpdateNoInternet => pick(
+        lang,
+        "Não foi possível verificar atualizações: sem conexão com a internet",
+        "Could not check for updates: no internet connection",
+      ),
+      Msg::UpdateSignatureInvalid => pick(
+        lang,
+        "A assinatura da atualização é inválida; a instalação foi cancelada por segurança",
+        "The update signature is invalid; installation was cancelled for safety",
+      ),
+      Msg::UpdateNotAvailable => pick(
+        lang,
+        "Nenhuma atualização disponível",
+        "No update available",
+      ),
+      Msg::UpdateAlreadyInstalling => pick(
+        lang,
+        "A atualização já está sendo instalada",
+        "The update is already being installed",
+      ),
+      Msg::UpdateFailed(e) => match lang {
+        PtBr => format!("Falha na atualização: {e}"),
+        En => format!("Update failed: {e}"),
+      },
     }
   }
 }

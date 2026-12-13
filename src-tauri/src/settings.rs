@@ -75,7 +75,8 @@ pub struct Settings {
   pub shortcuts: crate::shortcuts::ShortcutsSettings,
   /// [sleepTimer] timer de desligamento.
   pub sleep_timer: crate::sleep_timer::SleepTimerSettings,
-  // [updater] atualização automática: `pub updater: crate::updater::UpdaterSettings,`
+  /// [updater] atualização automática.
+  pub updater: crate::updater::UpdaterSettings,
 }
 
 impl Settings {

@@ -36,6 +36,8 @@ tauri-plugin-global-shortcut = "2"
 tauri-plugin-autostart = "2"
 # sleep timer / parental
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+# updater
+tauri-plugin-updater = "2"
 
 # No release, os build scripts (ex.: o do tauri-runtime) compilados sem debuginfo eram
 # apagados pelo antivírus logo após o link (falso positivo, "Acesso negado (os error 5)").
