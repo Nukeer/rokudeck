@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Small banner at the top of the main window when a newer version is available
+  // Small banner at the bottom of the main window when a newer version is available
   // (`update-available` from the startup check). "Later" hides it for this session.
   // Also owns the updater store's lifetime (event listeners), since it is always mounted.
   import { onMount } from "svelte";
@@ -15,7 +15,7 @@
 </script>
 
 {#if updater.showBanner && updater.info}
-  <div class="pointer-events-none fixed inset-x-0 top-3 z-30 flex justify-center px-4">
+  <div class="pointer-events-none fixed inset-x-0 bottom-4 z-30 flex justify-center px-4">
     <div
       role="status"
       class="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-xl border border-violet-500/30 bg-zinc-900/95 px-3 py-2 text-sm text-zinc-100 shadow-xl backdrop-blur"

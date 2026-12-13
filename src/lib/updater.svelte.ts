@@ -62,7 +62,7 @@ class UpdaterStore {
     this.error = null;
     try {
       const info = await api.checkForUpdate();
-      if (info) this.#found(info);
+      if (info) this.#found(info, true);
       else {
         this.info = null;
         this.status = "upToDate";
@@ -89,9 +89,10 @@ class UpdaterStore {
     this.bannerDismissed = true;
   }
 
-  #found(info: api.UpdateInfo) {
+  /** `fromCheck`: result of our own "Check now" (which is what made us busy). */
+  #found(info: api.UpdateInfo, fromCheck = false) {
     this.info = info;
-    if (!this.busy) this.status = "available";
+    if (fromCheck || !this.busy) this.status = "available";
   }
 
   #onProgress(p: api.UpdateProgress) {
