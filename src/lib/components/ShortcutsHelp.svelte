@@ -1,30 +1,31 @@
 <script lang="ts">
   import Icon from "./Icon.svelte";
+  import { t } from "../i18n/index.svelte";
 
   let open = $state(false);
 
-  const shortcuts: [string, string][] = [
-    ["← ↑ → ↓", "Direcionais"],
-    ["Enter", "OK"],
-    ["Backspace / Esc", "Voltar"],
-    ["H", "Início"],
-    ["Espaço", "Reproduzir/pausar"],
-    [", / .", "Retroceder / avançar"],
-    ["+ / -", "Volume"],
-    ["M", "Mudo"],
-    ["R", "Replay instantâneo"],
-    ["I", "Opções (*)"],
-  ];
+  const shortcuts: [string, string][] = $derived([
+    ["← ↑ → ↓", t("keyboardHelp.arrows")],
+    ["Enter", t("keyboardHelp.ok")],
+    ["Backspace / Esc", t("keyboardHelp.back")],
+    ["H", t("keyboardHelp.home")],
+    [t("keyboardHelp.spaceKey"), t("keyboardHelp.playPause")],
+    [", / .", t("keyboardHelp.revFwd")],
+    ["+ / -", t("keyboardHelp.volume")],
+    ["M", t("keyboardHelp.mute")],
+    ["R", t("keyboardHelp.replay")],
+    ["I", t("keyboardHelp.options")],
+  ]);
 </script>
 
 <div class="relative">
   <button
     class="flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
     aria-expanded={open}
-    title="Atalhos de teclado"
+    title={t("keyboardHelp.title")}
     onclick={() => (open = !open)}
   >
-    <Icon name="help" class="size-4" /><span class="max-[1000px]:hidden">Atalhos</span>
+    <Icon name="help" class="size-4" /><span class="max-[1000px]:hidden">{t("keyboardHelp.button")}</span>
   </button>
   {#if open}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -32,7 +33,7 @@
       class="absolute top-9 right-0 z-30 w-64 rounded-xl border border-zinc-700 bg-zinc-900 p-3 shadow-2xl"
       onmouseleave={() => (open = false)}
     >
-      <h4 class="mb-2 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Atalhos de teclado</h4>
+      <h4 class="mb-2 text-xs font-semibold tracking-wider text-zinc-400 uppercase">{t("keyboardHelp.title")}</h4>
       <dl class="space-y-1.5 text-xs">
         {#each shortcuts as [keys, action] (keys)}
           <div class="flex items-center justify-between gap-2">
@@ -41,7 +42,7 @@
           </div>
         {/each}
       </dl>
-      <p class="mt-3 text-[11px] text-zinc-500">Setas, retroceder/avançar e volume repetem enquanto segurados (teclado ou botão). Funcionam quando o cursor não está num campo de texto.</p>
+      <p class="mt-3 text-[11px] text-zinc-500">{t("keyboardHelp.note")}</p>
     </div>
   {/if}
 </div>

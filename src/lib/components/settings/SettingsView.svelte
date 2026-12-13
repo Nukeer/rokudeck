@@ -1,0 +1,61 @@
+<script lang="ts">
+  // Settings panel (modal). Each section is its own component in this folder.
+  // To add a feature section: create ONE file (e.g. SleepTimerSection.svelte, built on
+  // SettingsSection.svelte), then uncomment its import line and its tag in the reserved slots
+  // below. Slots are alphabetical and separated by blank lines so parallel branches merge cleanly.
+  import { t } from "../../i18n/index.svelte";
+  import { settings } from "../../settings.svelte";
+  import Icon from "../Icon.svelte";
+  import LanguageSection from "./LanguageSection.svelte";
+
+  // [parental] import ParentalSection from "./ParentalSection.svelte";
+
+  // [shortcuts] import ShortcutsSection from "./ShortcutsSection.svelte"; (global shortcuts + start with Windows)
+
+  // [sleepTimer] import SleepTimerSection from "./SleepTimerSection.svelte";
+
+  // [updater] import UpdaterSection from "./UpdaterSection.svelte";
+
+  const close = () => (settings.panelOpen = false);
+
+  function autofocus(node: HTMLElement) {
+    node.focus();
+  }
+</script>
+
+<!-- Escape is handled in App.svelte (it owns the global keyboard handler). -->
+<div class="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm">
+  <button class="absolute inset-0 cursor-default" aria-label={t("settings.close")} tabindex="-1" onclick={close}></button>
+  <div
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settings-title"
+    class="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+  >
+    <header class="flex items-center gap-2.5 border-b border-zinc-800 px-5 py-3.5">
+      <Icon name="gear" class="size-5 text-violet-400" />
+      <h2 id="settings-title" class="flex-1 text-base font-semibold text-zinc-50">{t("settings.title")}</h2>
+      <button
+        use:autofocus
+        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        title={t("settings.close")}
+        aria-label={t("settings.close")}
+        onclick={close}
+      >
+        <Icon name="x" class="size-4" />
+      </button>
+    </header>
+
+    <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
+      <LanguageSection />
+
+      <!-- [sleepTimer] <SleepTimerSection /> -->
+
+      <!-- [parental] <ParentalSection /> -->
+
+      <!-- [shortcuts] <ShortcutsSection /> -->
+
+      <!-- [updater] <UpdaterSection /> -->
+    </div>
+  </div>
+</div>

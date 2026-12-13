@@ -4,6 +4,7 @@
   import { favorites, remote, type Favorite } from "../stores.svelte";
   import AppIcon from "./AppIcon.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "../i18n/index.svelte";
 
   const ip = $derived(remote.selected?.ip ?? "");
   const apps = $derived(
@@ -16,11 +17,11 @@
 
   function appName(appId: string): string {
     if (appId === YOUTUBE_APP_ID && !apps.some((a) => a.id === appId)) return "YouTube";
-    return apps.find((a) => a.id === appId)?.name ?? `App ${appId}`;
+    return apps.find((a) => a.id === appId)?.name ?? t("favorites.appFallback", { id: appId });
   }
 
   function mediaLabel(type: MediaType | null): string {
-    return MEDIA_TYPES.find((m) => m.value === type)?.label ?? "";
+    return type && MEDIA_TYPES.includes(type) ? t(`mediaType.${type}`) : "";
   }
 
   // --- YouTube link --------------------------------------------------------
@@ -31,7 +32,7 @@
   function parseOrComplain(): string | null {
     if (!link.trim()) return null;
     if (!videoId) {
-      linkError = "Link inválido. Use um link de vídeo do YouTube (watch, youtu.be, shorts, live ou embed).";
+      linkError = t("links.invalid");
       return null;
     }
     linkError = null;
@@ -41,7 +42,7 @@
   async function openLink(e: SubmitEvent) {
     e.preventDefault();
     const id = parseOrComplain();
-    if (id) await remote.launchContent(YOUTUBE_APP_ID, id, "live", "vídeo do YouTube");
+    if (id) await remote.launchContent(YOUTUBE_APP_ID, id, "live", t("links.youtubeVideo"));
   }
 
   function saveLink() {
@@ -80,13 +81,13 @@
 </script>
 
 <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
-  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Abrir link</h3>
-  <p class="mb-3 text-xs text-zinc-500">Cole um link do YouTube para abrir o vídeo direto na TV.</p>
+  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">{t("links.title")}</h3>
+  <p class="mb-3 text-xs text-zinc-500">{t("links.description")}</p>
   <form class="flex gap-2" onsubmit={openLink}>
     <input
       bind:value={link}
       oninput={() => (linkError = null)}
-      placeholder="Cole um link do YouTube"
+      placeholder={t("links.placeholder")}
       class="{inputClass} flex-1"
       aria-invalid={linkError != null}
       disabled={!remote.selected}
@@ -96,13 +97,13 @@
       class="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
       disabled={!remote.selected || !link.trim()}
     >
-      <Icon name="play" class="size-4" />Abrir
+      <Icon name="play" class="size-4" />{t("links.open")}
     </button>
     <button
       type="button"
       class="flex items-center rounded-xl bg-zinc-800 px-3 text-zinc-300 hover:bg-zinc-700 disabled:opacity-40"
-      title="Salvar nos favoritos"
-      aria-label="Salvar nos favoritos"
+      title={t("links.saveFavorite")}
+      aria-label={t("links.saveFavorite")}
       disabled={!link.trim()}
       onclick={saveLink}
     >
@@ -112,14 +113,14 @@
   {#if linkError}
     <p class="mt-2 text-xs text-red-300">{linkError}</p>
   {:else if videoId}
-    <p class="mt-2 text-xs text-zinc-500">Vídeo <code class="text-zinc-300">{videoId}</code></p>
+    <p class="mt-2 text-xs text-zinc-500">{t("links.video")} <code class="text-zinc-300">{videoId}</code></p>
   {/if}
 </section>
 
 <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
   <div class="mb-3 flex items-center justify-between">
     <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-      Favoritos {#if favorites.items.length}<span class="text-zinc-600">({favorites.items.length})</span>{/if}
+      {t("favorites.title")} {#if favorites.items.length}<span class="text-zinc-600">({favorites.items.length})</span>{/if}
     </h3>
     <button
       class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
@@ -129,15 +130,15 @@
         formOpen = !formOpen;
       }}
     >
-      <Icon name={formOpen ? "x" : "plus"} class="size-3.5" />{formOpen ? "Cancelar" : "Adicionar"}
+      <Icon name={formOpen ? "x" : "plus"} class="size-3.5" />{formOpen ? t("favorites.cancel") : t("favorites.add")}
     </button>
   </div>
 
   {#if formOpen}
     <form class="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-zinc-950/60 p-3" onsubmit={saveFavorite}>
-      <input bind:value={form.name} placeholder="Nome" class="{inputClass} col-span-2" />
-      <select bind:value={form.appId} class="{inputClass}" aria-label="App">
-        <option value="" disabled>Escolha o app…</option>
+      <input bind:value={form.name} placeholder={t("favorites.name")} class="{inputClass} col-span-2" />
+      <select bind:value={form.appId} class="{inputClass}" aria-label={t("favorites.app")}>
+        <option value="" disabled>{t("favorites.chooseApp")}</option>
         {#if form.appId && !apps.some((a) => a.id === form.appId)}
           <option value={form.appId}>{appName(form.appId)}</option>
         {/if}
@@ -145,24 +146,24 @@
           <option value={app.id}>{app.name}</option>
         {/each}
       </select>
-      <select bind:value={form.mediaType} class="{inputClass}" aria-label="Tipo de mídia">
-        <option value="">Tipo (opcional)</option>
-        {#each MEDIA_TYPES as m (m.value)}
-          <option value={m.value}>{m.label}</option>
+      <select bind:value={form.mediaType} class="{inputClass}" aria-label={t("favorites.mediaType")}>
+        <option value="">{t("favorites.mediaTypeOptional")}</option>
+        {#each MEDIA_TYPES as m (m)}
+          <option value={m}>{t(`mediaType.${m}`)}</option>
         {/each}
       </select>
-      <input bind:value={form.contentId} placeholder="ID do conteúdo (contentId)" class="{inputClass} col-span-2" />
+      <input bind:value={form.contentId} placeholder={t("favorites.contentId")} class="{inputClass} col-span-2" />
       <button
         type="submit"
         class="col-span-2 rounded-xl bg-violet-600 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
-        disabled={!formValid}>Salvar favorito</button
+        disabled={!formValid}>{t("favorites.save")}</button
       >
     </form>
   {/if}
 
   {#if favorites.items.length === 0}
     {#if !formOpen}
-      <p class="text-sm text-zinc-500">Nenhum favorito ainda. Salve um link do YouTube ou adicione um conteúdo de qualquer app.</p>
+      <p class="text-sm text-zinc-500">{t("favorites.empty")}</p>
     {/if}
   {:else}
     <ul class="space-y-1.5">
@@ -170,7 +171,7 @@
         <li class="group flex items-center gap-2 rounded-xl p-1.5 hover:bg-zinc-800/70">
           <button
             class="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-50"
-            title="Abrir {f.name}"
+            title={t("favorites.open", { name: f.name })}
             disabled={!remote.selected}
             onclick={() => launchFavorite(f)}
           >
@@ -184,8 +185,8 @@
           </button>
           <button
             class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/15 hover:text-red-300"
-            title="Remover favorito"
-            aria-label="Remover {f.name}"
+            title={t("favorites.remove")}
+            aria-label={t("favorites.removeNamed", { name: f.name })}
             onclick={() => favorites.remove(f.id)}
           >
             <Icon name="trash" class="size-4" />

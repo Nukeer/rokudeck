@@ -1,7 +1,8 @@
 import { SvelteMap, SvelteSet } from "svelte/reactivity";
 import * as api from "./api";
 import type { ActiveTvChannel, AppInfo, DeviceStatus, KnownDevice, MediaType, RokuDevice, RokuKey, TvChannel } from "./api";
-import { formatTime, normalizeState, stateSymbol, truncate } from "./format";
+import { appLabel, formatTime, normalizeState, stateSymbol, truncate } from "./format";
+import { locale, t } from "./i18n/index.svelte";
 
 const LAST_SERIAL_KEY = "rokudeck:lastSerial";
 const SELECTED_POLL_MS = 1000;
@@ -126,7 +127,7 @@ class FavoritesStore {
     try {
       localStorage.setItem(FAVORITES_KEY, JSON.stringify(this.items));
     } catch {
-      toasts.push("Não foi possível salvar os favoritos.");
+      toasts.push(t("toast.favoritesSaveFailed"));
     }
   }
 }
@@ -173,7 +174,7 @@ class RemoteStore {
   offline = $derived(
     this.known
       .filter((k) => !this.devices.some((d) => d.serial === k.serial))
-      .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
+      .sort((a, b) => a.name.localeCompare(b.name, locale())),
   );
   selectedOffline = $derived(this.selected ? null : (this.offline.find((k) => k.serial === this.selectedSerial) ?? null));
   onLiveTv = $derived(this.selectedEntry?.status?.activeApp?.id === api.LIVE_TV_APP_ID);
@@ -202,7 +203,7 @@ class RemoteStore {
         api.discoverDevices(),
         api.getKnownDevices().catch(() => null),
       ]);
-      found.sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+      found.sort((a, b) => a.name.localeCompare(b.name, locale()));
       this.devices = found;
       if (known) this.known = known;
       for (const d of found) if (this.waking.has(d.serial)) this.waking.delete(d.serial);
@@ -240,7 +241,7 @@ class RemoteStore {
     this.waking.add(serial);
     try {
       await api.wakeDevice(serial);
-      toasts.push(`Sinal para ligar enviado para ${name}…`, "info", 3000);
+      toasts.push(t("toast.wakeSent", { name }), "info", 3000);
     } catch (e) {
       this.waking.delete(serial);
       toasts.push(msg(e));
@@ -252,7 +253,7 @@ class RemoteStore {
     }
     if (this.waking.has(serial)) {
       this.waking.delete(serial);
-      toasts.push(`${name} não respondeu. Verifique se a inicialização rápida da TV está ativada.`);
+      toasts.push(t("toast.wakeNoResponse", { name }));
     }
   }
 
@@ -412,7 +413,7 @@ class RemoteStore {
     if (!d) return;
     try {
       await api.launchApp(d.ip, app.id);
-      toasts.push(`Abrindo ${app.name}…`, "info", 2000);
+      toasts.push(t("toast.opening", { name: app.name }), "info", 2000);
       setTimeout(() => void this.poll(d), 1500);
     } catch (e) {
       toasts.push(msg(e));
@@ -424,7 +425,7 @@ class RemoteStore {
     if (!d || !keyword.trim()) return;
     try {
       await api.searchBrowse(d.ip, keyword.trim(), providerId, launch);
-      toasts.push(`Buscando “${truncate(keyword.trim(), 40)}” na TV…`, "info", 2000);
+      toasts.push(t("toast.searching", { term: truncate(keyword.trim(), 40) }), "info", 2000);
       setTimeout(() => void this.poll(d), 1500);
     } catch (e) {
       toasts.push(msg(e));
@@ -436,7 +437,7 @@ class RemoteStore {
     if (!d) return false;
     try {
       await api.launchContent(d.ip, appId, contentId, mediaType);
-      toasts.push(`Abrindo ${label ? truncate(label, 40) : "conteúdo"}…`, "info", 2000);
+      toasts.push(t("toast.opening", { name: label ? truncate(label, 40) : t("toast.content") }), "info", 2000);
       setTimeout(() => void this.poll(d), 1500);
       return true;
     } catch (e) {
@@ -470,7 +471,7 @@ class RemoteStore {
     if (!d) return;
     try {
       await api.launchTvChannel(d.ip, channel.number);
-      toasts.push(`Sintonizando ${channel.number} ${channel.name}…`, "info", 2000);
+      toasts.push(t("toast.tuning", { number: channel.number, name: channel.name }), "info", 2000);
       setTimeout(() => {
         void this.poll(d);
         void this.pollActiveChannel(true);
@@ -501,21 +502,21 @@ class RemoteStore {
   }
 
   #updateTooltip(device: RokuDevice, status: DeviceStatus) {
-    const app = status.activeApp?.name ?? "—";
+    const app = appLabel(status.activeApp) ?? "—";
     const p = status.player;
-    const key = `${device.serial}|${status.activeApp?.id ?? ""}|${p?.state ?? ""}`;
-    const t = Date.now();
-    if (key === this.#lastTooltip.key && t - this.#lastTooltip.at < TOOLTIP_REFRESH_MS) return;
-    this.#lastTooltip = { key, at: t };
+    const key = `${device.serial}|${status.activeApp?.id ?? ""}|${p?.state ?? ""}|${locale()}`;
+    const nowMs = Date.now();
+    if (key === this.#lastTooltip.key && nowMs - this.#lastTooltip.at < TOOLTIP_REFRESH_MS) return;
+    this.#lastTooltip = { key, at: nowMs };
 
     let text = `${device.name} — ${app}`;
     if (p && normalizeState(p.state) !== "stop") {
       text += ` ${stateSymbol(p.state)}`;
-      if (p.isLive) text += " AO VIVO";
+      if (p.isLive) text += ` ${t("common.live")}`;
       else if (p.positionMs != null) {
         text += ` ${formatTime(p.positionMs)}`;
         if (p.durationMs && p.durationMs > 0) {
-          text += ` / faltam ${formatTime(Math.max(0, p.durationMs - p.positionMs))}`;
+          text += ` / ${t("common.remaining", { time: formatTime(Math.max(0, p.durationMs - p.positionMs)) })}`;
         }
       }
     }

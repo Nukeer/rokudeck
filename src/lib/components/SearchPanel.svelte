@@ -1,6 +1,7 @@
 <script lang="ts">
   import { remote } from "../stores.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "../i18n/index.svelte";
 
   let keyword = $state("");
   let providerId = $state("");
@@ -31,13 +32,13 @@
 </script>
 
 <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
-  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">Buscar na TV</h3>
-  <p class="mb-3 text-xs text-zinc-500">Abre a busca da Roku com o termo já preenchido, em todos os apps ou em um só.</p>
+  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">{t("search.title")}</h3>
+  <p class="mb-3 text-xs text-zinc-500">{t("search.description")}</p>
   <form class="flex flex-col gap-2" onsubmit={submit}>
     <div class="flex gap-2">
       <input
         bind:value={keyword}
-        placeholder="Filme, série, ator…"
+        placeholder={t("search.placeholder")}
         class="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none"
         disabled={!remote.selected}
       />
@@ -46,27 +47,27 @@
         class="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
         disabled={!remote.selected || !keyword.trim() || busy}
       >
-        <Icon name="search" class="size-4" />Buscar
+        <Icon name="search" class="size-4" />{t("search.submit")}
       </button>
     </div>
     <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
       <label class="flex min-w-0 items-center gap-2 text-xs text-zinc-400">
-        Abrir em
+        {t("search.openIn")}
         <select
           bind:value={providerId}
           class="max-w-48 min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-200 focus:border-violet-500 focus:outline-none"
           disabled={!remote.selected}
         >
-          <option value="">Todos os apps</option>
+          <option value="">{t("search.allApps")}</option>
           {#each providers as app (app.id)}
             <option value={app.id}>{app.name}</option>
           {/each}
         </select>
       </label>
       {#if providerId}
-        <label class="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title="Pula a tela de resultados e abre o conteúdo no app escolhido">
+        <label class="flex cursor-pointer items-center gap-2 text-xs text-zinc-400" title={t("search.launchHint")}>
           <input type="checkbox" bind:checked={launch} class="size-3.5 accent-violet-500" />
-          Abrir direto no app
+          {t("search.launch")}
         </label>
       {/if}
     </div>

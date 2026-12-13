@@ -1,6 +1,8 @@
 <script lang="ts">
   import { remote } from "../stores.svelte";
-  import { normalizeState, stateLabel } from "../format";
+  import { appLabel, normalizeState, stateLabel } from "../format";
+  import { t, tn } from "../i18n/index.svelte";
+  import { settings } from "../settings.svelte";
   import Icon from "./Icon.svelte";
   import AppIcon from "./AppIcon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
@@ -13,19 +15,30 @@
       <div class="min-w-0">
         <h1 class="text-sm font-semibold tracking-wide text-zinc-100">RokuDeck</h1>
         <p class="text-xs text-zinc-500">
-          {#if remote.scanning}Procurando na rede…{:else}{remote.devices.length} dispositivo{remote.devices.length === 1 ? "" : "s"}{/if}
+          {#if remote.scanning}{t("devices.scanning")}{:else}{tn("devices.count", remote.devices.length)}{/if}
         </p>
       </div>
     </div>
-    <button
-      class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
-      title="Procurar novamente"
-      aria-label="Procurar novamente"
-      disabled={remote.scanning}
-      onclick={() => remote.discover()}
-    >
-      <Icon name="refresh" class="size-4 {remote.scanning ? 'animate-spin' : ''}" />
-    </button>
+    <div class="flex shrink-0 items-center">
+      <button
+        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
+        title={t("common.rescan")}
+        aria-label={t("common.rescan")}
+        disabled={remote.scanning}
+        onclick={() => remote.discover()}
+      >
+        <Icon name="refresh" class="size-4 {remote.scanning ? 'animate-spin' : ''}" />
+      </button>
+      <button
+        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        title={t("devices.settings")}
+        aria-label={t("devices.settings")}
+        aria-haspopup="dialog"
+        onclick={() => (settings.panelOpen = true)}
+      >
+        <Icon name="gear" class="size-4" />
+      </button>
+    </div>
   </div>
 
   <div class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-3">
@@ -59,16 +72,16 @@
           {#if entry?.error}
             <span class="ml-auto size-2 shrink-0 rounded-full bg-red-500" title={entry.error}></span>
           {:else if status?.limited}
-            <span class="ml-auto size-2 shrink-0 rounded-full bg-amber-400" title="Acesso limitado"></span>
+            <span class="ml-auto size-2 shrink-0 rounded-full bg-amber-400" title={t("devices.limited")}></span>
           {:else if status}
             <span class="ml-auto size-2 shrink-0 rounded-full bg-emerald-500"></span>
           {/if}
         </div>
         <div class="flex items-center gap-2.5">
-          <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={status?.activeApp?.name ?? "?"} class="h-8 w-11" />
+          <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={appLabel(status?.activeApp) ?? "?"} class="h-8 w-11" />
           <div class="min-w-0 flex-1">
             <div class="truncate text-xs text-zinc-300">
-              {status?.activeApp?.name ?? (entry?.error ? "Sem resposta" : "…")}
+              {appLabel(status?.activeApp) ?? (entry?.error ? t("devices.noResponse") : "…")}
             </div>
             {#if player && st !== "stop"}
               <div class="mt-1 flex items-center gap-1.5">
@@ -76,7 +89,7 @@
                   {st === "play" ? "▶" : st === "pause" ? "❚❚" : "…"}
                 </span>
                 {#if player.isLive}
-                  <span class="rounded bg-red-500/20 px-1 text-[9px] font-bold text-red-300">AO VIVO</span>
+                  <span class="rounded bg-red-500/20 px-1 text-[9px] font-bold text-red-300">{t("common.live")}</span>
                 {:else}
                   <ProgressBar value={remote.positionOf(entry)} max={player.durationMs} class="h-1" />
                 {/if}
@@ -90,7 +103,7 @@
     {/each}
 
     {#if remote.offline.length > 0}
-      <h2 class="px-2 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">Desligadas / fora da rede</h2>
+      <h2 class="px-2 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">{t("devices.offlineHeader")}</h2>
       {#each remote.offline as known (known.serial)}
         {@const active = known.serial === remote.selectedSerial}
         {@const waking = remote.waking.has(known.serial)}
@@ -103,17 +116,17 @@
             <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-zinc-500" />
             <span class="min-w-0">
               <span class="block truncate text-sm text-zinc-300">{known.name}</span>
-              <span class="block truncate text-[11px] text-zinc-500">{waking ? "Aguardando resposta…" : "Desligada"}</span>
+              <span class="block truncate text-[11px] text-zinc-500">{waking ? t("devices.waiting") : t("devices.off")}</span>
             </span>
           </button>
           <button
             class="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2 text-[11px] font-medium text-zinc-200 hover:bg-violet-600 hover:text-white disabled:pointer-events-none disabled:opacity-70"
-            title="Ligar pela rede (Wake-on-LAN)"
+            title={t("devices.wakeTitle")}
             disabled={waking}
             onclick={() => remote.wake(known.serial)}
           >
             <Icon name={waking ? "refresh" : "power"} class="size-3.5 {waking ? 'animate-spin' : ''}" />
-            {waking ? "Ligando…" : "Ligar"}
+            {waking ? t("common.turningOn") : t("common.powerOn")}
           </button>
         </div>
       {/each}

@@ -2,6 +2,7 @@
   import { remote } from "../stores.svelte";
   import AppIcon from "./AppIcon.svelte";
   import Icon from "./Icon.svelte";
+  import { t } from "../i18n/index.svelte";
 
   let { collapsible = true }: { collapsible?: boolean } = $props();
   let open = $state(true);
@@ -23,7 +24,7 @@
     tabindex={collapsible ? 0 : -1}
   >
     <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-      Apps instalados {#if remote.apps.length && remote.appsFor === remote.selectedSerial}<span class="text-zinc-600">({remote.apps.length})</span>{/if}
+      {t("apps.title")} {#if remote.apps.length && remote.appsFor === remote.selectedSerial}<span class="text-zinc-600">({remote.apps.length})</span>{/if}
     </h3>
     {#if collapsible}
       <Icon name="chevron" class="size-4 text-zinc-500 transition-transform {open ? 'rotate-180' : ''}" />
@@ -41,11 +42,11 @@
         <div class="flex items-center justify-between gap-2 rounded-xl bg-red-500/10 p-3 text-sm text-red-300">
           <span>{remote.appsError}</span>
           <button class="rounded-lg bg-zinc-800 px-2 py-1 text-xs text-zinc-200 hover:bg-zinc-700" onclick={() => remote.loadApps(true)}
-            >Tentar de novo</button
+            >{t("common.retry")}</button
           >
         </div>
       {:else if remote.apps.length === 0}
-        <p class="text-sm text-zinc-500">Nenhum app encontrado.</p>
+        <p class="text-sm text-zinc-500">{t("apps.none")}</p>
       {:else}
         <div class="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-3">
           {#each remote.apps as app (app.id)}
@@ -54,7 +55,7 @@
               activeId
                 ? 'bg-violet-500/10 ring-1 ring-violet-500/50'
                 : ''}"
-              title="Abrir {app.name}"
+              title={t("apps.open", { name: app.name })}
               onclick={() => remote.launch(app)}
             >
               <AppIcon {ip} appId={app.id} name={app.name} class="aspect-[4/3] w-full" />

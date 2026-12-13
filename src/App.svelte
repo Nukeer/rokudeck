@@ -14,22 +14,26 @@
   import LinkPanel from "./lib/components/LinkPanel.svelte";
   import ChannelList from "./lib/components/ChannelList.svelte";
   import OfflinePanel from "./lib/components/OfflinePanel.svelte";
+  import SettingsView from "./lib/components/settings/SettingsView.svelte";
+  import { t } from "./lib/i18n/index.svelte";
+  import { settings } from "./lib/settings.svelte";
 
   type Tab = "now" | "apps" | "search" | "channels";
   let tab = $state<Tab>("now");
   const tabs = $derived(
     [
-      { id: "now", label: "Agora", icon: "play" },
-      { id: "apps", label: "Apps", icon: "grid" },
-      { id: "search", label: "Buscar & Links", icon: "search" },
-      ...(remote.selected?.isTv ? [{ id: "channels", label: "Canais", icon: "antenna" }] : []),
+      { id: "now", label: t("app.tabNow"), icon: "play" },
+      { id: "apps", label: t("app.tabApps"), icon: "grid" },
+      { id: "search", label: t("app.tabSearch"), icon: "search" },
+      ...(remote.selected?.isTv ? [{ id: "channels", label: t("app.tabChannels"), icon: "antenna" }] : []),
     ] as { id: Tab; label: string; icon: string }[],
   );
-  // The "Canais" tab only exists for TVs.
+  // The "Channels" tab only exists for TVs.
   const activeTab = $derived(tabs.some((t) => t.id === tab) ? tab : "now");
 
   onMount(() => {
     void remote.discover();
+    return settings.init();
   });
 
   $effect(() => remote.startPolling());
@@ -77,6 +81,14 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
+    // While the Settings panel is open, keys belong to it (Esc closes it) and never reach the TV.
+    if (settings.panelOpen) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        settings.panelOpen = false;
+      }
+      return;
+    }
     if (!remote.selected || e.ctrlKey || e.metaKey || e.altKey) return;
     if (isEditable(e.target)) return;
 
@@ -130,8 +142,8 @@
             </span>
           </div>
           <div>
-            <h2 class="text-lg font-semibold">Procurando dispositivos Roku…</h2>
-            <p class="mt-1 text-sm text-zinc-500">Isso leva só alguns segundos.</p>
+            <h2 class="text-lg font-semibold">{t("app.scanningTitle")}</h2>
+            <p class="mt-1 text-sm text-zinc-500">{t("app.scanningSubtitle")}</p>
           </div>
         </div>
       {:else}
@@ -139,24 +151,20 @@
           <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
             <Icon name="tv" class="size-6" />
           </div>
-          <h2 class="text-lg font-semibold">Nenhuma Roku encontrada</h2>
+          <h2 class="text-lg font-semibold">{t("app.notFound")}</h2>
           {#if remote.scanError}
             <p class="mt-2 text-sm text-red-300">{remote.scanError}</p>
           {/if}
           <ul class="mt-4 space-y-2 text-left text-sm text-zinc-400">
-            <li>• Confirme que o computador e a TV estão na <strong class="text-zinc-200">mesma rede</strong> Wi-Fi/cabo.</li>
-            <li>• Verifique se a TV ou o aparelho Roku está <strong class="text-zinc-200">ligado</strong>.</li>
-            <li>
-              • Na Roku, abra <strong class="text-zinc-200"
-                >Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong
-              > e deixe ativado (de preferência em “Permissivo”).
-            </li>
+            <li>• {@html t("app.tipNetworkHtml")}</li>
+            <li>• {@html t("app.tipPowerHtml")}</li>
+            <li>• {@html t("app.tipControlHtml")}</li>
           </ul>
           <button
             class="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
             onclick={() => remote.discover()}
           >
-            <Icon name="refresh" class="size-4" />Procurar novamente
+            <Icon name="refresh" class="size-4" />{t("common.rescan")}
           </button>
         </div>
       {/if}
@@ -171,7 +179,7 @@
   {:else}
     <main class="flex min-h-0 flex-col">
       <div class="flex items-center gap-2 border-b border-zinc-800 px-4 pt-3">
-        <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label="Seções">
+        <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label={t("app.sections")}>
           {#each tabs as t (t.id)}
             <button
               role="tab"
@@ -210,3 +218,7 @@
 </div>
 
 <Toast />
+
+{#if settings.panelOpen}
+  <SettingsView />
+{/if}

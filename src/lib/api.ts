@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { Settings, SettingsPatch } from "./settings.svelte";
 
 export interface RokuDevice {
   ip: string;
@@ -169,6 +170,35 @@ const mockPrograms: Record<string, Omit<ActiveTvChannel, "number" | "name">> = {
   "7.1": { programTitle: "Balanço Geral", programDescription: null, programRating: "12", signalQuality: 64 },
 };
 
+// Settings in dev mock mode live in localStorage; "auto" follows navigator.language.
+const MOCK_SETTINGS_KEY = "rokudeck:mockSettings";
+const MOCK_LANGUAGES = ["auto", "pt-BR", "en"];
+
+function isObject(v: unknown): v is Record<string, unknown> {
+  return v != null && typeof v === "object" && !Array.isArray(v);
+}
+
+/** JSON Merge Patch (RFC 7396), same semantics as the Rust backend. */
+function mergePatch(base: unknown, patch: unknown): unknown {
+  if (!isObject(patch)) return patch;
+  const out: Record<string, unknown> = isObject(base) ? { ...base } : {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v === null) delete out[k];
+    else out[k] = mergePatch(out[k], v);
+  }
+  return out;
+}
+
+function mockSettings(): Record<string, unknown> {
+  try {
+    const raw = JSON.parse(localStorage.getItem(MOCK_SETTINGS_KEY) ?? "{}");
+    const s = isObject(raw) ? raw : {};
+    return { ...s, language: MOCK_LANGUAGES.includes(s.language as string) ? s.language : "auto" };
+  } catch {
+    return { language: "auto" };
+  }
+}
+
 async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   await sleep(cmd === "discover_devices" ? 1200 : 60);
   switch (cmd) {
@@ -241,6 +271,18 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       mockTuned.number = String(args.channel);
       console.info("[mock] launch_tv_channel", args);
       return undefined as T;
+    case "get_settings":
+      return mockSettings() as T;
+    case "update_settings": {
+      if (!isObject(args.patch)) throw new Error("Configuração inválida.");
+      const next = mergePatch(mockSettings(), args.patch) as Record<string, unknown>;
+      next.language ??= "auto";
+      if (!MOCK_LANGUAGES.includes(next.language as string)) throw new Error(`Configuração inválida: ${next.language}`);
+      localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
+      return next as T;
+    }
+    case "get_system_language":
+      return (navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en") as T;
     case "search_browse":
     case "launch_content":
     case "key_down":
@@ -280,3 +322,6 @@ export const getActiveTvChannel = (ip: string) => run<ActiveTvChannel | null>("g
 export const launchTvChannel = (ip: string, channel: string) => run<void>("launch_tv_channel", { ip, channel });
 export const getKnownDevices = () => run<KnownDevice[]>("get_known_devices");
 export const wakeDevice = (serial: string) => run<void>("wake_device", { serial });
+export const getSettings = () => run<Settings>("get_settings");
+export const updateSettings = (patch: SettingsPatch) => run<Settings>("update_settings", { patch });
+export const getSystemLanguage = () => run<string>("get_system_language");

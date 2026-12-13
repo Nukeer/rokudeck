@@ -45,13 +45,14 @@ export function parseYouTubeId(input: string): string | null {
   return cleanId(url.searchParams.get("v"));
 }
 
+/** Roku deep-link media types; labels live in the i18n dictionaries (`mediaType.<value>`). */
 export const MEDIA_TYPES = [
-  { value: "movie", label: "Filme" },
-  { value: "episode", label: "Episódio" },
-  { value: "season", label: "Temporada" },
-  { value: "series", label: "Série" },
-  { value: "shortFormVideo", label: "Vídeo curto" },
-  { value: "tvSpecial", label: "Especial de TV" },
-  { value: "live", label: "Ao vivo" },
-  { value: "special", label: "Especial" },
+  "movie",
+  "episode",
+  "season",
+  "series",
+  "shortFormVideo",
+  "tvSpecial",
+  "live",
+  "special",
 ] as const;

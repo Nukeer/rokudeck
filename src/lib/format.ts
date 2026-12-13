@@ -1,3 +1,5 @@
+import { locale, t } from "./i18n/index.svelte";
+
 /** Formats milliseconds as h:mm:ss (>= 1 hour) or m:ss. */
 export function formatTime(ms: number | null | undefined): string {
   if (ms == null || !Number.isFinite(ms) || ms < 0) return "--:--";
@@ -34,15 +36,15 @@ export function normalizeState(state: string | null | undefined): PlayState {
 export function stateLabel(state: string | null | undefined): string {
   switch (normalizeState(state)) {
     case "play":
-      return "Reproduzindo";
+      return t("playState.play");
     case "pause":
-      return "Pausado";
+      return t("playState.pause");
     case "buffer":
-      return "Carregando";
+      return t("playState.buffer");
     case "stop":
-      return "Parado";
+      return t("playState.stop");
     default:
-      return state ?? "Desconhecido";
+      return state ?? t("playState.unknown");
   }
 }
 
@@ -62,18 +64,18 @@ export function stateSymbol(state: string | null | undefined): string {
 export function powerLabel(mode: string | null | undefined): string {
   switch (mode) {
     case "PowerOn":
-      return "Ligada";
+      return t("power.on");
     case "DisplayOff":
-      return "Tela desligada";
+      return t("power.displayOff");
     case "Headless":
-      return "Sem tela";
+      return t("power.headless");
     case "Ready":
     case "Standby":
-      return "Em espera";
+      return t("power.standby");
     case null:
     case undefined:
     case "":
-      return "Desconhecido";
+      return t("power.unknown");
     default:
       return mode;
   }
@@ -81,4 +83,15 @@ export function powerLabel(mode: string | null | undefined): string {
 
 export function truncate(text: string, max: number): string {
   return text.length <= max ? text : text.slice(0, max - 1) + "…";
+}
+
+/** Short date + time in the current UI language (e.g. "13/12/2026 21:05" / "12/13/2026, 9:05 PM"). */
+export function formatDateTime(date: Date | number): string {
+  return new Date(date).toLocaleString(locale(), { dateStyle: "short", timeStyle: "short" });
+}
+
+/** Display name of an app; the home screen (no id) is labelled in the current language. */
+export function appLabel(app: { id: string; name: string; kind: string } | null | undefined): string | null {
+  if (!app) return null;
+  return !app.id || app.kind === "menu" ? t("common.home") : app.name;
 }
