@@ -76,6 +76,12 @@ pub enum Msg {
   TrayShow,
   TrayQuit,
   // --- [parental] limites de tempo: variantes aqui ---
+  ParentalTooManyRules(usize),
+  ParentalInvalidMinutes,
+  ParentalInvalidResetHour,
+  ParentalInvalidRule,
+  ParentalSaveFailed(String),
+  ParentalUnavailable,
 
   // --- [shortcuts] atalhos globais + iniciar com o Windows: variantes aqui ---
   /// Atalho não reconhecido.
@@ -88,7 +94,10 @@ pub enum Msg {
   ShortcutTargetInvalid,
   AutostartFailed(String),
   // --- [sleepTimer] timer de desligamento: variantes aqui ---
-
+  SleepTimerDisabled,
+  SleepTimerInvalidMinutes,
+  SleepTimerInvalidWarning,
+  SleepTimerUnavailable,
   // --- [updater] atualização automática: variantes aqui ---
 }
 
@@ -228,6 +237,34 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::TrayShow => pick(lang, "Mostrar", "Show"),
       Msg::TrayQuit => pick(lang, "Sair", "Quit"),
       // --- [parental]: braços aqui ---
+      Msg::ParentalTooManyRules(max) => match lang {
+        PtBr => format!("Controle parental: no máximo {max} regras"),
+        En => format!("Parental control: at most {max} rules"),
+      },
+      Msg::ParentalInvalidMinutes => pick(
+        lang,
+        "Controle parental: o limite diário deve ser de 1 a 1440 minutos",
+        "Parental control: the daily limit must be 1 to 1440 minutes",
+      ),
+      Msg::ParentalInvalidResetHour => pick(
+        lang,
+        "Controle parental: a hora de virada do dia deve ser de 0 a 23",
+        "Parental control: the day reset hour must be 0 to 23",
+      ),
+      Msg::ParentalInvalidRule => pick(
+        lang,
+        "Controle parental: regra inválida (TV, app ou identificador)",
+        "Parental control: invalid rule (TV, app or identifier)",
+      ),
+      Msg::ParentalSaveFailed(e) => match lang {
+        PtBr => format!("Falha ao salvar o uso do controle parental: {e}"),
+        En => format!("Failed to save parental control usage: {e}"),
+      },
+      Msg::ParentalUnavailable => pick(
+        lang,
+        "Controle parental indisponível",
+        "Parental control unavailable",
+      ),
 
       // --- [shortcuts]: braços aqui ---
       Msg::ShortcutInvalid(a) => match lang {
@@ -253,7 +290,26 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         En => format!("Failed to update start with Windows: {e}"),
       },
       // --- [sleepTimer]: braços aqui ---
-
+      Msg::SleepTimerDisabled => pick(
+        lang,
+        "O timer de desligar está desativado nas Configurações",
+        "The sleep timer is turned off in Settings",
+      ),
+      Msg::SleepTimerInvalidMinutes => pick(
+        lang,
+        "Timer de desligar: escolha de 1 a 1440 minutos",
+        "Sleep timer: choose 1 to 1440 minutes",
+      ),
+      Msg::SleepTimerInvalidWarning => pick(
+        lang,
+        "Timer de desligar: o aviso deve ser de até 15 minutos",
+        "Sleep timer: the warning must be at most 15 minutes",
+      ),
+      Msg::SleepTimerUnavailable => pick(
+        lang,
+        "Timer de desligar indisponível",
+        "Sleep timer unavailable",
+      ),
       // --- [updater]: braços aqui ---
     }
   }

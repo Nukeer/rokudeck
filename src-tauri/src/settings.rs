@@ -68,12 +68,13 @@ pub struct Settings {
 
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
-  // [parental] limites de tempo: `pub parental: crate::parental::ParentalSettings,`
+  /// [parental] limites de tempo por app.
+  pub parental: crate::parental::ParentalSettings,
 
   // [shortcuts] atalhos globais.
   pub shortcuts: crate::shortcuts::ShortcutsSettings,
-  // [sleepTimer] timer de desligamento: `pub sleep_timer: crate::sleep_timer::SleepTimerSettings,`
-
+  /// [sleepTimer] timer de desligamento.
+  pub sleep_timer: crate::sleep_timer::SleepTimerSettings,
   // [updater] atualização automática: `pub updater: crate::updater::UpdaterSettings,`
 }
 
@@ -84,11 +85,11 @@ impl Settings {
 
     self.autostart.validate()?; // [autostart]
 
-    // [parental]: self.parental.validate()?;
+    self.parental.validate()?; // [parental]
 
     self.shortcuts.validate()?; // [shortcuts]
 
-    // [sleepTimer]: self.sleep_timer.validate()?;
+    self.sleep_timer.validate()?; // [sleepTimer]
 
     // [updater]: self.updater.validate()?;
 
@@ -208,11 +209,11 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
 
   crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
 
-  // [parental]: crate::parental::on_settings_changed(app, &old.parental, &new.parental);
+  crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
 
   crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
 
-  // [sleepTimer]: crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer);
+  crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer); // [sleepTimer]
 
   // [updater]: crate::updater::on_settings_changed(app, &old.updater, &new.updater);
 }

@@ -2880,6 +2880,7 @@ name = "rokudeck"
 version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
+ "chrono",
  "futures",
  "if-addrs",
  "log",

@@ -11,11 +11,11 @@ mod wol;
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
 mod autostart; // [autostart]
 
-// [parental]: mod parental;
+mod parental; // [parental]
 
 mod shortcuts; // [shortcuts]
 
-// [sleepTimer]: mod sleep_timer;
+mod sleep_timer; // [sleepTimer]
 
 // [updater]: mod updater;
 
@@ -52,11 +52,11 @@ pub fn run() {
       // Inicialização de funcionalidades (leem `app.state::<settings::SettingsState>()`):
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
-      // [parental]: parental::init(app.handle());
+      parental::init(app.handle()); // [parental]
 
       shortcuts::init(app.handle()); // [shortcuts]
 
-      // [sleepTimer]: sleep_timer::init(app.handle());
+      sleep_timer::init(app.handle()); // [sleepTimer]
 
       // [updater]: updater::init(app.handle());
 
@@ -94,13 +94,16 @@ pub fn run() {
       settings::get_system_language,
       // Comandos de funcionalidades: um bloco cada, separados por linha em branco.
       // [parental]
-
+      parental::get_parental_usage,
+      parental::reset_parental_usage,
       // [shortcuts]
       shortcuts::set_shortcut_target,
       shortcuts::get_shortcut_status,
       autostart::get_autostart_status,
       // [sleepTimer]
-
+      sleep_timer::start_sleep_timer,
+      sleep_timer::cancel_sleep_timer,
+      sleep_timer::get_sleep_timers,
       // [updater]
     ])
     .run(tauri::generate_context!())
