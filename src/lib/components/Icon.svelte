@@ -2,6 +2,8 @@
   // Minimal inline SVG icon set (stroke-based, 24x24 viewBox).
   const paths: Record<string, string> = {
     power: "M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0",
+    timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M12 9v4l2.5 2 M9 2h6", // [sleepTimer]
+    shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4", // [parental]
     back: "M9 14 4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3",
     home: "M3 11 12 4l9 7 M5 10v10h5v-6h4v6h5V10",
     up: "m6 15 6-6 6 6",

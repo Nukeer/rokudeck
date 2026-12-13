@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import type { Settings, SettingsPatch } from "./settings.svelte";
 import { DEFAULT_BINDINGS } from "./shortcut-defaults";
 
@@ -74,6 +75,51 @@ export interface AutostartStatus {
   osEnabled: boolean;
   error: string | null;
 }
+
+// [sleepTimer] timer de desligar (src-tauri/src/sleep_timer.rs)
+export type KeyAction = "powerOff" | "home";
+export type SleepTimerMode = { kind: "minutes"; minutes: number } | { kind: "endOfVideo" };
+export interface SleepTimer {
+  serial: string;
+  deviceName: string;
+  mode: SleepTimerMode;
+  /** Unix ms; null for endOfVideo while the duration is unknown. */
+  endsAt: number | null;
+  action: KeyAction;
+  /** Unix ms. */
+  startedAt: number;
+}
+export interface SleepTimerWarning {
+  serial: string;
+  deviceName: string;
+  secondsLeft: number;
+}
+export interface SleepTimerFired {
+  serial: string;
+  deviceName: string;
+  action: KeyAction;
+  ok: boolean;
+}
+export const SLEEP_TIMER_CHANGED_EVENT = "sleep-timer-changed";
+export const SLEEP_TIMER_WARNING_EVENT = "sleep-timer-warning";
+export const SLEEP_TIMER_FIRED_EVENT = "sleep-timer-fired";
+
+// [parental] controle parental (src-tauri/src/parental.rs)
+export interface ParentalUsage {
+  serial: string;
+  deviceName: string;
+  appId: string;
+  appName: string;
+  secondsToday: number;
+  limitSecs: number;
+}
+export interface ParentalLimitReached {
+  serial: string;
+  deviceName: string;
+  appName: string;
+}
+export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
+export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
 
 export type MediaType =
   | "movie" | "episode" | "season" | "series" | "shortFormVideo" | "tvSpecial" | "live" | "special";
@@ -215,6 +261,112 @@ function mockSettings(): Record<string, unknown> {
   }
 }
 
+// [sleepTimer] / [parental] backend events: Tauri events, or window events emitted by the mock.
+const MOCK_EVENT = "rokudeck:mock-event";
+
+function mockEmit(name: string, payload: unknown) {
+  window.dispatchEvent(new CustomEvent(MOCK_EVENT, { detail: { name, payload } }));
+}
+
+/** Subscribes to a backend event (also works in dev mock mode). Returns an unsubscribe function. */
+export function onBackendEvent<T>(name: string, handler: (payload: T) => void): () => void {
+  if (isTauri) {
+    let unlisten: (() => void) | null = null;
+    let disposed = false;
+    void listen<T>(name, (e) => handler(e.payload)).then((fn) => {
+      if (disposed) fn();
+      else unlisten = fn;
+    });
+    return () => {
+      disposed = true;
+      unlisten?.();
+    };
+  }
+  const h = (e: Event) => {
+    const detail = (e as CustomEvent<{ name: string; payload: T }>).detail;
+    if (detail?.name === name) handler(detail.payload);
+  };
+  window.addEventListener(MOCK_EVENT, h);
+  return () => window.removeEventListener(MOCK_EVENT, h);
+}
+
+// [sleepTimer] mock: timers in memory; endOfVideo follows the mock video on the "Quarto" box.
+const mockTimers = new Map<string, { timer: SleepTimer; handles: ReturnType<typeof setTimeout>[] }>();
+const mockTimerList = () =>
+  [...mockTimers.values()].map((e) => ({ ...e.timer })).sort((a, b) => a.deviceName.localeCompare(b.deviceName));
+
+function mockCancelTimer(serial: string): boolean {
+  const e = mockTimers.get(serial);
+  if (!e) return false;
+  e.handles.forEach(clearTimeout);
+  mockTimers.delete(serial);
+  return true;
+}
+
+function mockStartTimer(serial: string, mode: SleepTimerMode): SleepTimer {
+  const cfg = (mockSettings().sleepTimer ?? {}) as { enabled?: boolean; action?: KeyAction; warnBeforeSecs?: number };
+  if (cfg.enabled === false) throw new Error("O timer de desligar está desativado nas Configurações");
+  if (mode.kind === "minutes" && !(mode.minutes >= 1 && mode.minutes <= 1440)) {
+    throw new Error("Timer de desligar: escolha de 1 a 1440 minutos");
+  }
+  const device = mockKnown.find((d) => d.serial === serial);
+  if (!device) throw new Error(`Dispositivo desconhecido: ${serial}`);
+  mockCancelTimer(serial);
+  const now = Date.now();
+  const action = cfg.action ?? "powerOff";
+  const warn = cfg.warnBeforeSecs ?? 60;
+  let endsAt: number | null = null;
+  if (mode.kind === "minutes") endsAt = now + mode.minutes * 60_000;
+  else if (device.lastIp === mockBoxIp && mockPlayState.playing) endsAt = now + Math.max(0, 2 * 3600_000 + 1000 - mockPosition());
+  const timer: SleepTimer = { serial, deviceName: device.name, mode, endsAt, action, startedAt: now };
+  const handles: ReturnType<typeof setTimeout>[] = [];
+  if (endsAt != null) {
+    const ms = endsAt - now;
+    if (warn > 0 && ms > warn * 1000) {
+      handles.push(setTimeout(() => mockEmit(SLEEP_TIMER_WARNING_EVENT, { serial, deviceName: device.name, secondsLeft: warn }), ms - warn * 1000));
+    }
+    handles.push(
+      setTimeout(() => {
+        console.info("[mock] sleep timer fired", { serial, key: action === "home" ? "Home" : "PowerOff" });
+        mockTimers.delete(serial);
+        mockEmit(SLEEP_TIMER_FIRED_EVENT, { serial, deviceName: device.name, action, ok: true });
+        mockEmit(SLEEP_TIMER_CHANGED_EVENT, mockTimerList());
+      }, ms),
+    );
+  }
+  mockTimers.set(serial, { timer, handles });
+  mockEmit(SLEEP_TIMER_CHANGED_EVENT, mockTimerList());
+  return { ...timer };
+}
+
+// [parental] mock: usage derived from the rules in the mock settings; Netflix on "Quarto" keeps counting.
+const mockUsageReset = new Map<string, number>();
+
+function mockParentalUsage(): ParentalUsage[] {
+  const p = (mockSettings().parental ?? {}) as {
+    rules?: { serial: string; appId: string; appName: string; dailyMinutes: number; enabled: boolean }[];
+  };
+  const rules = (p.rules ?? []).filter((r) => r.enabled);
+  const out: ParentalUsage[] = [];
+  for (const d of mockKnown) {
+    const applicable = rules.filter((r) => r.serial === "*" || r.serial === d.serial);
+    for (const appId of new Set(applicable.map((r) => r.appId))) {
+      const forApp = applicable.filter((r) => r.appId === appId);
+      const specific = forApp.filter((r) => r.serial === d.serial);
+      const rule = (specific.length ? specific : forApp).reduce((a, b) => (b.dailyMinutes < a.dailyMinutes ? b : a));
+      const key = `${d.serial}|${appId}`;
+      const limitSecs = rule.dailyMinutes * 60;
+      const resetAt = mockUsageReset.get(key);
+      const counting = d.lastIp === mockBoxIp && appId === "12";
+      const since = resetAt ?? (counting ? mockStart - 25 * 60_000 : null);
+      const secondsToday =
+        since != null ? (counting ? Math.floor((Date.now() - since) / 1000) : 0) : Math.floor(limitSecs * ((appId.length % 3) + 1) * 0.2);
+      out.push({ serial: d.serial, deviceName: d.name, appId, appName: rule.appName || appId, secondsToday, limitSecs });
+    }
+  }
+  return out.sort((a, b) => a.deviceName.localeCompare(b.deviceName) || a.appName.localeCompare(b.appName));
+}
+
 async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   await sleep(cmd === "discover_devices" ? 1200 : 60);
   switch (cmd) {
@@ -322,6 +474,27 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
     }
     case "get_system_language":
       return (navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en") as T;
+    // [sleepTimer]
+    case "start_sleep_timer":
+      return mockStartTimer(String(args.serial), args.mode as SleepTimerMode) as T;
+    case "cancel_sleep_timer":
+      if (mockCancelTimer(String(args.serial))) mockEmit(SLEEP_TIMER_CHANGED_EVENT, mockTimerList());
+      return undefined as T;
+    case "get_sleep_timers":
+      return mockTimerList() as T;
+    // [parental]
+    case "get_parental_usage":
+      return mockParentalUsage() as T;
+    case "reset_parental_usage": {
+      for (const u of mockParentalUsage()) {
+        if ((args.serial == null || args.serial === u.serial) && (args.appId == null || args.appId === u.appId)) {
+          mockUsageReset.set(`${u.serial}|${u.appId}`, Date.now());
+        }
+      }
+      const list = mockParentalUsage();
+      mockEmit(PARENTAL_USAGE_CHANGED_EVENT, list);
+      return list as T;
+    }
     case "search_browse":
     case "launch_content":
     case "key_down":
@@ -368,3 +541,12 @@ export const getSystemLanguage = () => run<string>("get_system_language");
 export const setShortcutTarget = (serial: string | null) => run<void>("set_shortcut_target", { serial });
 export const getShortcutStatus = () => run<ShortcutStatus[]>("get_shortcut_status");
 export const getAutostartStatus = () => run<AutostartStatus>("get_autostart_status");
+
+// [sleepTimer]
+export const startSleepTimer = (serial: string, mode: SleepTimerMode) => run<SleepTimer>("start_sleep_timer", { serial, mode });
+export const cancelSleepTimer = (serial: string) => run<void>("cancel_sleep_timer", { serial });
+export const getSleepTimers = () => run<SleepTimer[]>("get_sleep_timers");
+// [parental]
+export const getParentalUsage = () => run<ParentalUsage[]>("get_parental_usage");
+export const resetParentalUsage = (serial: string | null = null, appId: string | null = null) =>
+  run<ParentalUsage[]>("reset_parental_usage", { serial, appId });

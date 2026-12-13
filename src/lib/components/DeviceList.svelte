@@ -6,6 +6,7 @@
   import Icon from "./Icon.svelte";
   import AppIcon from "./AppIcon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
+  import SleepTimerBadge from "./SleepTimerBadge.svelte"; // [sleepTimer]
 </script>
 
 <aside class="flex h-full min-h-0 flex-col border-r border-zinc-800 bg-zinc-900/60">
@@ -69,6 +70,7 @@
         <div class="mb-2 flex items-center gap-2">
           <Icon name={device.isTv ? "tv" : "box"} class="size-4 shrink-0 {active ? 'text-violet-400' : 'text-zinc-500'}" />
           <span class="truncate text-sm font-medium text-zinc-100">{device.name}</span>
+          <SleepTimerBadge serial={device.serial} /><!-- [sleepTimer] -->
           {#if entry?.error}
             <span class="ml-auto size-2 shrink-0 rounded-full bg-red-500" title={entry.error}></span>
           {:else if status?.limited}

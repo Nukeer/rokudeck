@@ -8,6 +8,7 @@
   import AppGrid from "./lib/components/AppGrid.svelte";
   import TextInput from "./lib/components/TextInput.svelte";
   import Toast from "./lib/components/Toast.svelte";
+  import BackgroundAlerts from "./lib/components/BackgroundAlerts.svelte"; // [sleepTimer] [parental]
   import ShortcutsHelp from "./lib/components/ShortcutsHelp.svelte";
   import Icon from "./lib/components/Icon.svelte";
   import SearchPanel from "./lib/components/SearchPanel.svelte";
@@ -221,6 +222,7 @@
 </div>
 
 <Toast />
+<BackgroundAlerts /><!-- [sleepTimer] [parental] -->
 
 {#if settings.panelOpen}
   <SettingsView />

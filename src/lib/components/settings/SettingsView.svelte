@@ -8,11 +8,11 @@
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
 
-  // [parental] import ParentalSection from "./ParentalSection.svelte";
+  import ParentalSection from "./ParentalSection.svelte"; // [parental]
 
   import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
 
-  // [sleepTimer] import SleepTimerSection from "./SleepTimerSection.svelte";
+  import SleepTimerSection from "./SleepTimerSection.svelte"; // [sleepTimer]
 
   // [updater] import UpdaterSection from "./UpdaterSection.svelte";
 
@@ -49,9 +49,9 @@
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
       <LanguageSection />
 
-      <!-- [sleepTimer] <SleepTimerSection /> -->
+      <SleepTimerSection /><!-- [sleepTimer] -->
 
-      <!-- [parental] <ParentalSection /> -->
+      <ParentalSection /><!-- [parental] -->
 
       <ShortcutsSection /><!-- [shortcuts] -->
 

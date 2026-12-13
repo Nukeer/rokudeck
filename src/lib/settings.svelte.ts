@@ -19,11 +19,11 @@ export interface Settings {
 
   language: LanguagePref;
 
-  // [parental] parental?: ParentalSettings;
+  parental?: import("./parental.svelte").ParentalSettings; // [parental]
 
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
 
-  // [sleepTimer] sleepTimer?: SleepTimerSettings;
+  sleepTimer?: import("./sleepTimer.svelte").SleepTimerSettings; // [sleepTimer]
 
   // [updater] updater?: UpdaterSettings;
 }

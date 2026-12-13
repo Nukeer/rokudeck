@@ -5,6 +5,7 @@
   import AppIcon from "./AppIcon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
   import Icon from "./Icon.svelte";
+  import SleepTimerButton from "./SleepTimerButton.svelte"; // [sleepTimer]
 
   const device = $derived(remote.selected);
   const entry = $derived(remote.selectedEntry);
@@ -35,6 +36,7 @@
         <h2 class="truncate text-lg font-semibold text-zinc-50">{device.name}</h2>
         <p class="truncate text-xs text-zinc-500">{device.model} · {device.ip}</p>
       </div>
+      <SleepTimerButton serial={device.serial} /><!-- [sleepTimer] -->
       <span class="flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300">
         <Icon name="power" class="size-3.5 {(status?.powerMode ?? device.powerMode) === 'PowerOn' ? 'text-emerald-400' : 'text-zinc-500'}" />
         {powerLabel(status?.powerMode ?? device.powerMode)}
