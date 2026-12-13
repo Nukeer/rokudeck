@@ -217,7 +217,45 @@ export const en: Dict = {
   // --- Feature namespaces (one per feature, same key as in pt-BR.ts) ---
   // [parental] parental: { title: "Time limit", ... },
 
-  // [shortcuts] shortcuts: { title: "Global shortcuts", ... }, (includes start with Windows)
+  // [shortcuts] (includes start with Windows)
+  shortcuts: {
+    title: "Global shortcuts",
+    description: "Control the TV from the keyboard even with RokuDeck minimized or hidden in the tray.",
+    target: "Commands go to the TV selected in RokuDeck: {name}.",
+    targetNone: "No TV selected yet: pick one in the device list.",
+    hiddenNote: "They work in any program, with the window minimized or closed to the tray, while RokuDeck is running.",
+    colAction: "Action",
+    colShortcut: "Shortcut",
+    record: "Record",
+    recordTitle: "Record a new shortcut for {action}",
+    recording: "Press the key combination…",
+    recordingHint: "Esc cancels · Backspace removes the shortcut",
+    clear: "Remove shortcut",
+    unbound: "No shortcut",
+    restoreDefaults: "Restore defaults",
+    needsModifier: "Include at least Ctrl, Alt or Win in the combination.",
+    unsupported: "That key can't be used in shortcuts.",
+    duplicate: "{shortcut} is already used by “{action}”.",
+    active: "Active",
+    actions: {
+      playPause: "Play/pause",
+      volumeUp: "Volume up",
+      volumeDown: "Volume down",
+      mute: "Mute",
+      rev: "Rewind",
+      instantReplay: "Instant replay",
+      fwd: "Fast forward",
+      home: "Home",
+      back: "Back",
+      power: "Power on/off",
+      showWindow: "Show RokuDeck",
+    },
+    autostartTitle: "Start with Windows",
+    autostartDescription: "Opens RokuDeck automatically when you sign in to Windows.",
+    startMinimized: "Start minimized in the tray",
+    startMinimizedHint: "Without opening the window; click the tray icon to show it.",
+    autostartNote: "Parental control, timers and global shortcuts only work while RokuDeck is running.",
+  },
 
   // [sleepTimer] sleepTimer: { title: "Sleep timer", ... },
 

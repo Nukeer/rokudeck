@@ -10,7 +10,7 @@
 
   // [parental] import ParentalSection from "./ParentalSection.svelte";
 
-  // [shortcuts] import ShortcutsSection from "./ShortcutsSection.svelte"; (global shortcuts + start with Windows)
+  import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
 
   // [sleepTimer] import SleepTimerSection from "./SleepTimerSection.svelte";
 
@@ -53,7 +53,7 @@
 
       <!-- [parental] <ParentalSection /> -->
 
-      <!-- [shortcuts] <ShortcutsSection /> -->
+      <ShortcutsSection /><!-- [shortcuts] -->
 
       <!-- [updater] <UpdaterSection /> -->
     </div>

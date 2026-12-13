@@ -17,6 +17,7 @@
   import SettingsView from "./lib/components/settings/SettingsView.svelte";
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
+  import { trackShortcutTarget } from "./lib/shortcuts.svelte";
 
   type Tab = "now" | "apps" | "search" | "channels";
   let tab = $state<Tab>("now");
@@ -37,6 +38,8 @@
   });
 
   $effect(() => remote.startPolling());
+  // Global shortcuts act on the TV selected here.
+  trackShortcutTarget();
 
   const shortcutMap: Record<string, RokuKey> = {
     ArrowUp: "Up",

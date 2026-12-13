@@ -225,7 +225,46 @@ export const ptBR = {
   // --- Namespaces de funcionalidades (um por funcionalidade, mesma chave em en.ts) ---
   // [parental] parental: { title: "Limite de tempo", ... },
 
-  // [shortcuts] shortcuts: { title: "Atalhos globais", ... }, (inclui iniciar com o Windows)
+  // [shortcuts] (inclui iniciar com o Windows)
+  shortcuts: {
+    title: "Atalhos globais",
+    description: "Controle a TV pelo teclado mesmo com o RokuDeck minimizado ou escondido na bandeja.",
+    target: "Os comandos vão para a TV selecionada no RokuDeck: {name}.",
+    targetNone: "Nenhuma TV selecionada ainda: escolha uma na lista de dispositivos.",
+    hiddenNote: "Funcionam em qualquer programa, com a janela minimizada ou fechada na bandeja, enquanto o RokuDeck estiver aberto.",
+    colAction: "Ação",
+    colShortcut: "Atalho",
+    record: "Gravar",
+    recordTitle: "Gravar um novo atalho para {action}",
+    recording: "Pressione a combinação…",
+    recordingHint: "Esc cancela · Backspace remove o atalho",
+    clear: "Remover atalho",
+    unbound: "Sem atalho",
+    restoreDefaults: "Restaurar padrões",
+    needsModifier: "Use pelo menos Ctrl, Alt ou Win na combinação.",
+    unsupported: "Essa tecla não pode ser usada em atalhos.",
+    duplicate: "{shortcut} já é usado por “{action}”.",
+    active: "Ativo",
+    actions: {
+      playPause: "Reproduzir/pausar",
+      volumeUp: "Aumentar volume",
+      volumeDown: "Diminuir volume",
+      mute: "Mudo",
+      rev: "Retroceder",
+      instantReplay: "Replay instantâneo",
+      fwd: "Avançar",
+      home: "Início",
+      back: "Voltar",
+      power: "Ligar/desligar",
+      showWindow: "Mostrar o RokuDeck",
+    },
+    autostartTitle: "Iniciar com o Windows",
+    autostartDescription: "Abre o RokuDeck automaticamente quando você entra no Windows.",
+    startMinimized: "Iniciar minimizado na bandeja",
+    startMinimizedHint: "Sem abrir a janela; clique no ícone da bandeja para mostrá-la.",
+    autostartNote:
+      "O controle parental, os timers e os atalhos globais só funcionam enquanto o RokuDeck estiver em execução.",
+  },
 
   // [sleepTimer] sleepTimer: { title: "Timer de desligamento", ... },
 

@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { Settings, SettingsPatch } from "./settings.svelte";
+import { DEFAULT_BINDINGS } from "./shortcut-defaults";
 
 export interface RokuDevice {
   ip: string;
@@ -57,6 +58,21 @@ export interface KnownDevice {
   macs: string[];
   /** Unix seconds. */
   lastSeen: number;
+}
+
+/** Registration result of one global shortcut (src-tauri/src/shortcuts.rs). */
+export interface ShortcutStatus {
+  action: string;
+  accelerator: string;
+  ok: boolean;
+  /** Translated message when registration failed. */
+  error: string | null;
+}
+
+/** Real OS state of "start with Windows" (src-tauri/src/autostart.rs). */
+export interface AutostartStatus {
+  osEnabled: boolean;
+  error: string | null;
 }
 
 export type MediaType =
@@ -281,6 +297,29 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
       return next as T;
     }
+    // [shortcuts] global shortcuts + start with Windows. Mock: "Ctrl+Alt+Delete" fails to register.
+    case "set_shortcut_target": {
+      const cur = mockSettings();
+      const next = mergePatch(cur, { shortcuts: { targetSerial: args.serial ?? null } });
+      localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
+      return undefined as T;
+    }
+    case "get_shortcut_status": {
+      const sc = (mockSettings().shortcuts ?? {}) as { enabled?: boolean; bindings?: Record<string, string> };
+      if (!sc.enabled) return [] as T;
+      const list: ShortcutStatus[] = Object.entries(DEFAULT_BINDINGS)
+        .map(([action, def]) => ({ action, accelerator: sc.bindings?.[action] ?? def }))
+        .filter((s) => s.accelerator !== "")
+        .map((s) => {
+          const fail = s.accelerator.toLowerCase() === "ctrl+alt+delete";
+          return { ...s, ok: !fail, error: fail ? "Não foi possível registrar: em uso por outro programa ou reservado pelo Windows" : null };
+        });
+      return list as T;
+    }
+    case "get_autostart_status": {
+      const a = (mockSettings().autostart ?? {}) as { enabled?: boolean };
+      return { osEnabled: a.enabled === true, error: null } as T;
+    }
     case "get_system_language":
       return (navigator.language.toLowerCase().startsWith("pt") ? "pt-BR" : "en") as T;
     case "search_browse":
@@ -325,3 +364,7 @@ export const wakeDevice = (serial: string) => run<void>("wake_device", { serial 
 export const getSettings = () => run<Settings>("get_settings");
 export const updateSettings = (patch: SettingsPatch) => run<Settings>("update_settings", { patch });
 export const getSystemLanguage = () => run<string>("get_system_language");
+// [shortcuts] global shortcuts + start with Windows
+export const setShortcutTarget = (serial: string | null) => run<void>("set_shortcut_target", { serial });
+export const getShortcutStatus = () => run<ShortcutStatus[]>("get_shortcut_status");
+export const getAutostartStatus = () => run<AutostartStatus>("get_autostart_status");

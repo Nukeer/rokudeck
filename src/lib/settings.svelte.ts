@@ -15,13 +15,13 @@ export type LanguagePref = "auto" | Lang;
  * Optional because older backends/mock data may not have it yet; the backend always fills defaults.
  */
 export interface Settings {
-  // [autostart] autostart?: AutostartSettings;
+  autostart?: import("./shortcuts.svelte").AutostartSettings; // [autostart]
 
   language: LanguagePref;
 
   // [parental] parental?: ParentalSettings;
 
-  // [shortcuts] shortcuts?: ShortcutsSettings;
+  shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
 
   // [sleepTimer] sleepTimer?: SleepTimerSettings;
 
