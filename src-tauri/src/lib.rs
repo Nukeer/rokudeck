@@ -27,6 +27,8 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 /// "Sair" na bandeja.
 pub(crate) fn persist_on_exit(app: &AppHandle) {
   parental::flush(app); // [parental]
+
+  sleep_timer::persist(app); // [sleepTimer]
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -112,6 +114,7 @@ pub fn run() {
       sleep_timer::start_sleep_timer,
       sleep_timer::cancel_sleep_timer,
       sleep_timer::get_sleep_timers,
+      sleep_timer::take_expired_sleep_timers,
       // [updater]
       updater::check_for_update,
       updater::install_update,

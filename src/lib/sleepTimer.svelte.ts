@@ -76,6 +76,13 @@ class SleepTimerStore {
       .getSleepTimers()
       .then((list) => this.#setTimers(list))
       .catch((e) => console.warn("[sleepTimer] load failed", e));
+    // Timers restored at startup that had already run out while the app was closed (shown once).
+    void api
+      .takeExpiredSleepTimers()
+      .then((list) => {
+        for (const x of list) toasts.push(t("sleepTimer.expiredWhileClosed", { device: x.deviceName }), "info", 10000);
+      })
+      .catch((e) => console.warn("[sleepTimer] expired timers load failed", e));
     return () => {
       offs.forEach((off) => off());
       this.#initialized = false;

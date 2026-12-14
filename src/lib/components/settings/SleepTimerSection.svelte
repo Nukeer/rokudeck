@@ -56,5 +56,5 @@
   {#if cfg.action === "powerOff"}
     <p class="mt-2 text-xs text-zinc-500">{t("sleepTimer.actionPowerOffHint")}</p>
   {/if}
-  <p class="mt-2 text-xs text-zinc-500">{t("sleepTimer.memoryNote")}</p>
+  <p class="mt-2 text-xs text-zinc-500">{t("sleepTimer.restartNote")}</p>
 </SettingsSection>

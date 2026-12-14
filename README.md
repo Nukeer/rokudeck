@@ -173,6 +173,7 @@ flowchart LR
 - A **descoberta** junta SSDP e a varredura TCP e remove duplicatas pelo número de série.
 - Os **dispositivos conhecidos** (nome, modelo, último IP e MACs) ficam em `known_devices.json` na pasta de dados do app, para mostrar TVs desligadas e acordá-las por Wake-on-LAN.
 - As **configurações** (por enquanto, o idioma) ficam em `settings.json` na mesma pasta. O backend é a fonte da verdade: o frontend lê com `get_settings`, altera com `update_settings` (um *patch* JSON mesclado e validado) e acompanha o evento `settings-changed`. Os textos estão em `src/lib/i18n/` (frontend) e `src-tauri/src/i18n.rs` (mensagens de erro e bandeja).
+- Os **timers de desligar** ativos ficam em `sleep_timers.json` e voltam ao reabrir o app (um timer que vence com o app fechado não é disparado depois; a interface avisa uma vez). O **uso do controle parental** fica em `parental_usage.json`, gravado também ao encerrar o app (Sair, desligamento ou saída do Windows).
 - Favoritos e a última TV usada ficam no `localStorage` do WebView.
 
 ### Estrutura do projeto

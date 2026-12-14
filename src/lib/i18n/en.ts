@@ -296,7 +296,8 @@ export const en: Dict = {
   sleepTimer: {
     title: "Sleep timer",
     description: "Turns the TV off after a while or when the video ends, from the timer button on the “Now” tab.",
-    memoryNote: "Timers live in memory only: quitting RokuDeck (Quit, in the tray) cancels them all.",
+    restartNote:
+      "Timers survive quitting and reopening RokuDeck. A timer that runs out while the app is closed is not fired afterwards.",
     button: "Sleep timer",
     popoverTitle: "Sleep timer",
     presets: "Turn off in",
@@ -329,6 +330,7 @@ export const en: Dict = {
     warningHome: "{device} will go to the home screen in {time}",
     fired: "Timer: command sent to {device}.",
     firedFailed: "Timer: {device} did not respond to the command.",
+    expiredWhileClosed: "The timer for the TV {device} ran out while RokuDeck was closed.",
     badge: "Sleep timer active",
     invalidMinutes: "Enter 1 to 1440 minutes.",
   },

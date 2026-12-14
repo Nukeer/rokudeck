@@ -305,7 +305,8 @@ export const ptBR = {
   sleepTimer: {
     title: "Timer de desligar",
     description: "Desliga a TV depois de um tempo ou quando o vídeo acabar, pelo botão de timer na aba “Agora”.",
-    memoryNote: "Os timers ficam só na memória: fechar o RokuDeck (Sair, na bandeja) cancela todos.",
+    restartNote:
+      "Os timers continuam depois de fechar e reabrir o RokuDeck. Se um timer vencer com o app fechado, ele não é disparado depois.",
     button: "Timer de desligar",
     popoverTitle: "Timer de desligar",
     presets: "Desligar em",
@@ -338,6 +339,7 @@ export const ptBR = {
     warningHome: "{device} vai voltar ao início em {time}",
     fired: "Timer: comando enviado para {device}.",
     firedFailed: "Timer: {device} não respondeu ao comando.",
+    expiredWhileClosed: "O timer da TV {device} venceu enquanto o RokuDeck estava fechado.",
     badge: "Timer de desligar ativo",
     invalidMinutes: "Digite de 1 a 1440 minutos.",
   },
