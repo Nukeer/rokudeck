@@ -57,6 +57,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **Wake-on-LAN**: TVs seen before show up under “Off / not on the network” with a **Turn on** button, which sends the *magic packet* and tries `PowerOn`.
 - **System tray**: closing the window only hides it in the tray; the icon tooltip shows what is playing (e.g. `Living room — Netflix ▶ 42:10 / 1:17:50 left`). “Quit” in the tray menu exits the app.
 - **Remembers the last TV** used and selects it the next time the app opens.
+- **First-run setup guide**: on first launch, a short guide helps you pick the language, allow RokuDeck through Windows Firewall (private networks), set the TV to **Control by mobile apps › Permissive** and find the TVs on the network. You can see it again in **Settings › Setup guide**.
 - **Portuguese or English**: in **Settings** (gear icon in the sidebar), choose the language of the interface, messages and tray menu. In **Automatic** mode (the default), the app follows the Windows language: Portuguese for any Portuguese variant and English for everything else. The change applies immediately, no restart needed.
 - **Automatic updates**: on startup the app checks GitHub for a new version in the background and shows an unobtrusive notice with **Update** / **Later**. In **Settings › Updates** you can turn off the startup check, see the current version, **Check now** and **Download and install** with a progress bar. The package signature is verified before installing and the app restarts by itself.
 

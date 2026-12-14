@@ -8,6 +8,8 @@
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
 
+  import OnboardingSection from "./OnboardingSection.svelte"; // [onboarding]
+
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
 
   import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
@@ -60,6 +62,7 @@
       <UpdaterSection /><!-- [updater] -->
 
       <DiagnosticsSection /><!-- [diagnostics] -->
+      <OnboardingSection /><!-- [onboarding] -->
     </div>
   </div>
 </div>

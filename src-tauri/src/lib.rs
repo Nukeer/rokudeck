@@ -12,6 +12,7 @@ mod wol;
 mod autostart; // [autostart]
 
 mod diagnostics; // [diagnostics]
+mod onboarding; // [onboarding]
 
 mod parental; // [parental]
 

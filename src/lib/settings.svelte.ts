@@ -21,6 +21,8 @@ export interface Settings {
 
   language: LanguagePref;
 
+  onboarding?: import("./onboarding.svelte").OnboardingSettings; // [onboarding]
+
   parental?: import("./parental.svelte").ParentalSettings; // [parental]
 
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
