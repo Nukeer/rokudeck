@@ -567,6 +567,20 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       return undefined as T;
     case "get_app_version":
       return MOCK_APP_VERSION as T;
+    // [diagnostics]
+    case "log_frontend":
+      console.info(`[mock] log_frontend (${args.level})`, args.message);
+      return undefined as T;
+    case "open_log_folder":
+      console.info("[mock] open_log_folder");
+      return undefined as T;
+    case "export_logs": {
+      await sleep(600);
+      const d = new Date();
+      const p = (n: number) => String(n).padStart(2, "0");
+      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+      return `C:\\Users\\demo\\Downloads\\RokuDeck-logs-${stamp}.zip` as T;
+    }
     case "search_browse":
     case "launch_content":
     case "key_down":
@@ -630,6 +644,13 @@ export const checkForUpdate = () => run<UpdateInfo | null>("check_for_update");
 /** Downloads, verifies, installs and restarts the app; only resolves/rejects on failure. */
 export const installUpdate = () => run<void>("install_update");
 export const getAppVersion = () => run<string>("get_app_version");
+
+// [diagnostics] logs (src-tauri/src/diagnostics.rs)
+export type FrontendLogLevel = "error" | "warn" | "info" | "debug";
+export const logFrontend = (level: FrontendLogLevel, message: string) => run<void>("log_frontend", { level, message });
+export const openLogFolder = () => run<void>("open_log_folder");
+/** Zips the logs into the Downloads folder, reveals it in Explorer and returns its path. */
+export const exportLogs = () => run<string>("export_logs");
 
 /** Subscribes to a backend event (or to the dev mock's fake events). Returns an unlisten function. */
 export async function listenEvent<T>(event: string, cb: (payload: T) => void): Promise<() => void> {

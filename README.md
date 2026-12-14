@@ -85,6 +85,10 @@ Na primeira execução, o Windows pode pedir permissão de rede para o app: ela 
 
 Depois de instalado, o RokuDeck **se atualiza sozinho**: as versões novas chegam pelo próprio app (aviso ao abrir ou **Configurações › Atualizações**), sem precisar baixar o instalador de novo. O app consulta o `latest.json` do último release **publicado** nesta página.
 
+### Logs e diagnóstico
+
+O app grava um log em `%LOCALAPPDATA%\com.rokudeck.app\logs\rokudeck.log` (até ~2 MB por arquivo, mantendo os 5 mais recentes), incluindo erros da interface e panics. Para relatar um problema, abra **Configurações › Diagnóstico** e clique em **Exportar logs**: é gerado um `RokuDeck-logs-AAAAMMDD-HHMM.zip` na pasta Downloads (logs, configurações e dispositivos conhecidos, com os endereços MAC mascarados) para anexar à issue. Ative **Logs detalhados** só enquanto reproduz o problema. **Abrir pasta de logs** mostra a pasta no Explorer.
+
 ## Desenvolvimento
 
 ### Pré-requisitos
@@ -199,6 +203,7 @@ rokudeck/
 │   │   ├── i18n.rs         # mensagens em português e inglês
 │   │   ├── tray.rs         # ícone e menu da bandeja
 │   │   ├── updater.rs      # atualização automática (GitHub Releases)
+│   │   ├── diagnostics.rs  # log em arquivo, panics e exportação dos logs (.zip)
 │   │   ├── storage.rs      # arquivos JSON na pasta de dados (gravação atômica)
 │   │   ├── ecp.rs          # cliente ECP, validação e parsing de XML
 │   │   ├── discovery.rs    # SSDP + varredura da porta 8060

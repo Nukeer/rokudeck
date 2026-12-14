@@ -104,6 +104,12 @@ pub enum Msg {
   UpdateNotAvailable,
   UpdateAlreadyInstalling,
   UpdateFailed(String),
+
+  // --- [diagnostics] logs e exportação: variantes aqui ---
+  DiagnosticsLogDirUnavailable(String),
+  DiagnosticsDownloadDirUnavailable,
+  DiagnosticsOpenFailed(String),
+  DiagnosticsExportFailed(String),
 }
 
 /// Escolhe o texto do idioma.
@@ -339,6 +345,25 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::UpdateFailed(e) => match lang {
         PtBr => format!("Falha na atualização: {e}"),
         En => format!("Update failed: {e}"),
+      },
+
+      // --- [diagnostics]: braços aqui ---
+      Msg::DiagnosticsLogDirUnavailable(e) => match lang {
+        PtBr => format!("Pasta de logs indisponível: {e}"),
+        En => format!("Log folder unavailable: {e}"),
+      },
+      Msg::DiagnosticsDownloadDirUnavailable => pick(
+        lang,
+        "Pasta Downloads não encontrada",
+        "Downloads folder not found",
+      ),
+      Msg::DiagnosticsOpenFailed(e) => match lang {
+        PtBr => format!("Não foi possível abrir no Explorer: {e}"),
+        En => format!("Could not open in Explorer: {e}"),
+      },
+      Msg::DiagnosticsExportFailed(e) => match lang {
+        PtBr => format!("Falha ao exportar os logs: {e}"),
+        En => format!("Failed to export logs: {e}"),
       },
     }
   }
