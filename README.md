@@ -55,6 +55,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Wake-on-LAN**: TVs já vistas antes aparecem em "Desligadas / fora da rede" com um botão **Ligar**, que envia o *magic packet* e tenta `PowerOn`.
 - **Bandeja do sistema**: fechar a janela só a esconde na bandeja; a dica do ícone mostra o que está tocando (ex.: `Sala — Netflix ▶ 42:10 / faltam 1:17:50`). "Sair" no menu da bandeja encerra o app.
 - **Lembra a última TV** usada e a seleciona na próxima abertura.
+- **Assistente de primeira execução**: na primeira abertura, um guia rápido ajuda a escolher o idioma, liberar o RokuDeck no Firewall do Windows (redes privadas), deixar a TV em **Controle por apps móveis › Permissivo** e encontrar as TVs na rede. Dá para revê-lo em **Configurações › Assistente de configuração**.
 - **Português ou inglês**: em **Configurações** (ícone de engrenagem na barra lateral), escolha o idioma da interface, das mensagens e do menu da bandeja. No modo **Automático** (padrão), o app segue o idioma do Windows: português para qualquer variante de português e inglês para os demais. A troca vale na hora, sem reiniciar.
 - **Atualização automática**: ao abrir, o app verifica (em segundo plano) se há versão nova no GitHub e mostra um aviso discreto com **Atualizar** / **Depois**. Em **Configurações › Atualizações** dá para desligar a verificação ao abrir, ver a versão atual, **Verificar agora** e **Baixar e instalar** com barra de progresso. A assinatura do pacote é conferida antes de instalar e o app reinicia sozinho.
 

@@ -223,6 +223,66 @@ export const ptBR = {
   },
 
   // --- Namespaces de funcionalidades (um por funcionalidade, mesma chave em en.ts) ---
+  // [onboarding] assistente de primeira execução
+  onboarding: {
+    title: "Assistente de configuração",
+    stepOf: "Passo {current} de {total}",
+    goToStep: "Ir para o passo {step}",
+    back: "Voltar",
+    next: "Avançar",
+    skip: "Pular",
+    start: "Começar",
+    skipConfirmTitle: "Pular o assistente?",
+    skipConfirmText: "Você pode abri-lo de novo quando quiser em Configurações › Assistente de configuração.",
+    skipConfirmYes: "Pular assistente",
+    skipConfirmNo: "Continuar",
+    welcomeTitle: "Bem-vindo ao RokuDeck",
+    welcomeText:
+      "Controle suas TVs e aparelhos Roku pelo computador: controle remoto, apps, busca, links do YouTube e mais. Em poucos passos, vamos deixar tudo pronto.",
+    welcomeLanguage: "Escolha o idioma (dá para trocar depois em Configurações):",
+    networkTitle: "Mesma rede",
+    networkTextHtml:
+      'O RokuDeck conversa com a TV direto pela rede local. O computador e a TV precisam estar na <strong class="text-zinc-200">mesma rede</strong> (o mesmo roteador, por Wi-Fi ou cabo).',
+    firewallTitle: "Firewall do Windows",
+    firewallTextHtml:
+      'Na primeira busca, o Windows pode perguntar se o RokuDeck pode se comunicar pela rede. Marque <strong class="text-zinc-200">Redes privadas</strong> e clique em <strong class="text-zinc-200">Permitir</strong>. Sem isso, a busca não encontra a TV.',
+    firewallHint:
+      "Se você recusou sem querer, libere o RokuDeck em Segurança do Windows › Firewall e proteção de rede › Permitir um app pelo firewall.",
+    tvTitle: "Configure a TV",
+    tvText: "Para o RokuDeck ver o que está passando e controlar a TV, libere o controle por apps na Roku:",
+    tvPathHtml:
+      'Na TV, abra <strong class="text-zinc-200">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e escolha <strong class="text-zinc-200">Permissivo</strong>.',
+    tvLimitedNote:
+      "Em “Limitado”, a TV bloqueia as consultas de status: o RokuDeck não consegue mostrar o que está passando e alguns comandos podem ser recusados.",
+    tvDisabledNote: "Em “Desativado”, a TV não aceita nenhum comando pela rede.",
+    findTitle: "Procurar TVs",
+    findSearching: "Procurando na rede…",
+    findFound_one: "{count} dispositivo encontrado:",
+    findFound_other: "{count} dispositivos encontrados:",
+    deviceReady: "Pronta",
+    deviceChecking: "Verificando…",
+    deviceNoResponse: "Não respondeu à consulta de status.",
+    deviceLimited: "Acesso limitado: mude “Controle por apps móveis” para “Permissivo” (passo anterior).",
+    noneTitle: "Nenhuma TV encontrada",
+    tipVpnHtml: 'Desligue a <strong class="text-zinc-200">VPN</strong> do computador, se houver.',
+    tipGuestHtml:
+      'Evite a rede de <strong class="text-zinc-200">convidados</strong>: muitos roteadores isolam os aparelhos dela (isolamento de clientes/AP).',
+    tipFirewallHtml:
+      'Confira se o <strong class="text-zinc-200">Firewall do Windows</strong> permite o RokuDeck em redes privadas (passo 2).',
+    findLater: "Você pode avançar mesmo assim e procurar de novo depois pelo botão de atualizar na barra lateral.",
+    doneTitle: "Tudo pronto!",
+    doneText: "Algumas dicas para aproveitar o RokuDeck:",
+    tipShortcutsHtml:
+      'Use o teclado como controle remoto. O botão <strong class="text-zinc-200">Atalhos</strong>, acima das abas, mostra todas as teclas.',
+    tipTrayHtml:
+      'Fechar a janela só esconde o RokuDeck na <strong class="text-zinc-200">bandeja</strong>, perto do relógio. Para encerrar, use “Sair” no menu do ícone.',
+    tipSettingsHtml:
+      'Em <strong class="text-zinc-200">Configurações</strong> (engrenagem na barra lateral): atalhos globais, iniciar com o Windows, timer de desligar e controle parental.',
+    reopenTitle: "Assistente de configuração",
+    reopenDescription: "Reveja os passos para conectar o RokuDeck à TV e as dicas de uso.",
+    reopenButton: "Rever assistente",
+  },
+
   // [parental]
   parental: {
     title: "Controle parental",

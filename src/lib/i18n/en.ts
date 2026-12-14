@@ -215,6 +215,66 @@ export const en: Dict = {
   },
 
   // --- Feature namespaces (one per feature, same key as in pt-BR.ts) ---
+  // [onboarding] first-run setup guide
+  onboarding: {
+    title: "Setup guide",
+    stepOf: "Step {current} of {total}",
+    goToStep: "Go to step {step}",
+    back: "Back",
+    next: "Next",
+    skip: "Skip",
+    start: "Get started",
+    skipConfirmTitle: "Skip the setup guide?",
+    skipConfirmText: "You can open it again anytime in Settings › Setup guide.",
+    skipConfirmYes: "Skip guide",
+    skipConfirmNo: "Keep going",
+    welcomeTitle: "Welcome to RokuDeck",
+    welcomeText:
+      "Control your Roku TVs and players from your computer: remote, apps, search, YouTube links and more. A few steps and you are all set.",
+    welcomeLanguage: "Choose the language (you can change it later in Settings):",
+    networkTitle: "Same network",
+    networkTextHtml:
+      'RokuDeck talks to the TV directly over the local network. The computer and the TV must be on the <strong class="text-zinc-200">same network</strong> (the same router, Wi-Fi or cable).',
+    firewallTitle: "Windows Firewall",
+    firewallTextHtml:
+      'On the first search, Windows may ask whether RokuDeck can communicate on the network. Check <strong class="text-zinc-200">Private networks</strong> and click <strong class="text-zinc-200">Allow</strong>. Without it, the search will not find the TV.',
+    firewallHint:
+      "If you declined by mistake, allow RokuDeck in Windows Security › Firewall & network protection › Allow an app through firewall.",
+    tvTitle: "Set up the TV",
+    tvText: "For RokuDeck to see what is playing and control the TV, allow control by apps on the Roku:",
+    tvPathHtml:
+      'On the TV, open <strong class="text-zinc-200">Settings › System › Advanced system settings › Control by mobile apps</strong> and choose <strong class="text-zinc-200">Permissive</strong>.',
+    tvLimitedNote:
+      "With “Limited”, the TV blocks status queries: RokuDeck cannot show what is playing and some commands may be refused.",
+    tvDisabledNote: "With “Disabled”, the TV accepts no commands over the network.",
+    findTitle: "Find TVs",
+    findSearching: "Searching the network…",
+    findFound_one: "{count} device found:",
+    findFound_other: "{count} devices found:",
+    deviceReady: "Ready",
+    deviceChecking: "Checking…",
+    deviceNoResponse: "Did not answer the status query.",
+    deviceLimited: "Limited access: set “Control by mobile apps” to “Permissive” (previous step).",
+    noneTitle: "No TV found",
+    tipVpnHtml: 'Turn off the computer\'s <strong class="text-zinc-200">VPN</strong>, if any.',
+    tipGuestHtml:
+      'Avoid the <strong class="text-zinc-200">guest network</strong>: many routers isolate its devices (client/AP isolation).',
+    tipFirewallHtml:
+      'Check that <strong class="text-zinc-200">Windows Firewall</strong> allows RokuDeck on private networks (step 2).',
+    findLater: "You can continue anyway and search again later with the refresh button in the sidebar.",
+    doneTitle: "All set!",
+    doneText: "A few tips to get the most out of RokuDeck:",
+    tipShortcutsHtml:
+      'Use the keyboard as a remote. The <strong class="text-zinc-200">Shortcuts</strong> button, above the tabs, lists every key.',
+    tipTrayHtml:
+      'Closing the window only hides RokuDeck in the <strong class="text-zinc-200">tray</strong>, near the clock. To exit, use “Quit” in the icon menu.',
+    tipSettingsHtml:
+      'In <strong class="text-zinc-200">Settings</strong> (gear in the sidebar): global shortcuts, start with Windows, sleep timer and parental controls.',
+    reopenTitle: "Setup guide",
+    reopenDescription: "Go through the steps to connect RokuDeck to the TV and the usage tips again.",
+    reopenButton: "Show setup guide",
+  },
+
   // [parental]
   parental: {
     title: "Parental control",
