@@ -414,4 +414,19 @@ export const en: Dict = {
     bannerUpdate: "Update",
     bannerLater: "Later",
   },
+
+  // [diagnostics]
+  diagnostics: {
+    title: "Diagnostics",
+    description: "App logs, to investigate problems. They stay on your computer.",
+    verboseLogs: "Detailed logs",
+    verboseLogsHint: "Records more detail (debug level). Use only while investigating a problem.",
+    openFolder: "Open log folder",
+    export: "Export logs",
+    exporting: "Exporting…",
+    exported: "Logs exported to {path}",
+    exportHint:
+      "Creates a .zip in your Downloads folder with the logs, settings and known devices (MACs masked). Attach it when reporting a problem.",
+    failed: "Error: {error}",
+  },
 };

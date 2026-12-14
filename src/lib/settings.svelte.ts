@@ -17,6 +17,8 @@ export type LanguagePref = "auto" | Lang;
 export interface Settings {
   autostart?: import("./shortcuts.svelte").AutostartSettings; // [autostart]
 
+  diagnostics?: import("./diagnostics").DiagnosticsSettings; // [diagnostics]
+
   language: LanguagePref;
 
   onboarding?: import("./onboarding.svelte").OnboardingSettings; // [onboarding]

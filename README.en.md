@@ -87,6 +87,10 @@ On first run, Windows may ask for network permission for the app: it is required
 
 Once installed, RokuDeck **updates itself**: new versions arrive through the app (notice on startup or **Settings › Updates**), with no need to download the installer again. The app reads the `latest.json` of the latest **published** release on that page.
 
+### Logs & diagnostics
+
+The app writes a log to `%LOCALAPPDATA%\com.rokudeck.app\logs\rokudeck.log` (up to ~2 MB per file, keeping the 5 most recent), including interface errors and panics. To report a problem, open **Settings › Diagnostics** and click **Export logs**: it creates a `RokuDeck-logs-YYYYMMDD-HHMM.zip` in your Downloads folder (logs, settings and known devices, with MAC addresses masked) to attach to the issue. Turn on **Detailed logs** only while reproducing the problem. **Open log folder** shows the folder in Explorer.
+
 ## Development
 
 ### Prerequisites
@@ -200,6 +204,7 @@ rokudeck/
 │   │   ├── i18n.rs         # messages in Portuguese and English
 │   │   ├── tray.rs         # tray icon and menu
 │   │   ├── updater.rs      # automatic updates (GitHub Releases)
+│   │   ├── diagnostics.rs  # file log, panics and log export (.zip)
 │   │   ├── storage.rs      # JSON files in the data folder (atomic writes)
 │   │   ├── ecp.rs          # ECP client, validation and XML parsing
 │   │   ├── discovery.rs    # SSDP + port 8060 scan

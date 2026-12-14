@@ -27,6 +27,8 @@
     refresh: "M20 11a8 8 0 0 0-14.9-4 M4 4v4h4 M4 13a8 8 0 0 0 14.9 4 M20 20v-4h-4",
     tv: "M3 6h18v11H3z M8 21h8 M9 2l3 3 3-3",
     box: "M4 9h16v8H4z M7 13h.01 M17 13h-4",
+    folder: "M3 6a1 1 0 0 1 1-1h5l2 2h9a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z", // [diagnostics]
+    fileText: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6 M9 16h6", // [diagnostics]
     keyboard: "M3 6h18v12H3z M7 10h.01 M11 10h.01 M15 10h.01 M7 14h10",
     help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6 M12 17v.01",
     chevron: "m6 9 6 6 6-6",
