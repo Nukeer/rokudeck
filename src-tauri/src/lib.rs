@@ -11,6 +11,8 @@ mod wol;
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
 mod autostart; // [autostart]
 
+mod onboarding; // [onboarding]
+
 mod parental; // [parental]
 
 mod shortcuts; // [shortcuts]

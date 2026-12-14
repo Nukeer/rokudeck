@@ -68,6 +68,7 @@ pub struct Settings {
 
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
+  pub onboarding: crate::onboarding::OnboardingSettings, // [onboarding]
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
 

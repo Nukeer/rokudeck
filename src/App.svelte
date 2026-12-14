@@ -17,6 +17,8 @@
   import OfflinePanel from "./lib/components/OfflinePanel.svelte";
   import SettingsView from "./lib/components/settings/SettingsView.svelte";
   import UpdateBanner from "./lib/components/UpdateBanner.svelte";
+  import OnboardingWizard from "./lib/components/OnboardingWizard.svelte"; // [onboarding]
+  import { onboarding } from "./lib/onboarding.svelte"; // [onboarding]
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
@@ -86,6 +88,8 @@
   }
 
   function onKeydown(e: KeyboardEvent) {
+    // [onboarding] The setup guide handles its own keys (Esc = skip); nothing reaches the TV.
+    if (onboarding.open) return;
     // While the Settings panel is open, keys belong to it (Esc closes it) and never reach the TV.
     if (settings.panelOpen) {
       if (e.key === "Escape") {
@@ -225,6 +229,7 @@
 <Toast />
 <BackgroundAlerts /><!-- [sleepTimer] [parental] -->
 <UpdateBanner />
+<OnboardingWizard /><!-- [onboarding] -->
 
 {#if settings.panelOpen}
   <SettingsView />
