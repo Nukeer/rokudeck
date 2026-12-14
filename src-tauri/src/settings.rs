@@ -66,6 +66,9 @@ pub struct Settings {
   // [autostart] iniciar com o Windows.
   pub autostart: crate::autostart::AutostartSettings,
 
+  // [diagnostics] logs detalhados.
+  pub diagnostics: crate::diagnostics::DiagnosticsSettings,
+
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
   /// [parental] limites de tempo por app.
@@ -209,6 +212,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   }
 
   crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
+
+  crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
 

@@ -34,6 +34,7 @@ pub async fn discover_devices(
   known: State<'_, KnownDevices>,
 ) -> Result<Vec<RokuDevice>, String> {
   let devices = discovery::discover().await;
+  log::info!("descoberta: {} dispositivo(s) encontrado(s)", devices.len());
   remember(&app, &known, &devices);
   Ok(devices)
 }
@@ -287,7 +288,18 @@ pub async fn wake_device(
   }
   let last_ip = ecp::validate_ip(&device.last_ip).ok();
   let locals = discovery::local_ipv4s();
+  log::info!(
+    "Wake-on-LAN para {} (MACs: {})",
+    device.serial,
+    device
+      .macs
+      .iter()
+      .map(|m| crate::diagnostics::mask_mac(m))
+      .collect::<Vec<_>>()
+      .join(", ")
+  );
   if wol::send_magic_packets(&macs, last_ip, &locals).await == 0 {
+    log::warn!("Wake-on-LAN: nenhum pacote enviado");
     return Err(Msg::WolSendFailed.tr(lang));
   }
   if let Some(ip) = last_ip {

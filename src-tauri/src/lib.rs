@@ -11,6 +11,8 @@ mod wol;
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
 mod autostart; // [autostart]
 
+mod diagnostics; // [diagnostics]
+
 mod parental; // [parental]
 
 mod shortcuts; // [shortcuts]
@@ -23,7 +25,8 @@ use tauri::{Manager, WindowEvent};
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-  let builder = tauri::Builder::default();
+  // [diagnostics] log em arquivo primeiro, para registrar a inicialização dos demais plugins.
+  let builder = tauri::Builder::default().plugin(diagnostics::plugin());
 
   // Plugins de funcionalidades: uma linha cada, separadas por linha em branco.
   let builder = builder.plugin(shortcuts::plugin()); // [shortcuts]
@@ -35,14 +38,8 @@ pub fn run() {
   builder
     .manage(commands::IconCache::default())
     .manage(known::KnownDevices::default())
+    .manage(diagnostics::FrontendLogLimiter::default()) // [diagnostics]
     .setup(|app| {
-      if cfg!(debug_assertions) {
-        app.handle().plugin(
-          tauri_plugin_log::Builder::default()
-            .level(log::LevelFilter::Info)
-            .build(),
-        )?;
-      }
       // Configurações primeiro: o resto (bandeja, funcionalidades) depende delas.
       let state = settings::SettingsState::load(app.handle());
       let lang = state.lang();
@@ -50,6 +47,8 @@ pub fn run() {
       tray::setup(app, lang)?;
 
       // Inicialização de funcionalidades (leem `app.state::<settings::SettingsState>()`):
+      diagnostics::init(app.handle()); // [diagnostics] nível do log, hook de panic, versão/SO
+
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
       parental::init(app.handle()); // [parental]
@@ -108,6 +107,10 @@ pub fn run() {
       updater::check_for_update,
       updater::install_update,
       updater::get_app_version,
+      // [diagnostics]
+      diagnostics::log_frontend,
+      diagnostics::open_log_folder,
+      diagnostics::export_logs,
     ])
     .run(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri");
