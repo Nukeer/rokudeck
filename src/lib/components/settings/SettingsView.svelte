@@ -16,6 +16,8 @@
 
   import UpdaterSection from "./UpdaterSection.svelte"; // [updater]
 
+  import DiagnosticsSection from "./DiagnosticsSection.svelte"; // [diagnostics]
+
   const close = () => (settings.panelOpen = false);
 
   function autofocus(node: HTMLElement) {
@@ -56,6 +58,8 @@
       <ShortcutsSection /><!-- [shortcuts] -->
 
       <UpdaterSection /><!-- [updater] -->
+
+      <DiagnosticsSection /><!-- [diagnostics] -->
     </div>
   </div>
 </div>

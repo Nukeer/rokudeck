@@ -3,6 +3,7 @@ import * as api from "./api";
 import type { ActiveTvChannel, AppInfo, DeviceStatus, KnownDevice, MediaType, RokuDevice, RokuKey, TvChannel } from "./api";
 import { appLabel, formatTime, normalizeState, stateSymbol, truncate } from "./format";
 import { locale, t } from "./i18n/index.svelte";
+import { reportFrontend } from "./diagnostics";
 
 const LAST_SERIAL_KEY = "rokudeck:lastSerial";
 const SELECTED_POLL_MS = 1000;
@@ -60,6 +61,7 @@ class ToastStore {
     const id = this.#next++;
     // Avoid stacking the same message repeatedly.
     if (this.items.some((t) => t.message === message)) return;
+    if (kind === "error") reportFrontend("error", `toast: ${message}`); // [diagnostics]
     this.items = [...this.items, { id, message, kind }];
     setTimeout(() => this.dismiss(id), ttl);
   }

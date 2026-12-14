@@ -363,6 +363,21 @@ export const ptBR = {
     bannerUpdate: "Atualizar",
     bannerLater: "Depois",
   },
+
+  // [diagnostics]
+  diagnostics: {
+    title: "Diagnóstico",
+    description: "Logs do app, para investigar problemas. Ficam só no seu computador.",
+    verboseLogs: "Logs detalhados",
+    verboseLogsHint: "Grava mais detalhes (nível debug). Use só enquanto investiga um problema.",
+    openFolder: "Abrir pasta de logs",
+    export: "Exportar logs",
+    exporting: "Exportando…",
+    exported: "Logs exportados para {path}",
+    exportHint:
+      "Gera um .zip na pasta Downloads com os logs, as configurações e os dispositivos conhecidos (MACs mascarados). Anexe-o ao relatar um problema.",
+    failed: "Erro: {error}",
+  },
 };
 
 export type Dict = typeof ptBR;
