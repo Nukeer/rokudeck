@@ -2,8 +2,12 @@
 //! o vídeo atual terminar, envia `PowerOff` (ou `Home`) para um dispositivo.
 //!
 //! - Um timer por dispositivo (chave = serial); iniciar outro substitui o anterior.
-//! - Cada timer é uma tarefa tokio. Os timers ficam só na memória: somem ao
-//!   fechar o app (a interface avisa).
+//! - Cada timer é uma tarefa tokio. Os timers ativos ficam também em
+//!   `sleep_timers.json` (gravado a cada início/cancelamento/disparo e ao
+//!   encerrar o app) e são restaurados ao abrir: "por minutos" volta com o
+//!   tempo que falta; se venceu com o app fechado, NÃO dispara depois — é
+//!   descartado e a interface avisa uma vez ([`take_expired_sleep_timers`]).
+//!   "Ao fim do vídeo" volta a consultar o player (mesmas regras de desistência).
 //! - O IP é resolvido pelo serial nos dispositivos conhecidos (`last_ip`), de
 //!   novo na hora de disparar (o IP pode ter mudado).
 //! - Eventos: `sleep-timer-changed` (lista completa), `sleep-timer-warning`
@@ -12,6 +16,7 @@
 
 use std::collections::HashMap;
 use std::net::Ipv4Addr;
+use std::path::Path;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -24,10 +29,13 @@ use crate::ecp::{self, PlayerInfo};
 use crate::i18n::{Msg, TrResult};
 use crate::known::KnownDevices;
 use crate::settings::SettingsState;
+use crate::storage;
 
 pub const CHANGED_EVENT: &str = "sleep-timer-changed";
 pub const WARNING_EVENT: &str = "sleep-timer-warning";
 pub const FIRED_EVENT: &str = "sleep-timer-fired";
+
+const FILE_NAME: &str = "sleep_timers.json";
 
 /// Maior timer por minutos: 24 h.
 pub const MAX_MINUTES: u32 = 24 * 60;
@@ -118,7 +126,7 @@ impl TimerMode {
   }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SleepTimer {
   pub serial: String,
@@ -137,6 +145,16 @@ struct WarningPayload {
   serial: String,
   device_name: String,
   seconds_left: u64,
+}
+
+/// Timer "por minutos" que venceu com o app fechado (não é disparado depois).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpiredTimer {
+  pub serial: String,
+  pub device_name: String,
+  /// Unix ms.
+  pub ends_at: u64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -235,6 +253,72 @@ pub fn warn_at(ends_at: u64, warn_secs: u32, now: u64) -> Option<u64> {
 }
 
 // ---------------------------------------------------------------------------
+// Persistência entre execuções (pura, testável)
+// ---------------------------------------------------------------------------
+
+/// Conteúdo de `sleep_timers.json`.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+struct TimersFile {
+  timers: Vec<SleepTimer>,
+}
+
+/// O que fazer com um timer gravado ao abrir o app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Restore {
+  /// "Por minutos" ainda no futuro: volta com o tempo que falta.
+  Rearm { ends_at: u64 },
+  /// "Ao fim do vídeo": volta a consultar o player.
+  Resume,
+  /// "Por minutos" que venceu com o app fechado: descarta e avisa.
+  Expired { ends_at: u64 },
+  /// Inválido ou passou do limite do "ao fim do vídeo": descarta em silêncio.
+  Drop,
+}
+
+pub fn restore_decision(timer: &SleepTimer, now: u64) -> Restore {
+  match timer.mode {
+    TimerMode::Minutes { .. } => match timer.ends_at {
+      Some(at) if at > now => Restore::Rearm { ends_at: at },
+      Some(at) => Restore::Expired { ends_at: at },
+      None => Restore::Drop,
+    },
+    TimerMode::EndOfVideo if now.saturating_sub(timer.started_at) > END_OF_VIDEO_MAX_MS => {
+      Restore::Drop
+    }
+    TimerMode::EndOfVideo => Restore::Resume,
+  }
+}
+
+/// Lê os timers gravados (arquivo ausente ou inválido = nenhum).
+fn read_timers(path: &Path) -> Vec<SleepTimer> {
+  match std::fs::read_to_string(path) {
+    Ok(text) => serde_json::from_str::<TimersFile>(&text)
+      .map(|f| f.timers)
+      .unwrap_or_else(|e| {
+        log::warn!("{FILE_NAME} inválido, ignorando: {e}");
+        Vec::new()
+      }),
+    Err(_) => Vec::new(),
+  }
+}
+
+/// Grava os timers; sem timers, apaga o arquivo.
+fn write_timers(path: &Path, timers: &[SleepTimer]) -> Result<(), String> {
+  if timers.is_empty() {
+    return match std::fs::remove_file(path) {
+      Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+      _ => Ok(()),
+    };
+  }
+  let file = TimersFile {
+    timers: timers.to_vec(),
+  };
+  let json = serde_json::to_string(&file).map_err(|e| e.to_string())?;
+  storage::write_atomic(path, &json).map_err(|e| format!("{e:?}"))
+}
+
+// ---------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------
 
@@ -249,6 +333,10 @@ struct Entry {
 pub struct SleepTimers {
   entries: Mutex<HashMap<String, Entry>>,
   next_id: AtomicU64,
+  /// Serializa as gravações de `sleep_timers.json` (a última vence).
+  save_lock: Mutex<()>,
+  /// Vencidos com o app fechado, até a interface buscar.
+  expired: Mutex<Vec<ExpiredTimer>>,
 }
 
 impl SleepTimers {
@@ -354,6 +442,27 @@ fn emit_changed(app: &AppHandle) {
   }
 }
 
+/// Grava os timers ativos em `sleep_timers.json` (sem timers, apaga o arquivo).
+/// Chamado a cada início/cancelamento/disparo e ao encerrar o app; idempotente.
+pub fn persist(app: &AppHandle) {
+  let Some(timers) = app.try_state::<SleepTimers>() else {
+    return;
+  };
+  let Ok(path) = storage::data_file(app, FILE_NAME) else {
+    return;
+  };
+  let _guard = timers.save_lock.lock();
+  if let Err(e) = write_timers(&path, &timers.list()) {
+    log::warn!("falha ao gravar {FILE_NAME}: {e}");
+  }
+}
+
+/// A lista mudou de forma persistente: avisa o frontend e grava.
+fn changed(app: &AppHandle) {
+  emit_changed(app);
+  persist(app);
+}
+
 fn resolve(app: &AppHandle, serial: &str) -> Result<(Ipv4Addr, String), Msg> {
   let device = app
     .state::<KnownDevices>()
@@ -392,7 +501,7 @@ async fn fire(app: &AppHandle, serial: &str, id: u64, action: KeyAction, fallbac
     if let Err(e) = app.emit(FIRED_EVENT, payload) {
       log::warn!("falha ao emitir {FIRED_EVENT}: {e}");
     }
-    emit_changed(app);
+    changed(app);
   }
 }
 
@@ -415,6 +524,8 @@ struct Job {
   action: KeyAction,
   warn_secs: u32,
   ip: Ipv4Addr,
+  /// Unix ms (para o limite do "ao fim do vídeo" valer entre execuções).
+  started_at: u64,
 }
 
 async fn run_minutes(job: Job, ends_at: u64) {
@@ -428,14 +539,14 @@ async fn run_minutes(job: Job, ends_at: u64) {
 }
 
 async fn run_end_of_video(job: Job) {
-  let started = now_ms();
+  let started = job.started_at;
   let mut eov = EndOfVideo::default();
   let mut warned = false;
   loop {
     let timers = job.app.state::<SleepTimers>();
     if now_ms().saturating_sub(started) > END_OF_VIDEO_MAX_MS {
       if timers.remove_if(&job.serial, job.id).is_some() {
-        emit_changed(&job.app);
+        changed(&job.app);
       }
       return;
     }
@@ -453,7 +564,7 @@ async fn run_end_of_video(job: Job) {
       EovStep::GiveUp => {
         log::info!("timer de desligamento: {} parou de responder", job.serial);
         if timers.remove_if(&job.serial, job.id).is_some() {
-          emit_changed(&job.app);
+          changed(&job.app);
         }
         return;
       }
@@ -481,15 +592,110 @@ async fn run_end_of_video(job: Job) {
 // Integração com o app
 // ---------------------------------------------------------------------------
 
-/// Registra o estado (chamado no `setup`).
-pub fn init(app: &AppHandle) {
-  app.manage(SleepTimers::default());
+/// Cria a tarefa do timer e o registra (substituindo o anterior do mesmo serial).
+fn insert(
+  app: &AppHandle,
+  timers: &SleepTimers,
+  timer: SleepTimer,
+  warn_secs: u32,
+  ip: Ipv4Addr,
+) -> Result<(), Msg> {
+  let id = timers.next_id.fetch_add(1, Ordering::Relaxed) + 1;
+  let job = Job {
+    app: app.clone(),
+    serial: timer.serial.clone(),
+    device_name: timer.device_name.clone(),
+    id,
+    action: timer.action,
+    warn_secs,
+    ip,
+    started_at: timer.started_at,
+  };
+  // A tarefa só consulta o estado depois de inserida (o lock está conosco).
+  let mut map = timers
+    .entries
+    .lock()
+    .map_err(|_| Msg::SleepTimerUnavailable)?;
+  let handle = match (&timer.mode, timer.ends_at) {
+    (TimerMode::Minutes { .. }, Some(at)) => tauri::async_runtime::spawn(run_minutes(job, at)),
+    _ => tauri::async_runtime::spawn(run_end_of_video(job)),
+  };
+  let entry = Entry { id, timer, handle };
+  if let Some(old) = map.insert(entry.timer.serial.clone(), entry) {
+    old.handle.abort();
+  }
+  Ok(())
 }
 
-/// Desativar a funcionalidade cancela todos os timers.
+/// Restaura os timers gravados (ver o comentário do módulo).
+fn restore(app: &AppHandle) {
+  let Ok(path) = storage::data_file(app, FILE_NAME) else {
+    return;
+  };
+  let cfg = app.state::<SettingsState>().get().sleep_timer;
+  if !cfg.enabled {
+    let _ = write_timers(&path, &[]);
+    return;
+  }
+  let saved = read_timers(&path);
+  if saved.is_empty() {
+    return;
+  }
+  let now = now_ms();
+  let timers = app.state::<SleepTimers>();
+  let mut expired = Vec::new();
+  for mut timer in saved {
+    match restore_decision(&timer, now) {
+      Restore::Expired { ends_at } => {
+        log::info!(
+          "timer de desligamento de {} venceu com o app fechado; descartado",
+          timer.serial
+        );
+        expired.push(ExpiredTimer {
+          serial: timer.serial,
+          device_name: timer.device_name,
+          ends_at,
+        });
+        continue;
+      }
+      Restore::Drop => {
+        log::info!("timer de desligamento de {} descartado", timer.serial);
+        continue;
+      }
+      Restore::Resume => timer.ends_at = None,
+      Restore::Rearm { .. } => {}
+    }
+    let restored = resolve(app, &timer.serial).and_then(|(ip, name)| {
+      timer.device_name = name;
+      insert(app, &timers, timer.clone(), cfg.warn_before_secs, ip)
+    });
+    match restored {
+      Ok(()) => log::info!("timer de desligamento de {} restaurado", timer.serial),
+      Err(e) => log::warn!(
+        "timer de desligamento de {} descartado: {}",
+        timer.serial,
+        e.tr(crate::i18n::Lang::PtBr)
+      ),
+    }
+  }
+  if let Ok(mut list) = timers.expired.lock() {
+    list.extend(expired);
+  }
+  // Regrava só o que foi de fato restaurado.
+  persist(app);
+}
+
+/// Registra o estado e restaura os timers gravados (chamado no `setup`,
+/// depois das configurações; os dispositivos conhecidos são lidos sob demanda).
+pub fn init(app: &AppHandle) {
+  app.manage(SleepTimers::default());
+  restore(app);
+}
+
+/// Desativar a funcionalidade cancela todos os timers (e apaga o arquivo).
 pub fn on_settings_changed(app: &AppHandle, old: &SleepTimerSettings, new: &SleepTimerSettings) {
   if old.enabled && !new.enabled && app.state::<SleepTimers>().cancel_all() {
-    emit_changed(app);
+    changed(app);
   }
 }
 
@@ -516,56 +722,38 @@ pub fn start_sleep_timer(
     TimerMode::EndOfVideo => None,
   };
   let timer = SleepTimer {
-    serial: serial.clone(),
-    device_name: device_name.clone(),
-    mode: mode.clone(),
+    serial,
+    device_name,
+    mode,
     ends_at,
     action: cfg.action,
     started_at: now,
   };
-  let id = timers.next_id.fetch_add(1, Ordering::Relaxed) + 1;
-  let job = Job {
-    app: app.clone(),
-    serial: serial.clone(),
-    device_name,
-    id,
-    action: cfg.action,
-    warn_secs: cfg.warn_before_secs,
-    ip,
-  };
-  {
-    // A tarefa só consulta o estado depois de inserida (o lock está conosco).
-    let mut map = timers
-      .entries
-      .lock()
-      .map_err(|_| Msg::SleepTimerUnavailable.tr(lang))?;
-    let handle = match ends_at {
-      Some(at) => tauri::async_runtime::spawn(run_minutes(job, at)),
-      None => tauri::async_runtime::spawn(run_end_of_video(job)),
-    };
-    let entry = Entry {
-      id,
-      timer: timer.clone(),
-      handle,
-    };
-    if let Some(old) = map.insert(serial, entry) {
-      old.handle.abort();
-    }
-  }
-  emit_changed(&app);
+  insert(&app, &timers, timer.clone(), cfg.warn_before_secs, ip).tr_err(lang)?;
+  changed(&app);
   Ok(timer)
 }
 
 #[tauri::command]
 pub fn cancel_sleep_timer(app: AppHandle, timers: State<'_, SleepTimers>, serial: String) {
   if timers.cancel(&serial) {
-    emit_changed(&app);
+    changed(&app);
   }
 }
 
 #[tauri::command]
 pub fn get_sleep_timers(timers: State<'_, SleepTimers>) -> Vec<SleepTimer> {
   timers.list()
+}
+
+/// Timers que venceram com o app fechado; devolve uma vez e esvazia.
+#[tauri::command]
+pub fn take_expired_sleep_timers(timers: State<'_, SleepTimers>) -> Vec<ExpiredTimer> {
+  timers
+    .expired
+    .lock()
+    .map(|mut l| std::mem::take(&mut *l))
+    .unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -752,5 +940,83 @@ mod tests {
       serde_json::to_value(KeyAction::PowerOff).unwrap(),
       json!("powerOff")
     );
+  }
+
+  fn saved(mode: TimerMode, ends_at: Option<u64>, started_at: u64) -> SleepTimer {
+    SleepTimer {
+      serial: "S1".into(),
+      device_name: "Sala".into(),
+      mode,
+      ends_at,
+      action: KeyAction::PowerOff,
+      started_at,
+    }
+  }
+
+  #[test]
+  fn restore_minutes_rearms_only_in_the_future() {
+    let m = TimerMode::Minutes { minutes: 30 };
+    let now = 10_000_000;
+    assert_eq!(
+      restore_decision(&saved(m.clone(), Some(now + 60_000), now - 1), now),
+      Restore::Rearm {
+        ends_at: now + 60_000
+      }
+    );
+    // Venceu com o app fechado: não dispara depois.
+    assert_eq!(
+      restore_decision(&saved(m.clone(), Some(now - 1), now - 1_800_000), now),
+      Restore::Expired { ends_at: now - 1 }
+    );
+    assert_eq!(
+      restore_decision(&saved(m.clone(), Some(now), now - 1_800_000), now),
+      Restore::Expired { ends_at: now }
+    );
+    assert_eq!(restore_decision(&saved(m, None, now), now), Restore::Drop);
+  }
+
+  #[test]
+  fn restore_end_of_video_resumes_until_the_limit() {
+    let now = END_OF_VIDEO_MAX_MS + 10_000;
+    let eov = |started| saved(TimerMode::EndOfVideo, Some(now - 5), started);
+    assert_eq!(restore_decision(&eov(now - 60_000), now), Restore::Resume);
+    assert_eq!(
+      restore_decision(&eov(now - END_OF_VIDEO_MAX_MS), now),
+      Restore::Resume
+    );
+    assert_eq!(
+      restore_decision(&eov(now - END_OF_VIDEO_MAX_MS - 1), now),
+      Restore::Drop
+    );
+  }
+
+  #[test]
+  fn timers_file_round_trip() {
+    let dir = std::env::temp_dir().join(format!(
+      "rokudeck-sleep-timers-{}-{}",
+      std::process::id(),
+      now_ms()
+    ));
+    let path = dir.join(FILE_NAME);
+    // Sem arquivo: nenhum timer; gravar lista vazia sem arquivo não falha.
+    assert!(read_timers(&path).is_empty());
+    write_timers(&path, &[]).unwrap();
+    let list = vec![
+      saved(TimerMode::Minutes { minutes: 15 }, Some(123), 7),
+      SleepTimer {
+        serial: "S2".into(),
+        action: KeyAction::Home,
+        ..saved(TimerMode::EndOfVideo, None, 9)
+      },
+    ];
+    write_timers(&path, &list).unwrap();
+    assert_eq!(read_timers(&path), list);
+    // Lista vazia apaga o arquivo.
+    write_timers(&path, &[]).unwrap();
+    assert!(!path.exists());
+    // Arquivo inválido é ignorado.
+    std::fs::write(&path, "{ não é json").unwrap();
+    assert!(read_timers(&path).is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
   }
 }

@@ -225,7 +225,11 @@ async fn download_and_install(app: &AppHandle) -> Result<(), Msg> {
           emit(Progress { downloaded, total });
         }
       },
-      || log::info!("download concluído, instalando"),
+      || {
+        log::info!("download concluído, instalando");
+        // No Windows o instalador encerra o processo sem `RunEvent::Exit`.
+        crate::persist_on_exit(app);
+      },
     )
     .await
     .map_err(|e| {

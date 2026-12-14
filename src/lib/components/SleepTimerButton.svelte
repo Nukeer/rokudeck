@@ -170,7 +170,7 @@
           <Icon name="play" class="size-3" />{t("sleepTimer.endOfVideo")}
         </button>
         <p class="mt-2 text-[11px] leading-snug text-zinc-500">{t("sleepTimer.endOfVideoHint")}</p>
-        <p class="mt-1 text-[11px] leading-snug text-zinc-500">{t("sleepTimer.memoryNote")}</p>
+        <p class="mt-1 text-[11px] leading-snug text-zinc-500">{t("sleepTimer.restartNote")}</p>
       </div>
     {/if}
   </div>

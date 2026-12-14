@@ -22,7 +22,17 @@ mod sleep_timer; // [sleepTimer]
 
 mod updater;
 
-use tauri::{Manager, WindowEvent};
+use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
+
+/// Grava o estado pendente antes de encerrar (idempotente: pode ser chamado
+/// mais de uma vez). Chamado em `RunEvent::Exit` — que no Windows também vem
+/// do desligamento/saída da sessão (`WM_ENDSESSION`, tratado pelo tao) — e em
+/// "Sair" na bandeja.
+pub(crate) fn persist_on_exit(app: &AppHandle) {
+  parental::flush(app); // [parental]
+
+  sleep_timer::persist(app); // [sleepTimer]
+}
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -104,6 +114,7 @@ pub fn run() {
       sleep_timer::start_sleep_timer,
       sleep_timer::cancel_sleep_timer,
       sleep_timer::get_sleep_timers,
+      sleep_timer::take_expired_sleep_timers,
       // [updater]
       updater::check_for_update,
       updater::install_update,
@@ -113,6 +124,11 @@ pub fn run() {
       diagnostics::open_log_folder,
       diagnostics::export_logs,
     ])
-    .run(tauri::generate_context!())
-    .expect("erro ao iniciar o aplicativo Tauri");
+    .build(tauri::generate_context!())
+    .expect("erro ao iniciar o aplicativo Tauri")
+    .run(|app, event| {
+      if let RunEvent::Exit = event {
+        persist_on_exit(app);
+      }
+    });
 }

@@ -100,6 +100,13 @@ export interface SleepTimerFired {
   action: KeyAction;
   ok: boolean;
 }
+/** A minutes timer that ran out while RokuDeck was closed (it is not fired retroactively). */
+export interface ExpiredSleepTimer {
+  serial: string;
+  deviceName: string;
+  /** Unix ms. */
+  endsAt: number;
+}
 export const SLEEP_TIMER_CHANGED_EVENT = "sleep-timer-changed";
 export const SLEEP_TIMER_WARNING_EVENT = "sleep-timer-warning";
 export const SLEEP_TIMER_FIRED_EVENT = "sleep-timer-fired";
@@ -250,6 +257,7 @@ const mockPrograms: Record<string, Omit<ActiveTvChannel, "number" | "name">> = {
 
 // Settings in dev mock mode live in localStorage; "auto" follows navigator.language.
 const MOCK_SETTINGS_KEY = "rokudeck:mockSettings";
+const MOCK_EXPIRED_TIMER_KEY = "rokudeck:mockExpiredTimer";
 const MOCK_LANGUAGES = ["auto", "pt-BR", "en"];
 
 function isObject(v: unknown): v is Record<string, unknown> {
@@ -522,6 +530,14 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       return undefined as T;
     case "get_sleep_timers":
       return mockTimerList() as T;
+    case "take_expired_sleep_timers": {
+      // To see the "expired while closed" toast in mock mode, run in the console:
+      // localStorage.setItem("rokudeck:mockExpiredTimer", "Sala") and reload (shown once).
+      const device = localStorage.getItem(MOCK_EXPIRED_TIMER_KEY);
+      localStorage.removeItem(MOCK_EXPIRED_TIMER_KEY);
+      const list: ExpiredSleepTimer[] = device ? [{ serial: "MOCK", deviceName: device, endsAt: Date.now() - 60_000 }] : [];
+      return list as T;
+    }
     // [parental]
     case "get_parental_usage":
       return mockParentalUsage() as T;
@@ -616,6 +632,8 @@ export const getAutostartStatus = () => run<AutostartStatus>("get_autostart_stat
 export const startSleepTimer = (serial: string, mode: SleepTimerMode) => run<SleepTimer>("start_sleep_timer", { serial, mode });
 export const cancelSleepTimer = (serial: string) => run<void>("cancel_sleep_timer", { serial });
 export const getSleepTimers = () => run<SleepTimer[]>("get_sleep_timers");
+/** Timers that expired while the app was closed (returned once, then cleared). */
+export const takeExpiredSleepTimers = () => run<ExpiredSleepTimer[]>("take_expired_sleep_timers");
 // [parental]
 export const getParentalUsage = () => run<ParentalUsage[]>("get_parental_usage");
 export const resetParentalUsage = (serial: string | null = null, appId: string | null = null) =>

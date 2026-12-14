@@ -7,8 +7,9 @@
 //! app aberto, envia `Home` (ou `PowerOff`) — de novo nas consultas seguintes
 //! se o app for reaberto (no máximo uma vez por consulta).
 //!
-//! O uso fica em `parental_usage.json` (gravado no máximo a cada ~60 s e na
-//! virada do dia; guarda ~14 dias). O "dia" vira na hora `resetHour` local.
+//! O uso fica em `parental_usage.json` (gravado no máximo a cada ~60 s, na
+//! virada do dia e ao encerrar o app — ver [`flush`]; guarda ~14 dias). O
+//! "dia" vira na hora `resetHour` local.
 //!
 //! Só funciona enquanto o RokuDeck está aberto (na bandeja) e o PC ligado.
 //!
@@ -17,6 +18,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::net::Ipv4Addr;
+use std::path::Path;
 use std::sync::Mutex;
 use std::time::Duration;
 
@@ -330,6 +332,16 @@ impl Tracker {
     self.last_save = now;
   }
 
+  /// Uso ainda não gravado (e o marca como gravado); `None` se não há nada
+  /// pendente. Chamar de novo sem uso novo devolve `None` (idempotente).
+  pub fn take_pending(&mut self, now: i64) -> Option<UsageFile> {
+    if !self.dirty {
+      return None;
+    }
+    self.mark_saved(now);
+    Some(self.usage.clone())
+  }
+
   /// Fecha a consulta: lembra o dia e diz se vale emitir `parental-usage-changed`.
   pub fn finish_tick(&mut self, day: &str) -> bool {
     self.last_day = day.to_string();
@@ -439,10 +451,13 @@ fn load(app: &AppHandle) -> UsageFile {
   }
 }
 
-fn save(app: &AppHandle, usage: &UsageFile) -> Result<(), Msg> {
-  let path = storage::data_file(app, FILE_NAME)?;
+fn write_usage(path: &Path, usage: &UsageFile) -> Result<(), Msg> {
   let json = serde_json::to_string(usage).map_err(|e| Msg::ParentalSaveFailed(e.to_string()))?;
-  storage::write_atomic(&path, &json).map_err(|e| e.into_msg(Msg::ParentalSaveFailed))
+  storage::write_atomic(path, &json).map_err(|e| e.into_msg(Msg::ParentalSaveFailed))
+}
+
+fn save(app: &AppHandle, usage: &UsageFile) -> Result<(), Msg> {
+  write_usage(&storage::data_file(app, FILE_NAME)?, usage)
 }
 
 fn save_logged(app: &AppHandle, usage: &UsageFile) {
@@ -581,11 +596,27 @@ fn stop(app: &AppHandle) {
   // Grava o que faltava e esquece as observações (o tempo parado não conta).
   let snapshot = state.with(app, |t| {
     t.last.clear();
-    let dirty = t.dirty;
-    t.mark_saved(Local::now().timestamp());
-    dirty.then(|| t.usage.clone())
+    t.take_pending(Local::now().timestamp())
   });
   if let Ok(Some(usage)) = snapshot {
+    save_logged(app, &usage);
+  }
+}
+
+/// Grava na hora o uso ainda pendente (até ~60 s desde a última gravação).
+/// Chamado ao encerrar o app (`RunEvent::Exit`, que no Windows também vem do
+/// desligamento/saída da sessão, e "Sair" na bandeja). Rápido e idempotente:
+/// sem uso novo, não grava nada; se o uso nunca foi carregado, também não.
+pub fn flush(app: &AppHandle) {
+  let Some(state) = app.try_state::<ParentalState>() else {
+    return;
+  };
+  let pending = state
+    .tracker
+    .lock()
+    .ok()
+    .and_then(|mut t| t.as_mut()?.take_pending(Local::now().timestamp()));
+  if let Some(usage) = pending {
     save_logged(app, &usage);
   }
 }
@@ -944,5 +975,36 @@ mod tests {
       json!({ "serial": "SALA", "deviceName": "Sala", "appId": "12", "appName": "App 12",
         "secondsToday": 600, "limitSecs": 1800 })
     );
+  }
+
+  #[test]
+  fn flush_writes_pending_usage_once() {
+    let dir = std::env::temp_dir().join(format!(
+      "rokudeck-parental-flush-{}-{}",
+      std::process::id(),
+      Local::now().timestamp_nanos_opt().unwrap_or_default()
+    ));
+    let path = dir.join(FILE_NAME);
+    let rules = vec![rule("r", "*", "12", 60)];
+    let mut t = Tracker::new(UsageFile::default(), 100);
+    // Nada observado ainda: nada a gravar.
+    assert_eq!(t.take_pending(100), None);
+    t.observe(&rules, "SALA", Some("12"), 100, "d");
+    t.finish_tick("d");
+    t.observe(&rules, "SALA", Some("12"), 115, "d");
+    // Ainda não deu o intervalo de gravação: sem o flush, esses 15 s se perderiam.
+    assert!(!t.should_save(115, "d"));
+    let pending = t.take_pending(116).expect("uso pendente");
+    write_usage(&path, &pending).unwrap();
+    let saved: UsageFile = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    assert_eq!(saved.get("d", "SALA", "12"), 15);
+    // Idempotente: sem uso novo, nada pendente.
+    assert_eq!(t.take_pending(117), None);
+    t.observe(&rules, "SALA", Some("12"), 130, "d");
+    assert_eq!(
+      t.take_pending(131).map(|u| u.get("d", "SALA", "12")),
+      Some(30)
+    );
+    let _ = std::fs::remove_dir_all(&dir);
   }
 }

@@ -180,6 +180,7 @@ flowchart LR
 - **Discovery** combines SSDP and the TCP scan and removes duplicates by serial number.
 - **Known devices** (name, model, last IP and MACs) are stored in `known_devices.json` in the app data folder, to show TVs that are off and wake them with Wake-on-LAN.
 - **Settings** (for now, the language) are stored in `settings.json` in the same folder. The backend is the source of truth: the frontend reads them with `get_settings`, changes them with `update_settings` (a JSON *patch* that is merged and validated) and follows the `settings-changed` event. The texts live in `src/lib/i18n/` (frontend) and `src-tauri/src/i18n.rs` (error messages and tray).
+- Active **sleep timers** are stored in `sleep_timers.json` and come back when the app reopens (a timer that runs out while the app is closed is not fired afterwards; the interface tells you once). **Parental control usage** is stored in `parental_usage.json`, also saved when the app exits (Quit, Windows shutdown or sign-out).
 - Favorites and the last TV used are kept in the WebView `localStorage`.
 
 ### Project structure
