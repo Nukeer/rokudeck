@@ -250,17 +250,22 @@
             </button>
           {/if}
         </div>
-        <div class="flex items-center gap-1.5">
+        <!-- [a11y] The dots stay small; each button has a 24px hit area around its dot. -->
+        <div class="flex items-center">
           {#each steps as s, i (i)}
             <button
-              class="h-2 rounded-full transition-all {i === onboarding.step
-                ? 'w-5 bg-accent'
-                : 'w-2 bg-surface-3 hover:bg-surface-4'}"
+              class="group flex h-6 min-w-6 items-center justify-center rounded-full"
               aria-label={t("onboarding.goToStep", { step: i + 1 })}
               aria-current={i === onboarding.step ? "step" : undefined}
               title={s.title}
               onclick={() => go(i)}
-            ></button>
+            >
+              <span
+                class="h-2 rounded-full transition-all {i === onboarding.step
+                  ? 'w-5 bg-accent'
+                  : 'w-2 bg-surface-3 group-hover:bg-surface-4'}"
+              ></span>
+            </button>
           {/each}
         </div>
         <div class="flex flex-1 justify-end">
