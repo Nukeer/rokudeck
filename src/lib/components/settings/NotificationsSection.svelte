@@ -1,5 +1,6 @@
 <script lang="ts">
-  // [notifications] Windows notifications: global switch, one switch per kind, test button.
+  // [notifications] Windows notifications: global switch, one switch per kind (schedules: also
+  // "when it succeeds"), test button.
   import * as api from "../../api";
   import { t, type TKey } from "../../i18n/index.svelte";
   import {
@@ -56,6 +57,16 @@
               onchange={(v) => updateNotificationsSettings({ kinds: { [kind]: v } })}
             />
           </li>
+          {#if kind === "scheduleRan" && cfg.kinds.scheduleRan}
+            <li class="flex items-center justify-between gap-3 border-l border-zinc-800 pl-3">
+              <span class="text-xs text-zinc-300">{t("notifications.scheduleRanSuccess")}</span>
+              <Toggle
+                checked={cfg.scheduleRanSuccess}
+                label={t("notifications.scheduleRanSuccess")}
+                onchange={(v) => updateNotificationsSettings({ scheduleRanSuccess: v })}
+              />
+            </li>
+          {/if}
         {/each}
       </ul>
     </div>

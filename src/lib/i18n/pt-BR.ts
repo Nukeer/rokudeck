@@ -323,10 +323,11 @@ export const ptBR = {
   // [schedules]
   schedules: {
     title: "Agendamentos",
-    description: "Liga, desliga, abre um app ou sintoniza um canal em horários fixos.",
+    description: "Liga, desliga, abre um app, sintoniza um canal ou executa uma macro em horários fixos.",
     requirementNote:
       "Só funciona enquanto o RokuDeck estiver aberto (pode ficar na bandeja) e o PC ligado. Horários perdidos com o PC desligado ou em espera não são executados depois. Ative “Iniciar com o Windows” para não depender de lembrar de abrir o app.",
-    sequenceHint: "Para ligar a TV e abrir um app, crie dois agendamentos com um minuto de diferença.",
+    sequenceHint:
+      "Para ligar a TV e abrir um app, crie dois agendamentos com um minuto de diferença, ou agende uma macro com a sequência inteira.",
     rulesTitle: "Agendamentos",
     noRules: "Nenhum agendamento ainda. Adicione um para começar.",
     add: "Adicionar agendamento",
@@ -358,6 +359,7 @@ export const ptBR = {
       home: "Ir para o início",
       launchApp: "Abrir app",
       tuneChannel: "Sintonizar canal",
+      runMacro: "Executar macro",
     },
     app: "App",
     appsUnavailable: "Ligue a TV para listar os apps instalados.",
@@ -365,6 +367,11 @@ export const ptBR = {
     channelPlaceholder: "Ex.: 5.1",
     channelsUnavailable: "Ligue a TV para listar os canais.",
     invalidChannel: "Canal inválido (use números, ex.: 5.1).",
+    macro: "Macro",
+    macrosDisabled: "Ative as macros em Configurações › Macros de teclas para agendar uma macro.",
+    noMacros: "Nenhuma macro salva: crie uma na aba “Macros” para agendá-la.",
+    macroMissing: "A macro “{name}” não existe mais: escolha outra, senão o agendamento vai falhar.",
+    macroOff: "As macros estão desativadas: este agendamento vai falhar até você ativá-las.",
     allTvsHint: "Com “Todas as TVs”, a ação vale para cada TV conhecida (sintonizar canal: só nas Roku TVs).",
     ruleEnabled: "Agendamento ativo",
     test: "Testar agora",
@@ -401,6 +408,9 @@ export const ptBR = {
     unsupported: "Essa tecla não pode ser usada em atalhos.",
     duplicate: "{shortcut} já é usado por “{action}”.",
     active: "Ativo",
+    macrosTitle: "Macros",
+    macrosHint: "Executam a macro na TV selecionada, como o botão “Executar”.",
+    macrosEmpty: "Nenhuma macro salva ainda: crie uma na aba “Macros”.",
     actions: {
       playPause: "Reproduzir/pausar",
       volumeUp: "Aumentar volume",
@@ -419,7 +429,7 @@ export const ptBR = {
     startMinimized: "Iniciar minimizado na bandeja",
     startMinimizedHint: "Sem abrir a janela; clique no ícone da bandeja para mostrá-la.",
     autostartNote:
-      "O controle parental, os timers e os atalhos globais só funcionam enquanto o RokuDeck estiver em execução.",
+      "O controle parental, os timers, os agendamentos, as macros e os atalhos globais só funcionam enquanto o RokuDeck estiver em execução.",
   },
 
   // [sleepTimer]
@@ -632,7 +642,12 @@ export const ptBR = {
       sleepTimerHint: "Aviso antes de disparar e quando o timer dispara.",
       parentalLimit: "Limite do controle parental",
       parentalLimitHint: "Quando um app atinge o limite diário e é tirado da tela.",
+      scheduleRan: "Um agendamento falhar",
+      scheduleRanHint: "Só as execuções automáticas (o “Testar agora” já mostra o resultado na janela).",
+      macroFinished: "Uma macro iniciada por atalho global terminar",
+      macroFinishedHint: "Concluída, cancelada ou com erro. Macros agendadas são avisadas como agendamento.",
     },
+    scheduleRanSuccess: "Também quando der certo",
     test: "Enviar notificação de teste",
     testSending: "Enviando…",
     testSent: "Notificação de teste enviada.",
