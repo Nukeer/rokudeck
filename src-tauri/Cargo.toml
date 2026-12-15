@@ -42,6 +42,11 @@ tauri-plugin-updater = "2"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # notifications
 tauri-plugin-notification = "2"
+# local-api
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json"] }
+getrandom = "0.3"
+# mqtt
+rumqttc = { version = "0.25", default-features = false, features = ["use-native-tls"] }
 
 # No release, os build scripts (ex.: o do tauri-runtime) compilados sem debuginfo eram
 # apagados pelo antivírus logo após o link (falso positivo, "Acesso negado (os error 5)").
