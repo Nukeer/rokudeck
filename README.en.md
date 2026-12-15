@@ -55,6 +55,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **YouTube links and favorites**: paste a link (`youtube.com/watch`, `youtu.be`, Shorts, lives, embed etc.) to open the video on the TV. Links and content from any app (by `contentId` and media type) can be saved as favorites.
 - **TV channels (Roku TV)**: list of antenna channels with a filter, optional hidden channels and an indication of the channel on air; one click tunes in.
 - **Wake-on-LAN**: TVs seen before show up under “Off / not on the network” with a **Turn on** button, which sends the *magic packet* and tries `PowerOn`.
+- **Schedules**: in **Settings › Schedules**, turn on (Wake-on-LAN + `PowerOn`), turn off, go Home, open an app or tune a channel (Roku TV) at set times, picking the weekdays (“Every day”, “Weekdays”, “Weekend” presets) and one TV or “All TVs”. Each schedule has **Test now**; the section shows the next runs and the history, and a failure shows up as a notice. It only runs while RokuDeck is running (it can stay in the tray; turn on “Start with Windows”): times missed while the PC is off or asleep are not run afterwards (there is only a ~2 min grace period when waking from sleep). To turn on the TV and open an app, create two schedules one minute apart.
 - **System tray**: closing the window only hides it in the tray; the icon tooltip shows what is playing (e.g. `Living room — Netflix ▶ 42:10 / 1:17:50 left`). “Quit” in the tray menu exits the app.
 - **Remembers the last TV** used and selects it the next time the app opens.
 - **First-run setup guide**: on first launch, a short guide helps you pick the language, allow RokuDeck through Windows Firewall (private networks), set the TV to **Control by mobile apps › Permissive** and find the TVs on the network. You can see it again in **Settings › Setup guide**.
@@ -210,6 +211,7 @@ rokudeck/
 │   │   ├── ecp.rs          # ECP client, validation and XML parsing
 │   │   ├── discovery.rs    # SSDP + port 8060 scan
 │   │   ├── known.rs        # known devices (known_devices.json)
+│   │   ├── schedules.rs    # schedules (turn on/off, open an app/channel at set times)
 │   │   └── wol.rs          # Wake-on-LAN
 │   ├── icons/
 │   └── tauri.conf.json

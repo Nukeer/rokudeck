@@ -53,6 +53,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Links do YouTube e favoritos**: cole um link (`youtube.com/watch`, `youtu.be`, Shorts, lives, embed etc.) para abrir o vídeo na TV. Links e conteúdos de qualquer app (por `contentId` e tipo de mídia) podem ser salvos como favoritos.
 - **Canais da TV (Roku TV)**: lista de canais da antena com filtro, canais ocultos opcionais e indicação do canal no ar; um clique sintoniza.
 - **Wake-on-LAN**: TVs já vistas antes aparecem em "Desligadas / fora da rede" com um botão **Ligar**, que envia o *magic packet* e tenta `PowerOn`.
+- **Agendamentos**: em **Configurações › Agendamentos**, ligue (Wake-on-LAN + `PowerOn`), desligue, volte ao início, abra um app ou sintonize um canal (Roku TV) em horários fixos, escolhendo os dias da semana (atalhos "Todos os dias", "Dias úteis", "Fim de semana") e uma TV ou "Todas as TVs". Cada agendamento tem **Testar agora**; a seção mostra as próximas execuções e o histórico, e uma falha aparece como aviso. Só roda com o RokuDeck aberto (pode ficar na bandeja; ative "Iniciar com o Windows"): horários perdidos com o PC desligado ou em espera não são executados depois (há só ~2 min de tolerância ao voltar da suspensão). Para ligar a TV e abrir um app, crie dois agendamentos com um minuto de diferença.
 - **Bandeja do sistema**: fechar a janela só a esconde na bandeja; a dica do ícone mostra o que está tocando (ex.: `Sala — Netflix ▶ 42:10 / faltam 1:17:50`). "Sair" no menu da bandeja encerra o app.
 - **Lembra a última TV** usada e a seleciona na próxima abertura.
 - **Assistente de primeira execução**: na primeira abertura, um guia rápido ajuda a escolher o idioma, liberar o RokuDeck no Firewall do Windows (redes privadas), deixar a TV em **Controle por apps móveis › Permissivo** e encontrar as TVs na rede. Dá para revê-lo em **Configurações › Assistente de configuração**.
@@ -208,6 +209,7 @@ rokudeck/
 │   │   ├── ecp.rs          # cliente ECP, validação e parsing de XML
 │   │   ├── discovery.rs    # SSDP + varredura da porta 8060
 │   │   ├── known.rs        # dispositivos conhecidos (known_devices.json)
+│   │   ├── schedules.rs    # agendamentos (ligar, desligar, abrir app/canal em horários)
 │   │   └── wol.rs          # Wake-on-LAN
 │   ├── icons/
 │   └── tauri.conf.json
