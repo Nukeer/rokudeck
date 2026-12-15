@@ -35,7 +35,9 @@ Variáveis de ambiente lidas por `src-tauri/src/e2e.rs`. **Sem elas, nada muda.*
 | `ROKUDECK_E2E_DEVICES` | Lista `ip:porta` separada por vírgula (ex.: `127.0.0.1:18060`). A descoberta (SSDP + varredura da porta 8060) é trocada por essa lista e as chamadas ECP para esses IPs usam a porta dada. Só loopback (`127.0.0.0/8`) é aceito; com o modo ativo, qualquer IP fora do loopback é bloqueado. |
 | `ROKUDECK_E2E_DATA_DIR` | Pasta usada no lugar da pasta de dados do app (`settings.json`, `known_devices.json`, histórico...) e do log (`<pasta>/logs`). |
 
-O harness também define `WEBVIEW2_USER_DATA_FOLDER` (perfil do WebView2 isolado).
+O harness **não** define `WEBVIEW2_USER_DATA_FOLDER` nem `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS`:
+o msedgedriver usa esse mecanismo para ligar a depuração remota do WebView2, e
+sobrescrevê-lo faz a sessão falhar com "DevToolsActivePort file doesn't exist".
 
 ## Rodando localmente (Windows)
 

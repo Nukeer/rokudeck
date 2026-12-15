@@ -69,7 +69,9 @@ export async function launchApp({ name, seed = SEED_READY }) {
       ...process.env,
       ROKUDECK_E2E_DEVICES: `127.0.0.1:${fake.port}`,
       ROKUDECK_E2E_DATA_DIR: dataDir,
-      WEBVIEW2_USER_DATA_FOLDER: path.join(dataDir, "webview2"),
+      // NÃO definir WEBVIEW2_USER_DATA_FOLDER nem WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS:
+      // o msedgedriver usa esse mecanismo para ligar a depuração remota e procura o
+      // DevToolsActivePort na pasta dele ("DevToolsActivePort file doesn't exist").
     },
   });
   driverProc.on("error", (e) => (driverProc.spawnError = e));
@@ -84,6 +86,7 @@ export async function launchApp({ name, seed = SEED_READY }) {
   } catch (e) {
     killTree(driverProc);
     await fake.close();
+    saveLaunchDiagnostics(name, dataDir);
     throw e;
   }
 
@@ -124,6 +127,21 @@ export async function launchApp({ name, seed = SEED_READY }) {
     },
   };
   return app;
+}
+
+/** Sessão não abriu: guarda o log do app e a lista de arquivos da pasta de dados. */
+function saveLaunchDiagnostics(name, dataDir) {
+  try {
+    const dir = path.join(ARTIFACTS, name, "launch-failure");
+    fs.mkdirSync(dir, { recursive: true });
+    const files = fs.readdirSync(dataDir, { recursive: true }).map(String);
+    fs.writeFileSync(path.join(dir, "data-dir-files.txt"), files.join("\n"));
+    const logs = path.join(dataDir, "logs");
+    if (fs.existsSync(logs)) fs.cpSync(logs, path.join(dir, "app-logs"), { recursive: true });
+    console.error(`[e2e] sessão não abriu; pasta de dados: ${files.length} arquivo(s); detalhes em ${dir}`);
+  } catch (err) {
+    console.error("[e2e] falha ao salvar diagnóstico:", err.message);
+  }
 }
 
 /** `test()` que salva captura de tela + HTML + log do servidor falso quando falha. */
