@@ -2,7 +2,24 @@
 
 Todas as mudanças relevantes do RokuDeck, agrupadas por versão. Este arquivo é gerado automaticamente a partir dos commits com o [git-cliff](https://git-cliff.org) (`npm run changelog`); não edite à mão.
 
-## [Não lançado]
+## [0.6.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.6.0) - 15/12/2026
+
+### Novidades
+
+- API local e MQTT com Home Assistant discovery ([#14](https://github.com/Nukeer/rokudeck/issues/14))
+- Seção de integrações nas configurações ([#14](https://github.com/Nukeer/rokudeck/issues/14))
+
+### Documentação
+
+- Documenta a API local e o MQTT ([#14](https://github.com/Nukeer/rokudeck/issues/14))
+- CHANGELOG.md gerado pelo git-cliff e instruções no README ([#20](https://github.com/Nukeer/rokudeck/issues/20))
+
+### Outros
+
+- **changelog:** Configura o git-cliff e o script npm run changelog ([#20](https://github.com/Nukeer/rokudeck/issues/20))
+- **release:** Notas do release geradas pelo git-cliff ([#20](https://github.com/Nukeer/rokudeck/issues/20))
+
+## [0.5.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.5.0) - 15/12/2026
 
 ### Novidades
 
@@ -13,24 +30,19 @@ Todas as mudanças relevantes do RokuDeck, agrupadas por versão. Este arquivo �
 
 - **ecp2:** Documentar o protocolo ECP-2 e as fontes ([#13](https://github.com/Nukeer/rokudeck/issues/13))
 
-### Outros
-
-- **changelog:** Configura o git-cliff e o script npm run changelog ([#20](https://github.com/Nukeer/rokudeck/issues/20))
-- **release:** Notas do release geradas pelo git-cliff ([#20](https://github.com/Nukeer/rokudeck/issues/20))
-
 ## [0.4.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.4.0) - 15/12/2026
 
 ### Novidades
 
-- **dispositivos:** Apelidos, ordem e ocultos no backend ([#12](https://github.com/Nukeer/rokudeck/issues/12))
-- **dispositivos:** Renomear, reordenar e ocultar TVs na interface ([#12](https://github.com/Nukeer/rokudeck/issues/12))
 - **historico:** Registra o tempo de uso por dia, TV e app ([#11](https://github.com/Nukeer/rokudeck/issues/11))
 - **historico:** Aba Uso com gráficos e seção nas configurações ([#11](https://github.com/Nukeer/rokudeck/issues/11))
+- **dispositivos:** Apelidos, ordem e ocultos no backend ([#12](https://github.com/Nukeer/rokudeck/issues/12))
+- **dispositivos:** Renomear, reordenar e ocultar TVs na interface ([#12](https://github.com/Nukeer/rokudeck/issues/12))
 
 ### Documentação
 
-- **dispositivos:** README e CI dos apelidos de TV ([#12](https://github.com/Nukeer/rokudeck/issues/12))
 - **historico:** Documenta o histórico de uso e a privacidade ([#11](https://github.com/Nukeer/rokudeck/issues/11))
+- **dispositivos:** README e CI dos apelidos de TV ([#12](https://github.com/Nukeer/rokudeck/issues/12))
 
 ## [0.3.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.3.0) - 15/12/2026
 
