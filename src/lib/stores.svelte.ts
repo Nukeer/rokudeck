@@ -5,11 +5,11 @@ import { appLabel, formatTime, normalizeState, stateSymbol, truncate } from "./f
 import { locale, t } from "./i18n/index.svelte";
 import { reportFrontend } from "./diagnostics";
 import { macroRecorder } from "./macroRecorder.svelte"; // [macros]
+import { realtime } from "./realtime.svelte"; // [realtime]
+import { mergePushedStatus, SELECTED_POLL_MS, shouldPoll } from "./realtime-policy"; // [realtime]
+import { displayName, displayNameFor, isHidden } from "./devices.svelte"; // [devices]
 
 const LAST_SERIAL_KEY = "rokudeck:lastSerial";
-const SELECTED_POLL_MS = 1000;
-const OTHERS_POLL_MS = 5000;
-const OTHERS_BACKOFF_MS = 30_000;
 const TOOLTIP_REFRESH_MS = 10_000;
 const TV_CHANNEL_POLL_MS = 5000;
 const WAKE_RESCAN_MS = 8000;
@@ -177,7 +177,7 @@ class RemoteStore {
   offline = $derived(
     this.known
       .filter((k) => !this.devices.some((d) => d.serial === k.serial))
-      .sort((a, b) => a.name.localeCompare(b.name, locale())),
+      .sort((a, b) => displayName(a).localeCompare(displayName(b), locale())),
   );
   selectedOffline = $derived(this.selected ? null : (this.offline.find((k) => k.serial === this.selectedSerial) ?? null));
   onLiveTv = $derived(this.selectedEntry?.status?.activeApp?.id === api.LIVE_TV_APP_ID);
@@ -206,7 +206,7 @@ class RemoteStore {
         api.discoverDevices(),
         api.getKnownDevices().catch(() => null),
       ]);
-      found.sort((a, b) => a.name.localeCompare(b.name, locale()));
+      found.sort((a, b) => displayName(a).localeCompare(displayName(b), locale()));
       this.devices = found;
       if (known) this.known = known;
       for (const d of found) if (this.waking.has(d.serial)) this.waking.delete(d.serial);
@@ -221,8 +221,9 @@ class RemoteStore {
       const keep =
         found.find((d) => d.serial === this.selectedSerial) ?? offline.find((k) => k.serial === this.selectedSerial);
       const last = found.find((d) => d.serial === remembered);
+      const shown = (d: { serial: string }) => !isHidden(d.serial); // [devices] hidden ones are not auto-picked
       const pick =
-        keep ?? last ?? found[0] ?? offline.find((k) => k.serial === remembered) ?? offline[0] ?? null;
+        keep ?? last ?? found.find(shown) ?? offline.find((k) => k.serial === remembered) ?? offline.find(shown) ?? null;
       this.selectedSerial = pick?.serial ?? null;
       for (const d of found) void this.poll(d);
     } catch (e) {
@@ -240,7 +241,7 @@ class RemoteStore {
   /** Wake-on-LAN, then rediscover (twice, ~8s apart) until the device shows up. */
   async wake(serial: string) {
     if (this.waking.has(serial)) return;
-    const name = this.known.find((k) => k.serial === serial)?.name ?? "TV";
+    const name = displayNameFor(serial, this.known.find((k) => k.serial === serial)?.name ?? "TV"); // [devices]
     this.waking.add(serial);
     try {
       await api.wakeDevice(serial);
@@ -300,17 +301,38 @@ class RemoteStore {
     }
   }
 
-  /** Called every second: polls the selected device, and others on a slower cadence with backoff. */
+  /**
+   * Called every second: polls the selected device, and others on a slower cadence with backoff.
+   * [realtime] While ECP-2 pushes the selected device's changes, it is polled every ~5s instead.
+   */
   tick() {
     const t = Date.now();
     for (const d of this.devices) {
-      if (d.serial === this.selectedSerial) {
-        void this.poll(d);
-        continue;
-      }
+      if (d.serial !== this.selectedSerial && isHidden(d.serial)) continue; // [devices] hidden devices are not shown, so not polled here
       const entry = this.statuses.get(d.serial);
-      const interval = (entry?.errorCount ?? 0) >= 3 ? OTHERS_BACKOFF_MS : OTHERS_POLL_MS;
-      if (!entry || t - entry.lastAttempt >= interval) void this.poll(d);
+      const go = shouldPoll({
+        selected: d.serial === this.selectedSerial,
+        realtime: realtime.isActive(d.serial),
+        lastAttempt: entry?.lastAttempt,
+        errorCount: entry?.errorCount ?? 0,
+        now: t,
+      });
+      if (go) void this.poll(d);
+    }
+  }
+
+  /** [realtime] Applies a status pushed by ECP-2 (same shape as `get_status`). */
+  applyPushedStatus(serial: string, pushed: DeviceStatus) {
+    const device = this.devices.find((d) => d.serial === serial);
+    if (!device) return;
+    const prev = this.statuses.get(serial);
+    const status = mergePushedStatus(prev?.status, pushed);
+    const now = Date.now();
+    this.statuses.set(serial, { status, fetchedAt: now, error: null, errorCount: 0, lastAttempt: prev?.lastAttempt ?? now });
+    if (status.activeApp?.id) requestIcon(device.ip, status.activeApp.id);
+    if (serial === this.selectedSerial) {
+      this.#updateTooltip(device, status);
+      if (status.activeApp?.id === api.LIVE_TV_APP_ID) void this.pollActiveChannel(true);
     }
   }
 
@@ -337,9 +359,11 @@ class RemoteStore {
   startPolling(): () => void {
     const pollId = setInterval(() => this.tick(), SELECTED_POLL_MS);
     const clockId = setInterval(() => (this.now = Date.now()), 250);
+    const stopRealtime = realtime.start((serial, status) => this.applyPushedStatus(serial, status)); // [realtime]
     return () => {
       clearInterval(pollId);
       clearInterval(clockId);
+      stopRealtime(); // [realtime]
     };
   }
 
@@ -511,15 +535,23 @@ class RemoteStore {
     }
   }
 
+  /** [devices] After forget_device: drop it from the known list and leave it if it was selected while offline. */
+  forgotten(serial: string) {
+    this.known = this.known.filter((k) => k.serial !== serial);
+    if (this.selectedSerial === serial && !this.devices.some((d) => d.serial === serial)) {
+      this.selectedSerial = this.devices.find((d) => !isHidden(d.serial))?.serial ?? this.offline[0]?.serial ?? null;
+    }
+  }
+
   #updateTooltip(device: RokuDevice, status: DeviceStatus) {
     const app = appLabel(status.activeApp) ?? "—";
     const p = status.player;
-    const key = `${device.serial}|${status.activeApp?.id ?? ""}|${p?.state ?? ""}|${locale()}`;
+    const key = `${device.serial}|${displayName(device)}|${status.activeApp?.id ?? ""}|${p?.state ?? ""}|${locale()}`;
     const nowMs = Date.now();
     if (key === this.#lastTooltip.key && nowMs - this.#lastTooltip.at < TOOLTIP_REFRESH_MS) return;
     this.#lastTooltip = { key, at: nowMs };
 
-    let text = `${device.name} — ${app}`;
+    let text = `${displayName(device)} — ${app}`; // [devices]
     if (p && normalizeState(p.state) !== "stop") {
       text += ` ${stateSymbol(p.state)}`;
       if (p.isLive) text += ` ${t("common.live")}`;

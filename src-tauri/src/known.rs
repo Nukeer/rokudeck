@@ -131,6 +131,19 @@ impl KnownDevices {
     Ok(out)
   }
 
+  /// [devices] Esquece o dispositivo. Retorna `true` se ele existia.
+  pub fn remove(&self, app: &AppHandle, serial: &str) -> Result<bool, Msg> {
+    self.with(app, |list| {
+      let before = list.len();
+      list.retain(|k| k.serial != serial);
+      if list.len() != before {
+        save(app, list).map(|()| true)
+      } else {
+        Ok(false)
+      }
+    })?
+  }
+
   pub fn get(&self, app: &AppHandle, serial: &str) -> Result<Option<KnownDevice>, Msg> {
     self.with(app, |list| {
       list.iter().find(|k| k.serial == serial).cloned()

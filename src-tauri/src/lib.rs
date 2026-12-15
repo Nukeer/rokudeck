@@ -11,6 +11,8 @@ mod wol;
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
 mod autostart; // [autostart]
 
+mod devices; // [devices]
+
 mod diagnostics; // [diagnostics]
 
 mod history; // [history]
@@ -22,6 +24,8 @@ mod macros; // [macros]
 mod notifications; // [notifications]
 
 mod parental; // [parental]
+
+mod ecp2; // [realtime]
 
 mod schedules; // [schedules]
 
@@ -41,6 +45,8 @@ pub(crate) fn persist_on_exit(app: &AppHandle) {
   history::flush(app); // [history]
 
   parental::flush(app); // [parental]
+
+  ecp2::shutdown(app); // [realtime] fecha as conexões ECP-2
 
   sleep_timer::persist(app); // [sleepTimer]
 }
@@ -84,6 +90,8 @@ pub fn run() {
 
       parental::init(app.handle()); // [parental]
 
+      ecp2::init(app.handle()); // [realtime] (só conecta se ativado)
+
       schedules::init(app.handle()); // [schedules]
 
       shortcuts::init(app.handle()); // [shortcuts]
@@ -125,9 +133,13 @@ pub fn run() {
       settings::update_settings,
       settings::get_system_language,
       // Comandos de funcionalidades: um bloco cada, separados por linha em branco.
+      // [devices]
+      devices::forget_device,
       // [parental]
       parental::get_parental_usage,
       parental::reset_parental_usage,
+      // [realtime]
+      ecp2::get_realtime_status,
       // [schedules]
       schedules::run_schedule_now,
       schedules::get_schedule_history,

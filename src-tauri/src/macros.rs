@@ -515,6 +515,7 @@ fn start(
   let device = app
     .state::<KnownDevices>()
     .get(app, serial)?
+    .map(|d| crate::devices::aliased(app, d)) // [devices] nome exibido
     .ok_or_else(|| Msg::UnknownDevice(serial.to_string()))?;
   let ip = ecp::validate_ip(&device.last_ip)?;
   let (run_id, cancel) = app

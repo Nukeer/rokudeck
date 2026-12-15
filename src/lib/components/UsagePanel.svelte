@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { displayNameFor } from "../devices.svelte"; // [devices]
   // [history] "Usage" tab: filters (period + TV) scope the stat tiles, the daily stacked chart
   // (or its table) and the app ranking. All retained rows are loaded once and filtered here, so
   // app colors follow the app (global ranking) and never change with a filter.
@@ -72,8 +73,8 @@
   /** TVs with data or known, by name. */
   const tvs = $derived.by(() => {
     const map = new Map<string, string>();
-    for (const k of known) map.set(k.serial, k.name);
-    for (const r of rows) if (!map.has(r.serial)) map.set(r.serial, r.deviceName);
+    for (const k of known) map.set(k.serial, displayNameFor(k.serial, k.name)); // [devices]
+    for (const r of rows) if (!map.has(r.serial)) map.set(r.serial, displayNameFor(r.serial, r.deviceName));
     return [...map].map(([s, name]) => ({ serial: s, name })).sort((a, b) => a.name.localeCompare(b.name));
   });
 

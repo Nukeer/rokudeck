@@ -587,7 +587,10 @@ pub async fn run_rule(app: &AppHandle, rule: &ScheduleRule, manual: bool) -> Vec
   };
 
   let targets: Vec<KnownDevice> = match &devices {
-    Ok(list) => targets(rule, list).into_iter().cloned().collect(),
+    Ok(list) => targets(rule, list)
+      .into_iter()
+      .map(|d| crate::devices::aliased(app, d.clone()))
+      .collect(), // [devices]
     Err(_) => Vec::new(),
   };
   let runs: Vec<ScheduleRun> = if targets.is_empty() {

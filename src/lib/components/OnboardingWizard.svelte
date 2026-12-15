@@ -7,6 +7,7 @@
   import { settings } from "../settings.svelte";
   import { remote } from "../stores.svelte";
   import Icon from "./Icon.svelte";
+  import { displayName } from "../devices.svelte"; // [devices]
   import LanguageSection from "./settings/LanguageSection.svelte";
 
   let dialog = $state<HTMLElement | null>(null);
@@ -185,7 +186,7 @@
                     <div class="flex items-center gap-2.5">
                       <Icon name={device.isTv ? "tv" : "box"} class="size-5 shrink-0 text-violet-300" />
                       <div class="min-w-0 flex-1">
-                        <div class="truncate font-medium text-zinc-100">{device.name}</div>
+                        <div class="truncate font-medium text-zinc-100">{displayName(device)}</div>
                         <div class="truncate text-xs text-zinc-500">{device.model} · {device.ip}</div>
                       </div>
                       {#if entry?.status?.limited}

@@ -66,6 +66,9 @@ pub struct Settings {
   // [autostart] iniciar com o Windows.
   pub autostart: crate::autostart::AutostartSettings,
 
+  // [devices] apelidos, ordem e dispositivos ocultos.
+  pub devices: crate::devices::DevicesSettings,
+
   // [diagnostics] logs detalhados.
   pub diagnostics: crate::diagnostics::DiagnosticsSettings,
 
@@ -88,6 +91,9 @@ pub struct Settings {
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
 
+  // [realtime] eventos em tempo real via ECP-2 (experimental).
+  pub realtime: crate::ecp2::RealtimeSettings,
+
   // [schedules] agendamentos.
   pub schedules: crate::schedules::ScheduleSettings,
 
@@ -106,6 +112,7 @@ impl Settings {
 
     self.autostart.validate()?; // [autostart]
 
+    self.devices.validate()?; // [devices]
     self.history.validate()?; // [history]
 
     self.local_api.validate()?; // [integrations]
@@ -250,6 +257,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
+
+  crate::ecp2::on_settings_changed(app, &old.realtime, &new.realtime); // [realtime]
 
   crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 

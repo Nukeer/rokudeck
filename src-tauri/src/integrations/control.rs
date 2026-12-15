@@ -190,10 +190,9 @@ pub async fn execute<C: DeviceControl>(c: &C, serial: &str, cmd: &Command) -> Re
   }
 }
 
-/// Nome exibido.
-// [aliases] trocar por `crate::devices::display_name` quando o #12 (apelidos) entrar.
-pub fn display_name(d: &KnownDevice) -> String {
-  d.name.clone()
+/// Nome exibido: o apelido (Configurações › Dispositivos) ou o nome da própria TV.
+pub fn display_name(app: &AppHandle, d: &KnownDevice) -> String {
+  crate::devices::display_name(app, &d.serial, &d.name)
 }
 
 /// Implementação real (ECP + dispositivos conhecidos + WoL + macros).
@@ -242,7 +241,7 @@ impl DeviceControl for AppControl {
         .zip(online)
         .map(|(d, online)| ApiDevice {
           serial: d.serial.clone(),
-          display_name: display_name(d),
+          display_name: display_name(&self.app, d),
           name: d.name.clone(),
           model: d.model.clone(),
           is_tv: d.is_tv,

@@ -409,7 +409,7 @@ impl Session {
       if self.discovery {
         let dev = DiscoveryDevice {
           serial: d.serial.clone(),
-          name: control::display_name(d),
+          name: control::display_name(&control.app, d),
           model: d.model.clone(),
         };
         for (topic, payload) in discovery_configs(&self.base, &dev, env!("CARGO_PKG_VERSION")) {

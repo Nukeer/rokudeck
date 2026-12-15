@@ -5,6 +5,7 @@ import type { KeyAction, ParentalLimitReached, ParentalUsage } from "./api";
 import { t } from "./i18n/index.svelte";
 import { settings, updateSettings, type SettingsPatch } from "./settings.svelte";
 import { toasts } from "./stores.svelte";
+import { displayNameFor } from "./devices.svelte"; // [devices]
 
 /** Rule that applies to every TV (each TV has its own usage). */
 export const ALL_TVS = "*";
@@ -66,7 +67,7 @@ class ParentalStore {
     const offs = [
       api.onBackendEvent<ParentalUsage[]>(api.PARENTAL_USAGE_CHANGED_EVENT, (list) => (this.usage = list)),
       api.onBackendEvent<ParentalLimitReached>(api.PARENTAL_LIMIT_REACHED_EVENT, (e) =>
-        toasts.push(t("parental.limitReached", { app: e.appName, device: e.deviceName }), "info", 8000),
+        toasts.push(t("parental.limitReached", { app: e.appName, device: displayNameFor(e.serial, e.deviceName) }), "info", 8000),
       ),
     ];
     return () => {

@@ -42,6 +42,41 @@ export const en: Dict = {
     off: "Off",
     wakeTitle: "Turn on over the network (Wake-on-LAN)",
   },
+  // [devices] nicknames, order and hidden devices (#12)
+  deviceNames: {
+    rename: "Rename",
+    aliasLabel: "Nickname for {name}",
+    aliasPlaceholder: "Nickname (empty = TV's name)",
+    aliasHint: "Enter saves · Esc cancels",
+    restore: "Restore original name",
+    originalName: "Name on the TV: {name}",
+    hide: "Hide",
+    hideTitle: "Hide from the list (e.g. a neighbor's TV on a shared network)",
+    unhide: "Show",
+    showHidden: "Show hidden ({count})",
+    hideHidden: "Hide hidden",
+    hiddenTag: "hidden",
+    dragHandle: "Drag to reorder (or Alt+↑/↓ with the device focused)",
+    reorderHint: "Alt+↑/↓ to reorder",
+    moveUp: "Move up",
+    moveDown: "Move down",
+    moved: "{name}: position {pos} of {total}",
+    aliasTooLong: "Nickname too long (40 characters max)",
+    aliasInvalid: "The nickname can't contain line breaks or control characters",
+    sectionTitle: "Devices",
+    sectionDescription:
+      "Nicknames, list order and hidden devices. Hiding only removes the device from the list and pickers: schedules, notifications and parental controls still apply to it.",
+    none: "No known devices yet.",
+    online: "On the network",
+    offline: "Off / not on the network",
+    hiddenLabel: "Hidden",
+    forget: "Forget",
+    forgetTitle: "Forget device: removes it from the known devices with its nickname, order and hidden state",
+    forgetConfirm: "Confirm",
+    forgetCancel: "Cancel",
+    forgetNote: "If it is still on the network, it shows up again on the next search.",
+    forgotten: "“{name}” was forgotten.",
+  },
   nowPlaying: {
     limitedHtml:
       "This TV is blocking queries. To see what is playing, enable <strong>Settings › System › Advanced system settings › Control by mobile apps › Permissive</strong>.",
@@ -645,6 +680,27 @@ export const en: Dict = {
     clickHint: "Clicking the notification brings RokuDeck to the front.",
     devIdentityNote:
       "Only works while RokuDeck is open (it can stay in the tray). In development (npm run tauri dev), Windows shows the notifications as “Windows PowerShell”, without the icon; in the installed app they show as RokuDeck.",
+  },
+  // [realtime]
+  realtime: {
+    title: "Real time (ECP-2)",
+    experimental: "experimental",
+    description: "Gets app, playback and power changes from the TV instantly, instead of only asking every second.",
+    explanation:
+      "Uses ECP-2, the WebSocket protocol of Roku's official app, which Roku does not document: it may stop working after a TV update. While connected, the selected device is polled only every 5 seconds as a safety net; without a connection, RokuDeck goes back to normal polling by itself. No commands are sent over this connection: read-only.",
+    devicesTitle: "Connections",
+    noDevices: "No known devices yet.",
+    state: {
+      connecting: "Connecting…",
+      connected: "Connected",
+      fallback: "Not connected (normal polling)",
+    },
+    failures_one: "{count} attempt failed; retrying.",
+    failures_other: "{count} attempts failed; retrying.",
+    badge: "real time",
+    badgeConnected: "Real time: receiving events from the TV",
+    badgeFallback: "Real time unavailable: using normal polling",
+    docsHint: "Protocol details and sources in docs/ecp2.md.",
   },
 
   // [history]

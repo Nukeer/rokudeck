@@ -7,6 +7,7 @@
   import { remote } from "../stores.svelte";
   import { t } from "../i18n/index.svelte";
   import Icon from "./Icon.svelte";
+  import { displayNameFor } from "../devices.svelte"; // [devices]
 
   $effect(() => sleepTimers.init());
   $effect(() => parental.init());
@@ -24,8 +25,8 @@
           <Icon name="timer" class="mt-0.5 size-4 shrink-0 text-amber-400" />
           <p class="flex-1 font-medium">
             {(timer?.action ?? "powerOff") === "home"
-              ? t("sleepTimer.warningHome", { device: w.deviceName, time })
-              : t("sleepTimer.warningPowerOff", { device: w.deviceName, time })}
+              ? t("sleepTimer.warningHome", { device: displayNameFor(w.serial, w.deviceName), time })
+              : t("sleepTimer.warningPowerOff", { device: displayNameFor(w.serial, w.deviceName), time })}
           </p>
           <button
             class="text-zinc-400 hover:text-zinc-100"

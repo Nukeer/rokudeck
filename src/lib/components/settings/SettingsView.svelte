@@ -7,6 +7,7 @@
   import { settings } from "../../settings.svelte";
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
+  import DevicesSection from "./DevicesSection.svelte"; // [devices]
 
   import HistorySection from "./HistorySection.svelte"; // [history]
 
@@ -18,6 +19,8 @@
   import OnboardingSection from "./OnboardingSection.svelte"; // [onboarding]
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
+
+  import RealtimeSection from "./RealtimeSection.svelte"; // [realtime]
 
   import SchedulesSection from "./SchedulesSection.svelte"; // [schedules]
 
@@ -61,6 +64,7 @@
 
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
       <LanguageSection />
+      <DevicesSection /><!-- [devices] -->
 
       <NotificationsSection /><!-- [notifications] -->
 
@@ -68,6 +72,7 @@
 
       <ParentalSection /><!-- [parental] -->
 
+      <RealtimeSection /><!-- [realtime] -->
       <HistorySection /><!-- [history] -->
 
       <SchedulesSection /><!-- [schedules] -->

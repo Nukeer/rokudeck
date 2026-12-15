@@ -50,6 +50,41 @@ export const ptBR = {
     off: "Desligada",
     wakeTitle: "Ligar pela rede (Wake-on-LAN)",
   },
+  // [devices] apelidos, ordem e dispositivos ocultos (#12)
+  deviceNames: {
+    rename: "Renomear",
+    aliasLabel: "Apelido de {name}",
+    aliasPlaceholder: "Apelido (vazio = nome da TV)",
+    aliasHint: "Enter salva · Esc cancela",
+    restore: "Restaurar nome original",
+    originalName: "Nome na TV: {name}",
+    hide: "Ocultar",
+    hideTitle: "Ocultar da lista (ex.: a TV do vizinho numa rede compartilhada)",
+    unhide: "Mostrar",
+    showHidden: "Mostrar ocultas ({count})",
+    hideHidden: "Esconder ocultas",
+    hiddenTag: "oculta",
+    dragHandle: "Arraste para reordenar (ou Alt+↑/↓ com o dispositivo em foco)",
+    reorderHint: "Alt+↑/↓ para reordenar",
+    moveUp: "Mover para cima",
+    moveDown: "Mover para baixo",
+    moved: "{name}: posição {pos} de {total}",
+    aliasTooLong: "Apelido muito longo (máximo de 40 caracteres)",
+    aliasInvalid: "O apelido não pode ter quebras de linha nem caracteres de controle",
+    sectionTitle: "Dispositivos",
+    sectionDescription:
+      "Apelidos, ordem da lista e dispositivos ocultos. Ocultar só tira o dispositivo da lista e dos seletores: agendamentos, notificações e controle parental continuam valendo para ele.",
+    none: "Nenhum dispositivo conhecido ainda.",
+    online: "Na rede",
+    offline: "Desligada / fora da rede",
+    hiddenLabel: "Oculta",
+    forget: "Esquecer",
+    forgetTitle: "Esquecer dispositivo: sai da lista de conhecidos e perde apelido, ordem e oculto",
+    forgetConfirm: "Confirmar",
+    forgetCancel: "Cancelar",
+    forgetNote: "Se ainda estiver na rede, volta a aparecer na próxima busca.",
+    forgotten: "“{name}” foi esquecido.",
+  },
   nowPlaying: {
     limitedHtml:
       "Esta TV está bloqueando consultas. Para ver o que está passando, ative em <strong>Configurações › Sistema › Configurações avançadas › Controle por apps móveis › Permissivo</strong>.",
@@ -655,6 +690,28 @@ export const ptBR = {
     clickHint: "Clicar na notificação traz o RokuDeck para a frente.",
     devIdentityNote:
       "Só funciona com o RokuDeck aberto (pode ficar na bandeja). Rodando em desenvolvimento (npm run tauri dev), o Windows mostra as notificações como “Windows PowerShell”, sem o ícone; no app instalado elas aparecem como RokuDeck.",
+  },
+  // [realtime]
+  realtime: {
+    title: "Tempo real (ECP-2)",
+    experimental: "experimental",
+    description:
+      "Recebe da TV, na hora, as mudanças de app, de reprodução e de energia, em vez de só perguntar a cada segundo.",
+    explanation:
+      "Usa o ECP-2, o protocolo WebSocket do app oficial da Roku, que não é documentado pela Roku: pode parar de funcionar após uma atualização da TV. Enquanto conectado, o dispositivo selecionado é consultado só a cada 5 segundos, como garantia; sem conexão, o RokuDeck volta sozinho ao modo normal. Nenhum comando é enviado por essa conexão: só leitura.",
+    devicesTitle: "Conexões",
+    noDevices: "Nenhum dispositivo conhecido ainda.",
+    state: {
+      connecting: "Conectando…",
+      connected: "Conectado",
+      fallback: "Sem conexão (consulta normal)",
+    },
+    failures_one: "{count} tentativa falhou; tentando de novo.",
+    failures_other: "{count} tentativas falharam; tentando de novo.",
+    badge: "tempo real",
+    badgeConnected: "Tempo real: recebendo eventos da TV",
+    badgeFallback: "Tempo real indisponível: usando a consulta normal",
+    docsHint: "Detalhes e fontes do protocolo em docs/ecp2.md.",
   },
 
   // [history]

@@ -18,6 +18,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Histórico completo e tags: o git-cliff precisa deles para montar as notas.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -31,6 +34,33 @@ jobs:
           workspaces: src-tauri
 
       - run: npm ci
+
+      # Notas da versão a partir dos commits (Conventional Commits) com o git-cliff
+      # (devDependency, configurado em cliff.toml). Com a tag vX.Y.Z já existente (push
+      # da tag), pega os commits desde a tag anterior; sem ela (workflow_dispatch antes de
+      # criar a tag), pega os commits ainda sem tag como se fossem a vX.Y.Z.
+      - name: Gerar notas da versão
+        id: notes
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "v$VERSION^" 2>/dev/null || true)
+            npx --no-install git-cliff --strip all "${PREV:+$PREV..}v$VERSION" > release-notes.md
+          else
+            npx --no-install git-cliff --strip all --unreleased --tag "v$VERSION" > release-notes.md
+          fi
+          # Remove o título "## [X.Y.Z](...) - data": o corpo do release já tem o seu.
+          sed -i '1{/^## /d}' release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "Sem mudanças registradas nos commits desta versão." > release-notes.md
+          fi
+          cat release-notes.md
+          {
+            echo 'body<<RELEASE_NOTES_EOF'
+            cat release-notes.md
+            echo 'RELEASE_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
 
       # Assina os artefatos do updater (.sig) com a chave privada guardada no secret
       # TAURI_SIGNING_PRIVATE_KEY (chave sem senha) e publica o latest.json no release.
@@ -55,7 +85,13 @@ jobs:
 
             Controle remoto para TVs Roku na sua rede local, para Windows.
 
-            ### Instalação
+            ## O que mudou
+
+            ${{ steps.notes.outputs.body }}
+
+            Histórico completo no [CHANGELOG.md](https://github.com/Nukeer/rokudeck/blob/main/CHANGELOG.md).
+
+            ## Instalação
 
             1. Baixe o instalador `RokuDeck___VERSION___x64-setup.exe` abaixo e execute-o.
                Se preferir não instalar, baixe o executável avulso (o `.exe` sem `-setup` no nome).
@@ -65,7 +101,7 @@ jobs:
             3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
                para que o RokuDeck consiga encontrar as TVs Roku.
 
-            ### Atualização automática
+            ## Atualização automática
 
             Quem já tem o RokuDeck instalado recebe esta versão pelo próprio app: ao abrir,
             ele verifica se há versão nova e mostra um aviso com **Atualizar**. Também dá para

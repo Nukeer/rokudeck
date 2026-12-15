@@ -1,6 +1,6 @@
 [package]
 name = "rokudeck"
-version = "0.3.0"
+version = "0.5.0"
 description = "RokuDeck"
 authors = ["Nukeer"]
 license = "MIT"
@@ -42,6 +42,9 @@ tauri-plugin-updater = "2"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # notifications
 tauri-plugin-notification = "2"
+# ecp2
+tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
+sha1 = "0.11"
 # local-api
 axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json"] }
 getrandom = "0.3"

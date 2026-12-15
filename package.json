@@ -1,19 +1,21 @@
 {
   "name": "rokudeck",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.5.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
-    "version:bump": "node scripts/bump-version.mjs"
+    "version:bump": "node scripts/bump-version.mjs",
+    "changelog": "git-cliff -o CHANGELOG.md"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.0",
+    "git-cliff": "^2.14.2",
     "svelte": "^5.60.2",
     "svelte-check": "^4.8.0",
     "tailwindcss": "^4.3.5",

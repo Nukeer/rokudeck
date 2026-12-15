@@ -431,6 +431,7 @@ fn tv_targets(app: &AppHandle) -> Vec<(String, String, Ipv4Addr)> {
     .unwrap_or_default()
     .into_iter()
     .filter(|d| d.is_tv)
+    .map(|d| crate::devices::aliased(app, d)) // [devices] nome exibido
     .filter_map(|d| {
       ecp::validate_ip(&d.last_ip)
         .ok()
