@@ -60,11 +60,10 @@
   type="button"
   class="flex items-center justify-center gap-1.5 rounded-xl text-sm font-medium transition-all duration-100 select-none active:scale-95 disabled:pointer-events-none disabled:opacity-40 {variants[
     variant
-  ]} {flash || held ? 'scale-95 ring-2 ring-accent-soft/70 brightness-125' : ''} {klass}"
+  ]} {flash || held ? 'scale-95 ring-2 ring-focus/70 brightness-125' : ''} {klass}"
   title={label}
   aria-label={label}
   disabled={!remote.selected}
-  aria-pressed={hold ? held : undefined}
   {onclick}
   {onpointerdown}
   onpointerup={release}

@@ -104,7 +104,7 @@
   }
 
   const actionBtn =
-    "flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-3 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent";
+    "flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-3 hover:text-fg";
 </script>
 
 {#snippet actions(serial: string, group: Group)}
@@ -140,7 +140,7 @@
   {/if}
 {/snippet}
 
-<aside class="flex h-full min-h-0 flex-col border-r border-line bg-surface-1/60">
+<aside class="flex h-full min-h-0 flex-col border-r border-line bg-surface-1/60" aria-label={t("devices.listLabel")}>
   <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
     <div class="flex min-w-0 items-center gap-2.5">
       <img src="/favicon.svg" alt="" class="size-8 shrink-0" />
@@ -212,6 +212,7 @@
               : 'border-transparent hover:bg-surface-2/70'} {hidden ? 'opacity-60' : ''}"
             title={t("deviceNames.reorderHint")}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown F2"
+            aria-current={active ? "true" : undefined}
             onclick={() => remote.select(device.serial)}
             onkeydown={(e) => onCardKeydown(e, device.serial, name, "online")}
           >
@@ -221,16 +222,17 @@
               {#if hidden}<span class="shrink-0 text-[10px] text-fg-subtle">({t("deviceNames.hiddenTag")})</span>{/if}
               <SleepTimerBadge serial={device.serial} /><!-- [sleepTimer] -->
               <RealtimeBadge serial={device.serial} /><!-- [realtime] -->
+              <!-- [a11y] The dot is not the only signal: its meaning is in the tooltip and read by screen readers. -->
               {#if entry?.error}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-danger" title={entry.error}></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-danger" title={entry.error}></span><span class="sr-only">{t("devices.noResponse")}</span>
               {:else if status?.limited}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-warn-solid" title={t("devices.limited")}></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-warn-solid" title={t("devices.limited")}></span><span class="sr-only">{t("devices.limited")}</span>
               {:else if status}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-success"></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-success" title={t("devices.online")}></span><span class="sr-only">{t("devices.online")}</span>
               {/if}
             </div>
             <div class="flex items-center gap-2.5">
-              <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={appLabel(status?.activeApp) ?? "?"} class="h-8 w-11" />
+              <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={appLabel(status?.activeApp) ?? "?"} class="h-8 w-11" decorative />
               <div class="min-w-0 flex-1">
                 <div class="truncate text-xs text-fg-secondary">
                   {appLabel(status?.activeApp) ?? (entry?.error ? t("devices.noResponse") : "…")}
@@ -286,15 +288,16 @@
             >
               <button
                 data-card={known.serial}
-                class="flex min-w-0 flex-1 items-center gap-2 text-left opacity-60"
+                class="flex min-w-0 flex-1 items-center gap-2 text-left"
                 title={t("deviceNames.reorderHint")}
                 aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown F2"
+                aria-current={active ? "true" : undefined}
                 onclick={() => remote.select(known.serial)}
                 onkeydown={(e) => onCardKeydown(e, known.serial, name, "offline")}
               >
-                <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-fg-subtle" />
+                <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-fg-faint" />
                 <span class="min-w-0">
-                  <span class="block truncate text-sm text-fg-secondary">{name}</span>
+                  <span class="block truncate text-sm text-fg-muted">{name}</span>
                   <span class="block truncate text-[11px] text-fg-subtle"
                     >{waking ? t("devices.waiting") : t("devices.off")}{#if hidden}{` · ${t("deviceNames.hiddenTag")}`}{/if}</span
                   >

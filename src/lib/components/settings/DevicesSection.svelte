@@ -56,7 +56,7 @@
           <div class="flex items-center gap-2">
             <div class="flex shrink-0 flex-col">
               <button
-                class="{iconBtn} h-5"
+                class="{iconBtn} h-6"
                 title={t("deviceNames.moveUp")}
                 aria-label={`${t("deviceNames.moveUp")}: ${displayName(row)}`}
                 disabled={i === 0}
@@ -65,7 +65,7 @@
                 <Icon name="up" class="size-3.5" />
               </button>
               <button
-                class="{iconBtn} h-5"
+                class="{iconBtn} h-6"
                 title={t("deviceNames.moveDown")}
                 aria-label={`${t("deviceNames.moveDown")}: ${displayName(row)}`}
                 disabled={i === rows.length - 1}
@@ -77,7 +77,7 @@
             <Icon name={row.isTv ? "tv" : "box"} class="size-4 shrink-0 text-fg-subtle" />
             <div class="min-w-0 flex-1">
               <input
-                class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-sm text-fg placeholder:text-fg-subtle focus:border-accent focus:outline-none"
+                class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-sm text-fg placeholder:text-fg-subtle focus:border-accent"
                 value={aliasOf(row.serial) ?? ""}
                 placeholder={row.name}
                 maxlength={MAX_ALIAS_CHARS}

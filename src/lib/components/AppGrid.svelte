@@ -17,19 +17,20 @@
 </script>
 
 <section class="flex min-h-0 flex-col rounded-2xl border border-line bg-surface-1/70">
-  <button
-    class="flex items-center justify-between px-4 py-3 text-left {collapsible ? '' : 'pointer-events-none'}"
-    onclick={() => (open = !open)}
-    aria-expanded={open}
-    tabindex={collapsible ? 0 : -1}
-  >
+  {#snippet title()}
     <h3 class="text-xs font-semibold tracking-wider text-fg-muted uppercase">
-      {t("apps.title")} {#if remote.apps.length && remote.appsFor === remote.selectedSerial}<span class="text-fg-faint">({remote.apps.length})</span>{/if}
+      {t("apps.title")} {#if remote.apps.length && remote.appsFor === remote.selectedSerial}<span class="text-fg-subtle">({remote.apps.length})</span>{/if}
     </h3>
-    {#if collapsible}
+  {/snippet}
+  <!-- [a11y] Only a real (focusable) toggle when the section can collapse. -->
+  {#if collapsible}
+    <button class="flex items-center justify-between px-4 py-3 text-left" onclick={() => (open = !open)} aria-expanded={open}>
+      {@render title()}
       <Icon name="chevron" class="size-4 text-fg-subtle transition-transform {open ? 'rotate-180' : ''}" />
-    {/if}
-  </button>
+    </button>
+  {:else}
+    <div class="flex items-center justify-between px-4 py-3">{@render title()}</div>
+  {/if}
   {#if open}
     <div class="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
       {#if remote.appsLoading}
@@ -56,9 +57,10 @@
                 ? 'bg-accent/10 ring-1 ring-accent/50'
                 : ''}"
               title={t("apps.open", { name: app.name })}
+              aria-current={app.id === activeId ? "true" : undefined}
               onclick={() => remote.launch(app)}
             >
-              <AppIcon {ip} appId={app.id} name={app.name} class="aspect-[4/3] w-full" />
+              <AppIcon {ip} appId={app.id} name={app.name} class="aspect-[4/3] w-full" decorative />
               <span class="w-full truncate text-[11px] text-fg-muted group-hover:text-fg-soft">{app.name}</span>
             </button>
           {/each}

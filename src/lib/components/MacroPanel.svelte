@@ -155,5 +155,9 @@
         {/each}
       </ul>
     {/if}
+    <!-- [a11y] Macro progress is announced to screen readers. -->
+    <p class="sr-only" aria-live="polite">
+      {#if run}{run.step > 0 ? t("macros.progress", { step: run.step, total: run.total }) : t("macros.starting")}{/if}
+    </p>
   </section>
 {/if}

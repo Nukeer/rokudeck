@@ -102,7 +102,7 @@
       {/if}
     {:else}
       <div class="flex items-center gap-4">
-        <AppIcon ip={device.ip} appId={status.activeApp?.id} name={appLabel(status.activeApp) ?? "?"} class="h-[72px] w-24" />
+        <AppIcon ip={device.ip} appId={status.activeApp?.id} name={appLabel(status.activeApp) ?? "?"} class="h-[72px] w-24" decorative />
         <div class="min-w-0 flex-1">
           <div class="flex flex-wrap items-center gap-2">
             <span class="truncate text-base font-medium text-fg">{appLabel(status.activeApp) ?? t("nowPlaying.noApp")}</span>

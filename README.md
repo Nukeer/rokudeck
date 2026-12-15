@@ -32,7 +32,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Prévia do que está passando**: app em uso, estado (reproduzindo, pausado, carregando), barra de progresso, tempo decorrido e restante. Na TV ao vivo, mostra canal, nome do programa, descrição, classificação e qualidade do sinal.
 - **Controle remoto completo**: direcionais, OK, voltar, início, replay, opções (*), mídia, volume, ligar/desligar (com opções separadas de ligar e desligar), busca e "achar controle". Em Roku TVs também há canal +/- e seleção de entrada (Antena, HDMI 1 a 4, AV).
 - **Segurar para repetir**: setas, retroceder/avançar e volume repetem enquanto o botão ou a tecla estiver pressionado.
-- **Atalhos de teclado** (valem quando o cursor não está num campo de texto):
+- **Atalhos de teclado** (valem quando o foco não está num campo de texto, numa janela/painel aberto nem num controle focado pelo teclado em que a tecla tem função própria, como `Enter`/`Espaço` num botão ou as setas nas abas; a regra está em `src/lib/keys.ts`):
 
   | Tecla | Ação |
   | --- | --- |
@@ -47,6 +47,8 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
   | `R` | Replay instantâneo |
   | `I` | Opções (*) |
 
+- **Tema claro, escuro ou do sistema**: em **Configurações › Aparência**; "Sistema" acompanha o Windows na hora, inclusive a barra de título.
+- **Acessibilidade**: navegação completa pelo teclado (`Tab`, setas nas abas e nos controles segmentados, `Esc` fecha painéis e devolve o foco a quem os abriu), foco sempre visível, nomes acessíveis nos botões só com ícone, avisos lidos por leitores de tela, contraste WCAG AA nos dois temas e animações reduzidas quando o Windows pede menos movimento.
 - **Envio de texto**: um campo para mandar texto para a busca da TV e um **modo digitação**, que encaminha cada tecla digitada para a TV (`Esc` sai do modo).
 - **Apps**: grade com os apps instalados e seus ícones; um clique abre o app.
 - **Busca global**: abre a busca da Roku já preenchida, em todos os apps ou num app específico (com opção de abrir o conteúdo direto).
