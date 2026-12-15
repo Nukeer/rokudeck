@@ -27,6 +27,7 @@
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
+  import { focusedByKeyboard, shouldForwardKey, trackFocusModality } from "./lib/keys"; // [a11y]
 
   type Tab = "now" | "apps" | "search" | "channels" | "macros" | "usage";
   let tab = $state<Tab>("now");
@@ -45,7 +46,12 @@
 
   onMount(() => {
     void remote.discover();
-    return settings.init();
+    const stopModality = trackFocusModality(); // [a11y] mouse vs keyboard focus, for keys.ts
+    const stopSettings = settings.init();
+    return () => {
+      stopModality();
+      stopSettings();
+    };
   });
 
   $effect(() => remote.startPolling());
@@ -74,11 +80,21 @@
 
   const arrows: Record<string, RokuKey> = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
 
-  function isEditable(el: EventTarget | null): boolean {
-    if (!(el instanceof HTMLElement)) return false;
-    // [macros] Areas marked data-local-keys (the macro editor) keep Enter/arrows for themselves.
-    if (el.closest("[data-local-keys]")) return true;
-    return el.isContentEditable || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
+  // [a11y] Main tabs: WAI-ARIA tablist with roving tabindex (one tab stop; ←/→/Home/End move and select).
+  let tablistEl: HTMLElement | undefined = $state();
+  // Only for keyboard focus: after a mouse click on a tab, arrows keep driving the TV (see keys.ts).
+  function onTabKeydown(e: KeyboardEvent) {
+    if (e.ctrlKey || e.metaKey || e.altKey || !focusedByKeyboard()) return;
+    const ids = tabs.map((x) => x.id);
+    let i = ids.indexOf(activeTab);
+    if (e.key === "ArrowRight") i = (i + 1) % ids.length;
+    else if (e.key === "ArrowLeft") i = (i - 1 + ids.length) % ids.length;
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = ids.length - 1;
+    else return;
+    e.preventDefault();
+    tab = ids[i];
+    tablistEl?.querySelector<HTMLElement>(`#tab-${ids[i]}`)?.focus();
   }
 
   /** Keyboard holds, keyed by e.code so the release matches even if Shift changed e.key ("+" vs "="). */
@@ -107,8 +123,9 @@
       }
       return;
     }
-    if (!remote.selected || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (isEditable(e.target)) return;
+    if (!remote.selected) return;
+    // [a11y] Text fields, dialogs/popovers and keyboard-focused controls keep their keys (see keys.ts).
+    if (!shouldForwardKey(e, focusedByKeyboard())) return;
 
     // Press-and-hold keys (outside typing mode): key_down now, key_up on keyup; OS auto-repeat ignored.
     const holdKey = !remote.typingMode ? shortcutMap[e.key.length === 1 ? e.key.toLowerCase() : e.key] : undefined;
@@ -197,12 +214,22 @@
   {:else}
     <main class="flex min-h-0 flex-col">
       <div class="flex items-center gap-2 border-b border-line px-4 pt-3">
-        <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label={t("app.sections")}>
+        <div
+          bind:this={tablistEl}
+          class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+          role="tablist"
+          aria-label={t("app.sections")}
+          tabindex="-1"
+          onkeydown={onTabKeydown}
+        >
           {#each tabs as t (t.id)}
             <button
               role="tab"
+              id="tab-{t.id}"
               aria-selected={activeTab === t.id}
-              class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
+              aria-controls="main-tabpanel"
+              tabindex={activeTab === t.id ? 0 : -1}
+              class="flex focus-visible:-outline-offset-2 shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
                 ? 'border-accent text-fg-strong'
                 : 'border-transparent text-fg-muted hover:text-fg-soft'}"
               title={tabs.length > 5 ? t.label : undefined}
@@ -220,7 +247,12 @@
         </div>
         <div class="-mt-2 shrink-0"><ShortcutsHelp /></div>
       </div>
-      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4" role="tabpanel">
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+        role="tabpanel"
+        id="main-tabpanel"
+        aria-labelledby="tab-{activeTab}"
+      >
         {#if activeTab === "now"}
           <NowPlaying />
           <TextInput />
