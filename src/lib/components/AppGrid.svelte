@@ -56,6 +56,7 @@
                 ? 'bg-violet-500/10 ring-1 ring-violet-500/50'
                 : ''}"
               title={t("apps.open", { name: app.name })}
+              data-app-id={app.id}
               onclick={() => remote.launch(app)}
             >
               <AppIcon {ip} appId={app.id} name={app.name} class="aspect-[4/3] w-full" />

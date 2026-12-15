@@ -97,6 +97,7 @@
       role="dialog"
       aria-modal="true"
       aria-labelledby="onboarding-title"
+      data-testid="onboarding"
       class="relative flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
     >
       <header class="flex items-center gap-3 border-b border-zinc-800 px-5 py-3.5">
@@ -110,7 +111,7 @@
           <h2 id="onboarding-title" class="truncate text-base font-semibold text-zinc-50">{current.title}</h2>
         </div>
         {#if onboarding.step < LAST_STEP}
-          <button class={secondary} onclick={() => (confirmingSkip = true)} inert={confirmingSkip}>
+          <button class={secondary} data-testid="onboarding-skip" onclick={() => (confirmingSkip = true)} inert={confirmingSkip}>
             {t("onboarding.skip")}
           </button>
         {/if}
@@ -265,11 +266,11 @@
         </div>
         <div class="flex flex-1 justify-end">
           {#if onboarding.step < LAST_STEP}
-            <button class={primary} data-autofocus={!confirmingSkip || undefined} onclick={() => go(onboarding.step + 1)}>
+            <button class={primary} data-testid="onboarding-next" data-autofocus={!confirmingSkip || undefined} onclick={() => go(onboarding.step + 1)}>
               {t("onboarding.next")}<Icon name="right" class="size-4" />
             </button>
           {:else}
-            <button class={primary} data-autofocus={!confirmingSkip || undefined} onclick={finish}>
+            <button class={primary} data-testid="onboarding-finish" data-autofocus={!confirmingSkip || undefined} onclick={finish}>
               {t("onboarding.start")}
             </button>
           {/if}
@@ -291,7 +292,7 @@
               <button class={secondary} data-autofocus onclick={() => (confirmingSkip = false)}>
                 {t("onboarding.skipConfirmNo")}
               </button>
-              <button class={primary} onclick={finish}>{t("onboarding.skipConfirmYes")}</button>
+              <button class={primary} data-testid="onboarding-skip-confirm" onclick={finish}>{t("onboarding.skipConfirmYes")}</button>
             </div>
           </div>
         </div>

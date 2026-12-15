@@ -202,6 +202,7 @@
             <button
               role="tab"
               aria-selected={activeTab === t.id}
+              data-tab={t.id}
               class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
                 ? 'border-violet-500 text-zinc-50'
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'}"

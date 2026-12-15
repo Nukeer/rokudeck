@@ -54,6 +54,7 @@
         class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         title={t("settings.close")}
         aria-label={t("settings.close")}
+        data-testid="close-settings"
         onclick={close}
       >
         <Icon name="x" class="size-4" />

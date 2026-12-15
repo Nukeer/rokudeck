@@ -8,12 +8,16 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
-    "version:bump": "node scripts/bump-version.mjs"
+    "version:bump": "node scripts/bump-version.mjs",
+    "test:e2e": "node --test --test-concurrency=1 --test-timeout=300000 \"e2e/specs/*.e2e.mjs\"",
+    "test:e2e:build": "tauri build --debug --no-bundle",
+    "fake-roku": "node e2e/fake-roku/server.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tauri-apps/cli": "^2.13.0",
+    "selenium-webdriver": "^4.55.0",
     "svelte": "^5.60.2",
     "svelte-check": "^4.8.0",
     "tailwindcss": "^4.3.5",

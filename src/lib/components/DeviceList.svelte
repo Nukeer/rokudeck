@@ -165,6 +165,7 @@
         class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
         title={t("devices.settings")}
         aria-label={t("devices.settings")}
+        data-testid="open-settings"
         aria-haspopup="dialog"
         onclick={() => (settings.panelOpen = true)}
       >

@@ -63,6 +63,7 @@
   ]} {flash || held ? 'scale-95 ring-2 ring-violet-400/70 brightness-125' : ''} {klass}"
   title={label}
   aria-label={label}
+  data-key={key}
   disabled={!remote.selected}
   aria-pressed={hold ? held : undefined}
   {onclick}
