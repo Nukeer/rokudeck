@@ -4,7 +4,7 @@ Objetivo: permitir `winget install Nukeer.RokuDeck` e `winget upgrade Nukeer.Rok
 
 O que já está pronto neste repositório:
 
-- `packaging/winget/manifests/n/Nukeer/RokuDeck/0.4.0/`: manifestos da v0.4.0 (schema
+- `packaging/winget/manifests/n/Nukeer/RokuDeck/0.5.0/`: manifestos da v0.5.0 (schema
   1.12.0), na mesma estrutura de pastas do `microsoft/winget-pkgs`. Validados com
   `winget validate` (winget 1.30).
 - `.github/workflows/winget.yml`: a cada release **publicado** envia um PR de atualização ao
@@ -43,9 +43,9 @@ winget install Microsoft.WingetCreate
 2. Validar de novo e testar a instalação a partir do manifesto local (isso instala o app):
 
    ```powershell
-   winget validate --manifest packaging\winget\manifests\n\Nukeer\RokuDeck\0.4.0
+   winget validate --manifest packaging\winget\manifests\n\Nukeer\RokuDeck\0.5.0
    winget settings --enable LocalManifestFiles   # uma vez, como administrador
-   winget install --manifest packaging\winget\manifests\n\Nukeer\RokuDeck\0.4.0
+   winget install --manifest packaging\winget\manifests\n\Nukeer\RokuDeck\0.5.0
    winget uninstall Nukeer.RokuDeck
    ```
 
@@ -53,11 +53,11 @@ winget install Microsoft.WingetCreate
 4. Enviar:
 
    ```powershell
-   wingetcreate submit --token <TOKEN> --prtitle "New package: Nukeer.RokuDeck version 0.4.0" packaging\winget\manifests\n\Nukeer\RokuDeck\0.4.0
+   wingetcreate submit --token <TOKEN> --prtitle "New package: Nukeer.RokuDeck version 0.5.0" packaging\winget\manifests\n\Nukeer\RokuDeck\0.5.0
    ```
 
    O `wingetcreate` cria (se faltar) o fork `Nukeer/winget-pkgs`, sobe os manifestos em
-   `manifests/n/Nukeer/RokuDeck/0.4.0/` e abre o PR no `microsoft/winget-pkgs`.
+   `manifests/n/Nukeer/RokuDeck/0.5.0/` e abre o PR no `microsoft/winget-pkgs`.
 5. Acompanhar o PR: a validação automática (instalação numa VM, varredura de antivírus)
    leva de minutos a horas; depois um moderador aprova. Responder se pedirem ajustes.
    Instalador sem assinatura é aceito, mas a issue #15 ajuda a evitar alertas.
@@ -65,7 +65,14 @@ winget install Microsoft.WingetCreate
 ### Se a versão mudou antes da primeira submissão
 
 Copiar a pasta para a versão nova e trocar `PackageVersion`, `InstallerUrl`,
-`InstallerSha256`, `ReleaseDate` e `ReleaseNotesUrl` nos quatro arquivos. O hash sai de:
+`InstallerSha256`, `ReleaseDate` e `ReleaseNotesUrl` nos quatro arquivos. O GitHub já
+informa o SHA256 de cada asset, sem precisar baixar:
+
+```powershell
+gh api repos/Nukeer/rokudeck/releases/tags/vX.Y.Z -q '.assets[] | select(.name | endswith("setup.exe")) | .digest'
+```
+
+Ou baixando e calculando:
 
 ```powershell
 gh release download vX.Y.Z -p "*setup.exe" -D $env:TEMP\rokudeck

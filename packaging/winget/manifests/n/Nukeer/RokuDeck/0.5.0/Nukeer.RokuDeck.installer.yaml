@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.12.0.schema.json
 
 PackageIdentifier: Nukeer.RokuDeck
-PackageVersion: 0.4.0
+PackageVersion: 0.5.0
 InstallerType: nullsoft
 # O instalador NSIS do Tauri usa installMode "currentUser" por padrão (sem bloco
 # bundle.windows.nsis no tauri.conf.json): instala em %LOCALAPPDATA%\RokuDeck, sem UAC.
@@ -21,7 +21,7 @@ AppsAndFeaturesEntries:
   ProductCode: RokuDeck
 Installers:
 - Architecture: x64
-  InstallerUrl: https://github.com/Nukeer/rokudeck/releases/download/v0.4.0/RokuDeck_0.4.0_x64-setup.exe
-  InstallerSha256: E662E0E06D9B4C448A1D0B4D40DE22FEEFD89209E188B95FD1E0508AE3DBAE38
+  InstallerUrl: https://github.com/Nukeer/rokudeck/releases/download/v0.5.0/RokuDeck_0.5.0_x64-setup.exe
+  InstallerSha256: 1CE59B8C52C6B3B3523989C978B60611136B0E3EC74B92F60F9A2FBB11B8B6DC
 ManifestType: installer
 ManifestVersion: 1.12.0
