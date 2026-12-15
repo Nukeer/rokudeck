@@ -473,6 +473,7 @@ fn report(app: &AppHandle) -> Result<Vec<UsageEntry>, Msg> {
     .list(app)
     .unwrap_or_default()
     .into_iter()
+    .map(|d| crate::devices::aliased(app, d)) // [devices] nome exibido
     .map(|d| (d.serial, d.name))
     .collect();
   let (_, day, _) = today(cfg.reset_hour);
@@ -527,7 +528,7 @@ async fn tick(app: &AppHandle) {
         } else {
           rule.app_name
         };
-        enforce.push((device.clone(), *ip, app_name));
+        enforce.push((crate::devices::aliased(app, device.clone()), *ip, app_name)); // [devices]
       }
     }
     let snapshot = t.should_save(now, &day).then(|| {

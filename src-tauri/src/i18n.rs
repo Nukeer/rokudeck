@@ -75,6 +75,13 @@ pub enum Msg {
   // --- Bandeja (tray.rs) ---
   TrayShow,
   TrayQuit,
+
+  // --- [devices] apelidos/ordem/ocultos: variantes aqui ---
+  /// (máximo de caracteres)
+  DeviceAliasInvalid(usize),
+  DevicesInvalidSerial,
+  DevicesTooMany(usize),
+
   // --- [parental] limites de tempo: variantes aqui ---
   ParentalTooManyRules(usize),
   ParentalInvalidMinutes,
@@ -304,6 +311,22 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       // --- Bandeja ---
       Msg::TrayShow => pick(lang, "Mostrar", "Show"),
       Msg::TrayQuit => pick(lang, "Sair", "Quit"),
+
+      // --- [devices]: braços aqui ---
+      Msg::DeviceAliasInvalid(max) => match lang {
+        PtBr => format!("Apelido inválido: use até {max} caracteres, sem quebras de linha"),
+        En => format!("Invalid nickname: use up to {max} characters, no line breaks"),
+      },
+      Msg::DevicesInvalidSerial => pick(
+        lang,
+        "Número de série de dispositivo inválido",
+        "Invalid device serial number",
+      ),
+      Msg::DevicesTooMany(max) => match lang {
+        PtBr => format!("Dispositivos demais nas configurações (máximo de {max})"),
+        En => format!("Too many devices in the settings ({max} max)"),
+      },
+
       // --- [parental]: braços aqui ---
       Msg::ParentalTooManyRules(max) => match lang {
         PtBr => format!("Controle parental: no máximo {max} regras"),

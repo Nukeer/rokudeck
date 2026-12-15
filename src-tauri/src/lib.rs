@@ -11,6 +11,8 @@ mod wol;
 // Módulos de funcionalidades: uma linha cada, separadas por linha em branco.
 mod autostart; // [autostart]
 
+mod devices; // [devices]
+
 mod diagnostics; // [diagnostics]
 mod onboarding; // [onboarding]
 
@@ -115,6 +117,8 @@ pub fn run() {
       settings::update_settings,
       settings::get_system_language,
       // Comandos de funcionalidades: um bloco cada, separados por linha em branco.
+      // [devices]
+      devices::forget_device,
       // [parental]
       parental::get_parental_usage,
       parental::reset_parental_usage,

@@ -66,6 +66,9 @@ pub struct Settings {
   // [autostart] iniciar com o Windows.
   pub autostart: crate::autostart::AutostartSettings,
 
+  // [devices] apelidos, ordem e dispositivos ocultos.
+  pub devices: crate::devices::DevicesSettings,
+
   // [diagnostics] logs detalhados.
   pub diagnostics: crate::diagnostics::DiagnosticsSettings,
 
@@ -98,6 +101,8 @@ impl Settings {
     // `language` já é validado pelo serde (enum).
 
     self.autostart.validate()?; // [autostart]
+
+    self.devices.validate()?; // [devices]
 
     self.macros.validate()?; // [macros]
     // [notifications]: só booleanos, nada a validar além do serde.
