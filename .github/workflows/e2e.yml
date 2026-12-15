@@ -73,7 +73,12 @@ jobs:
             $driver = Join-Path $dir 'msedgedriver.exe'
           }
           & $driver --version
-          "MSEDGEDRIVER=$driver" >> $env:GITHUB_ENV
+          # Wrapper que liga o log detalhado do msedgedriver (vai para e2e/artifacts).
+          $logs = Join-Path $env:GITHUB_WORKSPACE 'e2e\artifacts'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          $wrapper = Join-Path $env:RUNNER_TEMP 'msedgedriver-verbose.cmd'
+          Set-Content -Encoding ascii $wrapper "@`"$driver`" --verbose `"--log-path=$logs\msedgedriver.log`" %*"
+          "MSEDGEDRIVER=$wrapper" >> $env:GITHUB_ENV
 
       # `tauri build --debug` embute o frontend (um `cargo build` puro usaria o devUrl).
       - name: Build app (debug, no bundle)
@@ -81,6 +86,21 @@ jobs:
 
       - name: Run E2E specs
         run: npm run test:e2e
+
+      - name: Collect WebView2 diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'e2e\artifacts\webview2-dirs.txt'
+          New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+          foreach ($d in @("$env:LOCALAPPDATA\com.rokudeck.app", "$env:APPDATA\com.rokudeck.app", $env:TEMP)) {
+            "== $d" | Out-File -Append $out
+            Get-ChildItem $d -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match 'DevToolsActivePort|EBWebView|scoped_dir|Default$' } |
+              ForEach-Object { $_.FullName } | Out-File -Append $out
+          }
+          whoami | Out-File -Append $out
+          Get-Content $out
 
       - name: Upload E2E artifacts (screenshots, HTML, logs)
         if: failure()
