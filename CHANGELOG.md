@@ -2,6 +2,45 @@
 
 Todas as mudanças relevantes do RokuDeck, agrupadas por versão. Este arquivo é gerado automaticamente a partir dos commits com o [git-cliff](https://git-cliff.org) (`npm run changelog`); não edite à mão.
 
+## [0.9.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.9.0) - 15/12/2026
+
+### Novidades
+
+- **settings:** Preferência de tema no backend e barra de título nativa ([#18](https://github.com/Nukeer/rokudeck/issues/18))
+- **tema:** Tokens de design e migração dos componentes ([#18](https://github.com/Nukeer/rokudeck/issues/18))
+- **tema:** Seção Aparência e tema claro, escuro ou do sistema ([#18](https://github.com/Nukeer/rokudeck/issues/18))
+- **a11y:** Abas como tablist e regra das teclas enviadas à TV ([#17](https://github.com/Nukeer/rokudeck/issues/17))
+- **a11y:** Foco sempre visível, movimento reduzido e contraste AA ([#17](https://github.com/Nukeer/rokudeck/issues/17))
+- **a11y:** Diálogos e popovers com Esc, foco de volta e foco preso ([#17](https://github.com/Nukeer/rokudeck/issues/17))
+- **a11y:** Nomes, estados e anúncios para leitores de tela ([#17](https://github.com/Nukeer/rokudeck/issues/17))
+- **e2e:** Ganchos de teste por variáveis de ambiente ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+
+### Correções
+
+- **a11y:** Pontos de passo do guia inicial com alvo de 24px ([#17](https://github.com/Nukeer/rokudeck/issues/17))
+- **e2e:** Não sobrescrever a pasta de dados do WebView2 ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+- **diagnostics:** Mascarar segredos do settings.json no zip de logs
+- **settings:** Ids para regras sem id e chave de reserva nas listas
+
+### Documentação
+
+- Capturas de tela do modo simulado em docs/img ([#21](https://github.com/Nukeer/rokudeck/issues/21))
+- Guia de uso e perguntas frequentes em PT e EN ([#21](https://github.com/Nukeer/rokudeck/issues/21))
+- READMEs reestruturados para a 1.0 ([#21](https://github.com/Nukeer/rokudeck/issues/21))
+- Script que confere os links relativos dos .md ([#21](https://github.com/Nukeer/rokudeck/issues/21))
+- Logs exportados com segredos mascarados ([#21](https://github.com/Nukeer/rokudeck/issues/21))
+
+### Outros
+
+- Preparar assinatura de código do instalador (SignPath/Azure)
+- Preparar publicação no winget
+- Atualizar manifestos winget para a v0.5.0
+- **e2e:** Servidor ECP falso em 127.0.0.1 ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+- **e2e:** Cenários com tauri-driver e selenium-webdriver ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+- **e2e:** Workflow de testes de ponta a ponta no Windows ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+- **e2e:** Log detalhado do msedgedriver e diagnóstico do WebView2 ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+- **e2e:** Workflow E2E só sob demanda até resolver a sessão no runner ([#19](https://github.com/Nukeer/rokudeck/issues/19))
+
 ## [0.6.0](https://github.com/Nukeer/rokudeck/releases/tag/v0.6.0) - 15/12/2026
 
 ### Novidades
