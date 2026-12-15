@@ -87,7 +87,26 @@ Rotas de inspeção do servidor falso: `GET /__log` (requisições recebidas),
 
 ## CI
 
-O workflow `.github/workflows/e2e.yml` (windows-latest, em PR e push na `main`)
-instala o `tauri-driver` (em cache), pega o `msedgedriver` da versão do WebView2,
-faz o build de debug, roda os cenários e, se falhar, publica `e2e/artifacts` como
-artefato `e2e-artifacts`.
+O workflow `.github/workflows/e2e.yml` (windows-latest) instala o `tauri-driver`
+(em cache), pega o `msedgedriver` da versão do WebView2, faz o build de debug, roda
+os cenários e, se falhar, publica `e2e/artifacts` como artefato `e2e-artifacts`.
+
+**Situação atual: só sob demanda** (Actions › E2E › Run workflow). No runner do
+GitHub a sessão não abre: o msedgedriver inicia o app com
+`WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=... --remote-debugging-port=0`, espera 60 s
+pelo arquivo `DevToolsActivePort` e desiste ("Failed to connect to msedge"). O app
+sobe normalmente (o log mostra a descoberta da TV falsa), e as versões do
+msedgedriver e do WebView2 batem (158.0.4370.61). Já descartado: versão do driver,
+crash do app, `WEBVIEW2_USER_DATA_FOLDER`. Suspeitas e próximo passo:
+
+1. o wry/Tauri define `AdditionalBrowserArguments` próprios e isso anula a variável
+   de ambiente, então a porta de depuração nunca abre;
+2. a pasta de dados do WebView2 fica onde o msedgedriver não procura.
+
+Próximo passo: modo "attach": o harness abre o app com
+`--remote-debugging-port=9222`, espera `http://127.0.0.1:9222/json/version` e
+conecta o msedgedriver com `ms:edgeOptions.debuggerAddress`. Se a porta nunca
+abrir, a correção é no app (só no modo E2E, acrescentar a porta aos argumentos do
+WebView2). Acompanhe na issue #19.
+
+O teste do servidor falso (`e2e/fake-roku/server.test.mjs`) roda no CI normal.
