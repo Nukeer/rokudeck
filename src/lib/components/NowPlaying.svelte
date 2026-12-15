@@ -31,7 +31,7 @@
 </script>
 
 {#if device}
-  <section class="rounded-2xl border border-line bg-surface-1/70 p-5">
+  <section class="rounded-2xl border border-line bg-surface-1/70 p-5" data-testid="now-playing">
     <div class="mb-4 flex items-start justify-between gap-3">
       <div class="min-w-0 flex-1">
         <DeviceNameHeading {device} /><!-- [devices] -->

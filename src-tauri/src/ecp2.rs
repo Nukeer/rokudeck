@@ -413,7 +413,10 @@ impl Session {
 }
 
 async fn connect(ip: Ipv4Addr) -> Result<Session, String> {
-  let url = format!("ws://{ip}:{}{ECP2_PATH}", ecp::ECP_PORT);
+  if crate::e2e::blocks(ip) {
+    return Err("modo E2E: só loopback".into());
+  }
+  let url = format!("ws://{ip}:{}{ECP2_PATH}", crate::e2e::ecp_port(ip));
   let mut req = url.into_client_request().map_err(|e| e.to_string())?;
   req.headers_mut().insert(
     "Sec-WebSocket-Protocol",

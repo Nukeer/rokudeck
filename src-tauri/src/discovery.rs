@@ -30,6 +30,13 @@ const MAX_SCAN_SUBNETS: usize = 6;
 
 /// Descobre dispositivos Roku. Leva ~3-5 s.
 pub async fn discover() -> Vec<RokuDevice> {
+  // Testes E2E: só os servidores ECP falsos (loopback), sem tocar na LAN.
+  if crate::e2e::active() {
+    let checks = crate::e2e::devices()
+      .into_iter()
+      .map(|addr| async move { ecp::device_info(*addr.ip()).await.ok() });
+    return join_all(checks).await.into_iter().flatten().collect();
+  }
   let locals = local_ipv4s();
   let (ssdp_hits, scanned) = tokio::join!(ssdp_search(&locals), scan_subnets(&locals));
 

@@ -1,0 +1,113 @@
+name: E2E
+
+# Testes de ponta a ponta (issue #19): o app de verdade (build de debug) dirigido
+# por WebDriver (tauri-driver + msedgedriver) contra um servidor ECP falso em
+# 127.0.0.1. Nenhuma TV real é contatada. Ver e2e/README.md.
+
+# Por enquanto só sob demanda (Actions › E2E › Run workflow): no runner do GitHub o
+# msedgedriver não consegue se conectar ao WebView2 ("DevToolsActivePort file doesn't
+# exist"). Diagnóstico e próximos passos na issue #19 e em e2e/README.md.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  e2e:
+    name: E2E (tauri-driver, Windows)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      # Cache próprio (o build de debug com o frontend embutido difere do clippy/test
+      # do job "Rust"). cache-bin (padrão) também guarda o tauri-driver instalado.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: e2e
+
+      - run: npm ci
+
+      - name: Fake ECP server self-test
+        run: node --test e2e/fake-roku/server.test.mjs
+
+      # A versão do tauri-driver independe da do Tauri. Já instalado (cache) = no-op.
+      - name: Install tauri-driver
+        run: cargo install tauri-driver --locked
+
+      # O msedgedriver precisa ter a mesma versão do runtime WebView2 (senão a sessão
+      # trava ao conectar). Usa o driver que já vem na imagem do runner se bater;
+      # senão baixa a versão exata do site oficial da Microsoft.
+      - name: Install matching msedgedriver
+        shell: pwsh
+        run: |
+          $key = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
+          $wv = (Get-ItemProperty $key -ErrorAction SilentlyContinue).pv
+          if (-not $wv) { $wv = (Get-Item 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe').VersionInfo.ProductVersion }
+          Write-Host "WebView2 runtime: $wv"
+          $driver = $null
+          if ($env:EDGEWEBDRIVER -and (Test-Path "$env:EDGEWEBDRIVER\msedgedriver.exe")) {
+            $pre = "$env:EDGEWEBDRIVER\msedgedriver.exe"
+            $preVer = ((& $pre --version) -split ' ' | Where-Object { $_ -match '^\d+\.\d+\.\d+\.\d+$' } | Select-Object -First 1)
+            Write-Host "msedgedriver da imagem: $preVer"
+            if ($preVer -eq $wv) { $driver = $pre }
+          }
+          if (-not $driver) {
+            $dir = Join-Path $env:RUNNER_TEMP 'msedgedriver'
+            New-Item -ItemType Directory -Force $dir | Out-Null
+            $zip = Join-Path $dir 'edgedriver.zip'
+            Invoke-WebRequest "https://msedgedriver.microsoft.com/$wv/edgedriver_win64.zip" -OutFile $zip
+            Expand-Archive $zip -DestinationPath $dir -Force
+            $driver = Join-Path $dir 'msedgedriver.exe'
+          }
+          & $driver --version
+          # Wrapper que liga o log detalhado do msedgedriver (vai para e2e/artifacts).
+          $logs = Join-Path $env:GITHUB_WORKSPACE 'e2e\artifacts'
+          New-Item -ItemType Directory -Force $logs | Out-Null
+          $wrapper = Join-Path $env:RUNNER_TEMP 'msedgedriver-verbose.cmd'
+          Set-Content -Encoding ascii $wrapper "@`"$driver`" --verbose `"--log-path=$logs\msedgedriver.log`" %*"
+          "MSEDGEDRIVER=$wrapper" >> $env:GITHUB_ENV
+
+      # `tauri build --debug` embute o frontend (um `cargo build` puro usaria o devUrl).
+      - name: Build app (debug, no bundle)
+        run: npm run test:e2e:build
+
+      - name: Run E2E specs
+        run: npm run test:e2e
+
+      - name: Collect WebView2 diagnostics
+        if: failure()
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'e2e\artifacts\webview2-dirs.txt'
+          New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+          foreach ($d in @("$env:LOCALAPPDATA\com.rokudeck.app", "$env:APPDATA\com.rokudeck.app", $env:TEMP)) {
+            "== $d" | Out-File -Append $out
+            Get-ChildItem $d -Recurse -Depth 3 -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match 'DevToolsActivePort|EBWebView|scoped_dir|Default$' } |
+              ForEach-Object { $_.FullName } | Out-File -Append $out
+          }
+          whoami | Out-File -Append $out
+          Get-Content $out
+
+      - name: Upload E2E artifacts (screenshots, HTML, logs)
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-artifacts
+          path: e2e/artifacts/
+          if-no-files-found: ignore
+          retention-days: 7

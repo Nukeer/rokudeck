@@ -468,7 +468,7 @@ fn save_logged(app: &AppHandle, file: &HistoryFile) {
 /// Leitura de uma TV: app aberto (sem tela inicial/protetor de tela), se a
 /// tela está ligada (TVs) e se o player está reproduzindo.
 async fn sample(ip: Ipv4Addr, is_tv: bool) -> Option<Sample> {
-  let url = format!("http://{ip}:{}/query/active-app", ecp::ECP_PORT);
+  let url = ecp::url(ip, "/query/active-app").ok()?;
   let resp = ecp::client().get(url).send().await.ok()?;
   if !resp.status().is_success() {
     return None;

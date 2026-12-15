@@ -1,5 +1,6 @@
 mod commands;
 mod discovery;
+mod e2e;
 mod ecp;
 mod i18n;
 mod known;
