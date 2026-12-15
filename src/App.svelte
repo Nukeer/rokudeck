@@ -227,6 +227,7 @@
               role="tab"
               id="tab-{t.id}"
               aria-selected={activeTab === t.id}
+              data-tab={t.id}
               aria-controls="main-tabpanel"
               tabindex={activeTab === t.id ? 0 : -1}
               class="flex focus-visible:-outline-offset-2 shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id

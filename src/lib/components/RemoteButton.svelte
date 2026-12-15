@@ -63,6 +63,7 @@
   ]} {flash || held ? 'scale-95 ring-2 ring-focus/70 brightness-125' : ''} {klass}"
   title={label}
   aria-label={label}
+  data-key={key}
   disabled={!remote.selected}
   {onclick}
   {onpointerdown}

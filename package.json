@@ -9,7 +9,10 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "tauri": "tauri",
     "version:bump": "node scripts/bump-version.mjs",
-    "changelog": "git-cliff -o CHANGELOG.md"
+    "changelog": "git-cliff -o CHANGELOG.md",
+    "fake-roku": "node e2e/fake-roku/server.mjs",
+    "test:e2e": "node --test --test-concurrency=1 --test-timeout=300000 \"e2e/specs/*.e2e.mjs\"",
+    "test:e2e:build": "tauri build --debug --no-bundle"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
@@ -17,6 +20,7 @@
     "@tauri-apps/cli": "^2.13.0",
     "axe-core": "^4.14.1",
     "git-cliff": "^2.14.2",
+    "selenium-webdriver": "^4.55.0",
     "svelte": "^5.60.2",
     "svelte-check": "^4.8.0",
     "tailwindcss": "^4.3.5",
