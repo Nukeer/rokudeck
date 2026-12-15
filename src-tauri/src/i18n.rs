@@ -110,6 +110,31 @@ pub enum Msg {
   DiagnosticsDownloadDirUnavailable,
   DiagnosticsOpenFailed(String),
   DiagnosticsExportFailed(String),
+
+  // --- [macros] macros de teclas: variantes aqui ---
+  MacrosDisabled,
+  MacrosUnavailable,
+  MacrosTooMany(usize),
+  MacroInvalidId(String),
+  MacroDuplicateId(String),
+  MacroInvalidName,
+  /// (nome da macro)
+  MacroInvalidDelay(String),
+  /// (nome da macro)
+  MacroNoSteps(String),
+  /// (nome da macro, máximo)
+  MacroTooManySteps(String, usize),
+  /// (nome da macro, passo contando de 1, erro do passo)
+  MacroInvalidStep(String, usize, Box<Msg>),
+  MacroEmptyText,
+  MacroAppNameTooLong,
+  MacroInvalidWait,
+  MacroNotFound(String),
+  /// (nome da TV)
+  MacroAlreadyRunning(String),
+  MacroCancelled,
+  /// (passo contando de 1, erro)
+  MacroStepFailed(usize, Box<Msg>),
 }
 
 /// Escolhe o texto do idioma.
@@ -364,6 +389,71 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::DiagnosticsExportFailed(e) => match lang {
         PtBr => format!("Falha ao exportar os logs: {e}"),
         En => format!("Failed to export logs: {e}"),
+      },
+
+      // --- [macros]: braços aqui ---
+      Msg::MacrosDisabled => pick(
+        lang,
+        "As macros estão desativadas nas Configurações",
+        "Macros are turned off in Settings",
+      ),
+      Msg::MacrosUnavailable => pick(lang, "Macros indisponíveis", "Macros unavailable"),
+      Msg::MacrosTooMany(max) => match lang {
+        PtBr => format!("Macros: no máximo {max}"),
+        En => format!("Macros: at most {max}"),
+      },
+      Msg::MacroInvalidId(id) => match lang {
+        PtBr => format!("Macro com identificador inválido: {id}"),
+        En => format!("Macro with an invalid identifier: {id}"),
+      },
+      Msg::MacroDuplicateId(id) => match lang {
+        PtBr => format!("Identificador de macro repetido: {id}"),
+        En => format!("Duplicate macro identifier: {id}"),
+      },
+      Msg::MacroInvalidName => pick(
+        lang,
+        "O nome da macro deve ter de 1 a 60 caracteres",
+        "The macro name must have 1 to 60 characters",
+      ),
+      Msg::MacroInvalidDelay(name) => match lang {
+        PtBr => format!("Macro \"{name}\": o intervalo entre passos deve ser de até 10000 ms"),
+        En => format!("Macro \"{name}\": the delay between steps must be at most 10000 ms"),
+      },
+      Msg::MacroNoSteps(name) => match lang {
+        PtBr => format!("Macro \"{name}\": adicione ao menos um passo"),
+        En => format!("Macro \"{name}\": add at least one step"),
+      },
+      Msg::MacroTooManySteps(name, max) => match lang {
+        PtBr => format!("Macro \"{name}\": no máximo {max} passos"),
+        En => format!("Macro \"{name}\": at most {max} steps"),
+      },
+      Msg::MacroInvalidStep(name, step, e) => match lang {
+        PtBr => format!("Macro \"{name}\", passo {step}: {}", e.tr(lang)),
+        En => format!("Macro \"{name}\", step {step}: {}", e.tr(lang)),
+      },
+      Msg::MacroEmptyText => pick(lang, "Texto vazio", "Empty text"),
+      Msg::MacroAppNameTooLong => pick(
+        lang,
+        "Nome de app muito longo (máximo de 100 caracteres)",
+        "App name too long (100 characters max)",
+      ),
+      Msg::MacroInvalidWait => pick(
+        lang,
+        "A espera deve ser de 100 a 30000 ms",
+        "The wait must be 100 to 30000 ms",
+      ),
+      Msg::MacroNotFound(id) => match lang {
+        PtBr => format!("Macro não encontrada: {id}"),
+        En => format!("Macro not found: {id}"),
+      },
+      Msg::MacroAlreadyRunning(device) => match lang {
+        PtBr => format!("Já há uma macro em execução em {device}; cancele-a antes"),
+        En => format!("A macro is already running on {device}; cancel it first"),
+      },
+      Msg::MacroCancelled => pick(lang, "Macro cancelada", "Macro cancelled"),
+      Msg::MacroStepFailed(step, e) => match lang {
+        PtBr => format!("Passo {step}: {}", e.tr(lang)),
+        En => format!("Step {step}: {}", e.tr(lang)),
       },
     }
   }

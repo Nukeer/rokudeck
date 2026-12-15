@@ -14,6 +14,8 @@ mod autostart; // [autostart]
 mod diagnostics; // [diagnostics]
 mod onboarding; // [onboarding]
 
+mod macros; // [macros]
+
 mod parental; // [parental]
 
 mod shortcuts; // [shortcuts]
@@ -61,6 +63,8 @@ pub fn run() {
       diagnostics::init(app.handle()); // [diagnostics] nível do log, hook de panic, versão/SO
 
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
+
+      macros::init(app.handle()); // [macros]
 
       parental::init(app.handle()); // [parental]
 
@@ -123,6 +127,10 @@ pub fn run() {
       diagnostics::log_frontend,
       diagnostics::open_log_folder,
       diagnostics::export_logs,
+      // [macros]
+      macros::commands::run_macro,
+      macros::commands::cancel_macro,
+      macros::commands::get_running_macros,
     ])
     .build(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri")
