@@ -26,7 +26,7 @@ jobs:
 
       - run: npm ci
       - run: npm run check
-      - run: node --test src/lib/links.test.mjs src/lib/macro-steps.test.mjs
+      - run: node --test src/lib/links.test.mjs src/lib/macro-steps.test.mjs src/lib/realtime-policy.test.mjs
       - run: npm run build
 
   rust:
