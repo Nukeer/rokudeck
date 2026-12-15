@@ -71,7 +71,7 @@
       <p class="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-subtle">{t("macros.empty")}</p>
     {:else}
       <ul class="space-y-2">
-        {#each items as m (m.id)}
+        {#each items as m, i (m.id || `idx-${i}`)}
           {@const mine = run?.macroId === m.id}
           <li class="rounded-xl border border-line bg-surface-0/60 p-2.5">
             <div class="flex items-center gap-2">
