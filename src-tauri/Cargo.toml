@@ -45,6 +45,11 @@ tauri-plugin-notification = "2"
 # ecp2
 tokio-tungstenite = { version = "0.30", default-features = false, features = ["connect"] }
 sha1 = "0.11"
+# local-api
+axum = { version = "0.8", default-features = false, features = ["tokio", "http1", "json"] }
+getrandom = "0.3"
+# mqtt
+rumqttc = { version = "0.25", default-features = false, features = ["use-native-tls"] }
 
 # No release, os build scripts (ex.: o do tauri-runtime) compilados sem debuginfo eram
 # apagados pelo antivírus logo após o link (falso positivo, "Acesso negado (os error 5)").

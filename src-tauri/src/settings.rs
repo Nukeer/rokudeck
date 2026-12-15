@@ -78,6 +78,10 @@ pub struct Settings {
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
 
+  // [integrations] API local + MQTT (automação residencial).
+  pub local_api: crate::integrations::LocalApiSettings,
+  pub mqtt: crate::integrations::MqttSettings,
+
   // [macros] macros de teclas.
   pub macros: crate::macros::MacrosSettings,
   // [notifications] notificações do Windows.
@@ -110,6 +114,9 @@ impl Settings {
 
     self.devices.validate()?; // [devices]
     self.history.validate()?; // [history]
+
+    self.local_api.validate()?; // [integrations]
+    self.mqtt.validate()?; // [integrations]
 
     self.macros.validate()?; // [macros]
     // [notifications]: só booleanos, nada a validar além do serde.
@@ -243,6 +250,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
   crate::history::on_settings_changed(app, &old.history, &new.history); // [history]
+
+  crate::integrations::on_settings_changed(app, old, new); // [integrations]
 
   crate::macros::on_settings_changed(app, &old.macros, &new.macros); // [macros]
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]

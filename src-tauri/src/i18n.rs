@@ -199,6 +199,22 @@ pub enum Msg {
   NotifyMacroBody(String, String),
   /// (macro, dispositivo, erro)
   NotifyMacroFailedBody(String, String, String),
+
+  // --- [integrations] API local + MQTT: variantes aqui ---
+  IntegrationInvalidPort,
+  IntegrationInvalidToken,
+  /// (porta)
+  IntegrationPortInUse(u16),
+  IntegrationBindFailed(String),
+  MqttHostRequired,
+  MqttInvalidHost,
+  MqttInvalidBaseTopic,
+  MqttFieldTooLong,
+  MqttConnectFailed(String),
+  MqttAuthFailed,
+  MqttTimeout,
+  /// (comando recebido)
+  MqttInvalidCommand(String),
 }
 
 /// Escolhe o texto do idioma.
@@ -660,6 +676,64 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::NotifyMacroFailedBody(m, d, e) => match lang {
         PtBr => format!("{m} em {d}: {e}"),
         En => format!("{m} on {d}: {e}"),
+      },
+
+      // --- [integrations]: braços aqui ---
+      Msg::IntegrationInvalidPort => pick(
+        lang,
+        "Porta inválida: use um número de 1024 a 65535",
+        "Invalid port: use a number from 1024 to 65535",
+      ),
+      Msg::IntegrationInvalidToken => pick(
+        lang,
+        "Token da API local inválido (gere um novo)",
+        "Invalid local API token (generate a new one)",
+      ),
+      Msg::IntegrationPortInUse(p) => match lang {
+        PtBr => format!("Porta {p} em uso por outro programa"),
+        En => format!("Port {p} is in use by another program"),
+      },
+      Msg::IntegrationBindFailed(e) => match lang {
+        PtBr => format!("Não foi possível abrir a porta: {e}"),
+        En => format!("Could not open the port: {e}"),
+      },
+      Msg::MqttHostRequired => pick(
+        lang,
+        "MQTT: informe o endereço do broker",
+        "MQTT: enter the broker address",
+      ),
+      Msg::MqttInvalidHost => pick(
+        lang,
+        "MQTT: endereço do broker inválido (só o nome ou IP, sem mqtt://)",
+        "MQTT: invalid broker address (host name or IP only, no mqtt://)",
+      ),
+      Msg::MqttInvalidBaseTopic => pick(
+        lang,
+        "MQTT: tópico base inválido (letras, números, _, - e /; sem + ou #)",
+        "MQTT: invalid base topic (letters, digits, _, - and /; no + or #)",
+      ),
+      Msg::MqttFieldTooLong => pick(
+        lang,
+        "MQTT: usuário ou senha longos demais",
+        "MQTT: user name or password too long",
+      ),
+      Msg::MqttConnectFailed(e) => match lang {
+        PtBr => format!("Falha ao conectar ao broker MQTT: {e}"),
+        En => format!("Could not connect to the MQTT broker: {e}"),
+      },
+      Msg::MqttAuthFailed => pick(
+        lang,
+        "Broker MQTT recusou o usuário ou a senha",
+        "The MQTT broker rejected the user name or password",
+      ),
+      Msg::MqttTimeout => pick(
+        lang,
+        "O broker MQTT não respondeu a tempo",
+        "The MQTT broker did not answer in time",
+      ),
+      Msg::MqttInvalidCommand(c) => match lang {
+        PtBr => format!("Comando inválido: {c}"),
+        En => format!("Invalid command: {c}"),
       },
     }
   }
