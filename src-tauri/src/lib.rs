@@ -14,6 +14,8 @@ mod autostart; // [autostart]
 mod diagnostics; // [diagnostics]
 mod onboarding; // [onboarding]
 
+mod notifications; // [notifications]
+
 mod parental; // [parental]
 
 mod schedules; // [schedules]
@@ -46,6 +48,8 @@ pub fn run() {
 
   let builder = builder.plugin(autostart::plugin()); // [autostart]
 
+  let builder = builder.plugin(notifications::plugin()); // [notifications]
+
   let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
   builder
@@ -63,6 +67,8 @@ pub fn run() {
       diagnostics::init(app.handle()); // [diagnostics] nível do log, hook de panic, versão/SO
 
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
+
+      notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
 
       parental::init(app.handle()); // [parental]
 
@@ -131,6 +137,8 @@ pub fn run() {
       diagnostics::log_frontend,
       diagnostics::open_log_folder,
       diagnostics::export_logs,
+      // [notifications]
+      notifications::send_test_notification,
     ])
     .build(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri")

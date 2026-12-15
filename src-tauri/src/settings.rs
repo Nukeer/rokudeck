@@ -71,6 +71,10 @@ pub struct Settings {
 
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
+
+  // [notifications] notificações do Windows.
+  pub notifications: crate::notifications::NotificationsSettings,
+
   pub onboarding: crate::onboarding::OnboardingSettings, // [onboarding]
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
@@ -92,6 +96,8 @@ impl Settings {
     // `language` já é validado pelo serde (enum).
 
     self.autostart.validate()?; // [autostart]
+
+    // [notifications]: só booleanos, nada a validar além do serde.
 
     self.parental.validate()?; // [parental]
 
@@ -220,6 +226,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
 
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
+
+  crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
 

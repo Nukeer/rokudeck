@@ -492,4 +492,28 @@ export const en: Dict = {
       "Creates a .zip in your Downloads folder with the logs, settings and known devices (MACs masked). Attach it when reporting a problem.",
     failed: "Error: {error}",
   },
+
+  // [notifications]
+  notifications: {
+    title: "Windows notifications",
+    description: "Windows alerts about your TVs, even with RokuDeck hidden in the tray.",
+    kindsTitle: "Notify when",
+    kinds: {
+      tvPower: "A TV turns on or off",
+      tvPowerHint: "Checks known TVs every 30 seconds. “Turned off” is only reported after two readings in a row, to ignore quick Wi-Fi drops.",
+      programStart: "A new program starts on live TV",
+      programStartHint: "On the tuner (antenna), notifies when the program on the tuned channel changes. Checks every minute.",
+      sleepTimer: "Sleep timer",
+      sleepTimerHint: "Warning before it goes off and when it goes off.",
+      parentalLimit: "Parental control limit",
+      parentalLimitHint: "When an app reaches its daily limit and is closed.",
+    },
+    test: "Send test notification",
+    testSending: "Sending…",
+    testSent: "Test notification sent.",
+    testFailed: "Error: {error}",
+    clickHint: "Clicking the notification brings RokuDeck to the front.",
+    devIdentityNote:
+      "Only works while RokuDeck is open (it can stay in the tray). In development (npm run tauri dev), Windows shows the notifications as “Windows PowerShell”, without the icon; in the installed app they show as RokuDeck.",
+  },
 };

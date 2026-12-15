@@ -492,6 +492,7 @@ async fn fire(app: &AppHandle, serial: &str, id: u64, action: KeyAction, fallbac
     }
   };
   if let Some(timer) = timers.remove_if(serial, id) {
+    crate::notifications::sleep_timer_fired(app, &timer.device_name, action, ok); // [notifications]
     let payload = FiredPayload {
       serial: timer.serial,
       device_name: timer.device_name,
@@ -514,6 +515,7 @@ fn emit_warning(app: &AppHandle, serial: &str, device_name: &str, seconds_left: 
   if let Err(e) = app.emit(WARNING_EVENT, payload) {
     log::warn!("falha ao emitir {WARNING_EVENT}: {e}");
   }
+  crate::notifications::sleep_timer_warning(app, device_name, seconds_left); // [notifications]
 }
 
 struct Job {

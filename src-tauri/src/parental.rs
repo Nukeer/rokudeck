@@ -563,6 +563,7 @@ async fn tick(app: &AppHandle) {
     if let Err(e) = app.emit(LIMIT_REACHED_EVENT, payload) {
       log::warn!("falha ao emitir {LIMIT_REACHED_EVENT}: {e}");
     }
+    crate::notifications::parental_limit(app, &device.name, app_name); // [notifications]
   }
   if changed || !enforce.is_empty() {
     emit_usage(app);

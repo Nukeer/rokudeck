@@ -501,6 +501,30 @@ export const ptBR = {
       "Gera um .zip na pasta Downloads com os logs, as configurações e os dispositivos conhecidos (MACs mascarados). Anexe-o ao relatar um problema.",
     failed: "Erro: {error}",
   },
+
+  // [notifications]
+  notifications: {
+    title: "Notificações do Windows",
+    description: "Avisos do Windows sobre as TVs, mesmo com o RokuDeck escondido na bandeja.",
+    kindsTitle: "Avisar quando",
+    kinds: {
+      tvPower: "A TV ligar ou desligar",
+      tvPowerHint: "Confere as TVs conhecidas a cada 30 segundos. “Desligou” só é avisado após duas leituras seguidas, para ignorar quedas rápidas do Wi-Fi.",
+      programStart: "Começar outro programa na TV ao vivo",
+      programStartHint: "No sintonizador (antena), avisa quando muda o programa do canal sintonizado. Confere a cada minuto.",
+      sleepTimer: "Timer de desligar",
+      sleepTimerHint: "Aviso antes de disparar e quando o timer dispara.",
+      parentalLimit: "Limite do controle parental",
+      parentalLimitHint: "Quando um app atinge o limite diário e é tirado da tela.",
+    },
+    test: "Enviar notificação de teste",
+    testSending: "Enviando…",
+    testSent: "Notificação de teste enviada.",
+    testFailed: "Erro: {error}",
+    clickHint: "Clicar na notificação traz o RokuDeck para a frente.",
+    devIdentityNote:
+      "Só funciona com o RokuDeck aberto (pode ficar na bandeja). Rodando em desenvolvimento (npm run tauri dev), o Windows mostra as notificações como “Windows PowerShell”, sem o ícone; no app instalado elas aparecem como RokuDeck.",
+  },
 };
 
 export type Dict = typeof ptBR;
