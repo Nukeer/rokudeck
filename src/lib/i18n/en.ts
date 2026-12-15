@@ -315,10 +315,10 @@ export const en: Dict = {
   // [schedules]
   schedules: {
     title: "Schedules",
-    description: "Turns on, turns off, opens an app or tunes a channel at set times.",
+    description: "Turns on, turns off, opens an app, tunes a channel or runs a macro at set times.",
     requirementNote:
       "Only works while RokuDeck is running (it can stay in the tray) and the PC is on. Times missed while the PC is off or asleep are not run afterwards. Turn on “Start with Windows” so you don't have to remember to open the app.",
-    sequenceHint: "To turn on the TV and open an app, create two schedules one minute apart.",
+    sequenceHint: "To turn on the TV and open an app, create two schedules one minute apart, or schedule a macro with the whole sequence.",
     rulesTitle: "Schedules",
     noRules: "No schedules yet. Add one to get started.",
     add: "Add schedule",
@@ -350,6 +350,7 @@ export const en: Dict = {
       home: "Go to Home",
       launchApp: "Open app",
       tuneChannel: "Tune channel",
+      runMacro: "Run macro",
     },
     app: "App",
     appsUnavailable: "Turn on the TV to list the installed apps.",
@@ -371,6 +372,11 @@ export const en: Dict = {
     ok: "OK",
     failed: "Failed",
     runFailed: "Schedule “{name}” failed on {device}: {error}",
+    macro: "Macro",
+    macrosDisabled: "Turn on macros in Settings › Key macros to schedule a macro.",
+    noMacros: "No saved macros: create one on the “Macros” tab to schedule it.",
+    macroMissing: "The macro “{name}” no longer exists: pick another one, or the schedule will fail.",
+    macroOff: "Macros are turned off: this schedule will fail until you turn them on.",
   },
 
   // [shortcuts] (includes start with Windows)
@@ -393,6 +399,9 @@ export const en: Dict = {
     unsupported: "That key can't be used in shortcuts.",
     duplicate: "{shortcut} is already used by “{action}”.",
     active: "Active",
+    macrosTitle: "Macros",
+    macrosHint: "Run the macro on the selected TV, like the “Run” button.",
+    macrosEmpty: "No saved macros yet: create one on the “Macros” tab.",
     actions: {
       playPause: "Play/pause",
       volumeUp: "Volume up",
@@ -410,7 +419,7 @@ export const en: Dict = {
     autostartDescription: "Opens RokuDeck automatically when you sign in to Windows.",
     startMinimized: "Start minimized in the tray",
     startMinimizedHint: "Without opening the window; click the tray icon to show it.",
-    autostartNote: "Parental control, timers and global shortcuts only work while RokuDeck is running.",
+    autostartNote: "Parental control, timers, schedules, macros and global shortcuts only work while RokuDeck is running.",
   },
 
   // [sleepTimer]
@@ -623,7 +632,12 @@ export const en: Dict = {
       sleepTimerHint: "Warning before it goes off and when it goes off.",
       parentalLimit: "Parental control limit",
       parentalLimitHint: "When an app reaches its daily limit and is closed.",
+      scheduleRan: "A schedule fails",
+      scheduleRanHint: "Automatic runs only (“Test now” already shows the result in the window).",
+      macroFinished: "A macro started by a global shortcut finishes",
+      macroFinishedHint: "Finished, cancelled or failed. Scheduled macros are reported as schedules.",
     },
+    scheduleRanSuccess: "Also when it succeeds",
     test: "Send test notification",
     testSending: "Sending…",
     testSent: "Test notification sent.",
