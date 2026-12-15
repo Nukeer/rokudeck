@@ -110,6 +110,28 @@ pub enum Msg {
   DiagnosticsDownloadDirUnavailable,
   DiagnosticsOpenFailed(String),
   DiagnosticsExportFailed(String),
+
+  // --- [notifications] notificações do Windows: variantes aqui ---
+  NotificationFailed(String),
+  NotifyTestTitle,
+  NotifyTestBody,
+  NotifyTvOnTitle,
+  /// (dispositivo)
+  NotifyTvOnBody(String),
+  NotifyTvOffTitle,
+  /// (dispositivo)
+  NotifyTvOffBody(String),
+  NotifyParentalLimitTitle,
+  /// (app, dispositivo)
+  NotifyParentalLimitBody(String, String),
+  NotifySleepTimerTitle,
+  /// (dispositivo, tempo restante já formatado)
+  NotifySleepTimerWarning(String, String),
+  NotifySleepTimerPowerOff(String),
+  NotifySleepTimerHome(String),
+  NotifySleepTimerFailed(String),
+  /// (programa, canal)
+  NotifyProgramStarted(String, String),
 }
 
 /// Escolhe o texto do idioma.
@@ -364,6 +386,54 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::DiagnosticsExportFailed(e) => match lang {
         PtBr => format!("Falha ao exportar os logs: {e}"),
         En => format!("Failed to export logs: {e}"),
+      },
+
+      // --- [notifications]: braços aqui ---
+      Msg::NotificationFailed(e) => match lang {
+        PtBr => format!("Falha ao mostrar a notificação: {e}"),
+        En => format!("Failed to show the notification: {e}"),
+      },
+      Msg::NotifyTestTitle => pick(lang, "RokuDeck", "RokuDeck"),
+      Msg::NotifyTestBody => pick(
+        lang,
+        "As notificações estão funcionando.",
+        "Notifications are working.",
+      ),
+      Msg::NotifyTvOnTitle => pick(lang, "TV ligou", "TV turned on"),
+      Msg::NotifyTvOnBody(d) => match lang {
+        PtBr => format!("{d} foi ligada."),
+        En => format!("{d} was turned on."),
+      },
+      Msg::NotifyTvOffTitle => pick(lang, "TV desligou", "TV turned off"),
+      Msg::NotifyTvOffBody(d) => match lang {
+        PtBr => format!("{d} foi desligada ou saiu da rede."),
+        En => format!("{d} was turned off or left the network."),
+      },
+      Msg::NotifyParentalLimitTitle => pick(lang, "Limite de tempo atingido", "Time limit reached"),
+      Msg::NotifyParentalLimitBody(app, d) => match lang {
+        PtBr => format!("{app} em {d}: o limite diário acabou."),
+        En => format!("{app} on {d}: the daily limit is over."),
+      },
+      Msg::NotifySleepTimerTitle => pick(lang, "Timer de desligar", "Sleep timer"),
+      Msg::NotifySleepTimerWarning(d, time) => match lang {
+        PtBr => format!("{d}: o timer dispara em {time}."),
+        En => format!("{d}: the timer goes off in {time}."),
+      },
+      Msg::NotifySleepTimerPowerOff(d) => match lang {
+        PtBr => format!("{d}: comando de desligar enviado."),
+        En => format!("{d}: power off command sent."),
+      },
+      Msg::NotifySleepTimerHome(d) => match lang {
+        PtBr => format!("{d}: voltou à tela inicial."),
+        En => format!("{d}: went back to the home screen."),
+      },
+      Msg::NotifySleepTimerFailed(d) => match lang {
+        PtBr => format!("{d} não respondeu ao comando do timer."),
+        En => format!("{d} did not respond to the timer command."),
+      },
+      Msg::NotifyProgramStarted(title, ch) => match lang {
+        PtBr => format!("Começou: {title} ({ch})"),
+        En => format!("Started: {title} ({ch})"),
       },
     }
   }
