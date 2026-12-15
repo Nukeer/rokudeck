@@ -34,7 +34,7 @@ use std::sync::Mutex;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 
 use crate::i18n::{Lang, Msg, TrResult};
 use crate::storage;
@@ -55,6 +55,28 @@ pub enum LanguagePref {
   PtBr,
   #[serde(rename = "en")]
   En,
+}
+
+/// Tema da interface (#18).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ThemePref {
+  /// Segue o tema claro/escuro do sistema operacional.
+  #[default]
+  System,
+  Dark,
+  Light,
+}
+
+impl ThemePref {
+  /// Tema nativo da janela (barra de título); `None` segue o sistema.
+  pub fn window_theme(self) -> Option<tauri::Theme> {
+    match self {
+      ThemePref::System => None,
+      ThemePref::Dark => Some(tauri::Theme::Dark),
+      ThemePref::Light => Some(tauri::Theme::Light),
+    }
+  }
 }
 
 /// Todas as configurações. Cada funcionalidade tem UM campo próprio (uma
@@ -101,6 +123,10 @@ pub struct Settings {
   pub shortcuts: crate::shortcuts::ShortcutsSettings,
   /// [sleepTimer] timer de desligamento.
   pub sleep_timer: crate::sleep_timer::SleepTimerSettings,
+
+  /// [theme] Tema da interface: "system" | "dark" | "light".
+  pub theme: ThemePref,
+
   /// [updater] atualização automática.
   pub updater: crate::updater::UpdaterSettings,
 }
@@ -108,7 +134,7 @@ pub struct Settings {
 impl Settings {
   /// Regras que o tipo sozinho não garante. Chamado antes de salvar.
   pub fn validate(&self) -> Result<(), Msg> {
-    // `language` já é validado pelo serde (enum).
+    // `language` e `theme` já são validados pelo serde (enums).
 
     self.autostart.validate()?; // [autostart]
 
@@ -245,6 +271,10 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
     crate::tray::refresh_menu(app, new.lang());
   }
 
+  if old.theme != new.theme {
+    apply_window_theme(app, new.theme); // [theme]
+  }
+
   crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
 
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
@@ -267,6 +297,16 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer); // [sleepTimer]
 
   // [updater]: crate::updater::on_settings_changed(app, &old.updater, &new.updater);
+}
+
+/// [theme] Aplica o tema à barra de título nativa da janela principal (a
+/// interface em si é tematizada pelo frontend, via `data-theme`).
+pub fn apply_window_theme(app: &AppHandle, theme: ThemePref) {
+  if let Some(window) = app.get_webview_window("main")
+    && let Err(e) = window.set_theme(theme.window_theme())
+  {
+    log::warn!("falha ao aplicar o tema da janela: {e}");
+  }
 }
 
 #[tauri::command]
@@ -359,6 +399,18 @@ mod tests {
       Err(Msg::SettingsInvalid(_))
     ));
     assert!(apply_patch(&cur, json!("en")).is_err());
+    // [theme] padrão "system"; só "system" | "dark" | "light".
+    assert_eq!(cur.theme, ThemePref::System);
+    let light = apply_patch(&cur, json!({ "theme": "light" })).unwrap();
+    assert_eq!(light.theme, ThemePref::Light);
+    assert_eq!(
+      serde_json::to_value(&light).unwrap()["theme"],
+      json!("light")
+    );
+    assert_eq!(light.theme.window_theme(), Some(tauri::Theme::Light));
+    assert_eq!(ThemePref::System.window_theme(), None);
+    assert!(apply_patch(&cur, json!({ "theme": "Light" })).is_err());
+    assert!(apply_patch(&cur, json!({ "theme": "sepia" })).is_err());
     // Chaves desconhecidas são ignoradas.
     assert_eq!(apply_patch(&cur, json!({ "nope": 1 })).unwrap(), cur);
   }

@@ -1,1 +1,253 @@
 @import "tailwindcss";
+
+/*
+ * [theme] Design tokens (#18). Components use ONLY these semantic colors
+ * (bg-surface-1, text-fg-muted, border-line, bg-accent-strong, text-danger-fg, ring-focus...),
+ * never the raw zinc/violet palette, so the light theme is just another set of values.
+ *
+ * The dark values are exactly the Tailwind colors the UI used before (zinc/violet/...),
+ * so the dark theme looks identical; the only exception is --fg-subtle, made lighter for
+ * contrast (#17). `data-theme` on <html> is set before the first paint
+ * by the inline script in index.html and kept in sync by src/lib/theme.svelte.ts.
+ * Contrast of the main pairs: `node scripts/check-contrast.mjs`.
+ */
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces, from the window background (0) to raised controls (4). */
+  --surface-0: var(--color-zinc-950);
+  --surface-1: var(--color-zinc-900);
+  --surface-2: var(--color-zinc-800);
+  --surface-3: var(--color-zinc-700);
+  --surface-4: var(--color-zinc-500);
+
+  /* Borders and separators. */
+  --line-faint: var(--color-zinc-900);
+  --line: var(--color-zinc-800);
+  --line-strong: var(--color-zinc-700);
+  --line-stronger: var(--color-zinc-600);
+  /* Off state of switches. */
+  --control-off: var(--color-zinc-700);
+
+  /* Text, from the most to the least emphasized. */
+  --fg-strong: var(--color-zinc-50);
+  --fg: var(--color-zinc-100);
+  --fg-soft: var(--color-zinc-200);
+  --fg-secondary: var(--color-zinc-300);
+  --fg-muted: var(--color-zinc-400);
+  /* [a11y] Lighter than zinc-500 (#17): 4.5:1 on surface-0/1/2 (zinc-500 only reached 3.1-4.1). */
+  --fg-subtle: oklch(65% 0.016 286);
+  --fg-faint: var(--color-zinc-600);
+  --on-accent: var(--color-white);
+
+  /* Accent (violet). */
+  --accent: var(--color-violet-500);
+  --accent-strong: var(--color-violet-600);
+  --accent-soft: var(--color-violet-400);
+  --accent-deep: var(--color-violet-950);
+  --accent-fg: var(--color-violet-300);
+  --accent-fg-strong: var(--color-violet-200);
+  --accent-icon: var(--color-violet-400);
+  --focus: var(--color-violet-400);
+
+  /* Status. */
+  --danger: var(--color-red-500);
+  --danger-strong: var(--color-red-600);
+  --danger-deep: var(--color-red-950);
+  --danger-line: var(--color-red-900);
+  --danger-line-strong: var(--color-red-800);
+  --danger-fg: var(--color-red-300);
+  --danger-fg-strong: var(--color-red-200);
+  --danger-fg-strongest: var(--color-red-100);
+  --danger-fg-muted: var(--color-red-400);
+
+  --warn: var(--color-amber-500);
+  --warn-solid: var(--color-amber-400);
+  --warn-deep: var(--color-amber-950);
+  --warn-line: var(--color-amber-900);
+  --warn-fg: var(--color-amber-300);
+  --warn-fg-strong: var(--color-amber-200);
+  --warn-fg-muted: var(--color-amber-400);
+
+  --success: var(--color-emerald-500);
+  --success-solid: var(--color-emerald-400);
+  --success-deep: var(--color-emerald-950);
+  --success-fg: var(--color-emerald-400);
+  --success-fg-strong: var(--color-emerald-300);
+
+  --info: var(--color-sky-500);
+  --info-fg: var(--color-sky-400);
+  --info-fg-strong: var(--color-sky-300);
+  --info-fg-stronger: var(--color-sky-200);
+
+  /* [history] Usage charts: categorical slots + chart chrome. */
+  --usage-series-1: #338ced;
+  --usage-series-2: #e76624;
+  --usage-series-3: #00a888;
+  --usage-series-4: #d28e05;
+  --usage-series-5: #e24d8b;
+  --usage-series-6: #0aac23;
+  --usage-series-7: #9887ef;
+  --usage-series-8: #eb6263;
+  --usage-other: #71717a;
+  --usage-accent: #8b5cf6;
+  --usage-grid: #27272a;
+  --usage-axis: #52525b;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --surface-0: var(--color-zinc-100);
+  --surface-1: var(--color-white);
+  --surface-2: var(--color-zinc-200);
+  --surface-3: var(--color-zinc-300);
+  --surface-4: var(--color-zinc-400);
+
+  --line-faint: var(--color-zinc-100);
+  --line: var(--color-zinc-200);
+  /* Input/button outlines: >= 3:1 against white and surface-0. */
+  --line-strong: oklch(60% 0.016 286);
+  --line-stronger: var(--color-zinc-500);
+  --control-off: oklch(60% 0.016 286);
+
+  --fg-strong: var(--color-zinc-950);
+  --fg: var(--color-zinc-900);
+  --fg-soft: var(--color-zinc-800);
+  --fg-secondary: var(--color-zinc-700);
+  --fg-muted: var(--color-zinc-600);
+  /* Darker than zinc-500 so it keeps 4.5:1 on surface-0/surface-2. */
+  --fg-subtle: oklch(48% 0.016 286);
+  --fg-faint: var(--color-zinc-400);
+  --on-accent: var(--color-white);
+
+  --accent: var(--color-violet-600);
+  --accent-strong: var(--color-violet-700);
+  --accent-soft: var(--color-violet-500);
+  --accent-deep: var(--color-violet-100);
+  --accent-fg: var(--color-violet-800); /* 4.5:1 also on accent tints (bg-accent/20) */
+  --accent-fg-strong: var(--color-violet-900);
+  --accent-icon: var(--color-violet-600);
+  --focus: var(--color-violet-600);
+
+  --danger: var(--color-red-500);
+  --danger-strong: var(--color-red-600);
+  --danger-deep: var(--color-red-50);
+  --danger-line: var(--color-red-200);
+  --danger-line-strong: var(--color-red-300);
+  --danger-fg: var(--color-red-800); /* 4.5:1 also on danger tints (bg-danger/20) */
+  --danger-fg-strong: var(--color-red-900);
+  --danger-fg-strongest: var(--color-red-950);
+  --danger-fg-muted: var(--color-red-700);
+
+  --warn: var(--color-amber-500);
+  --warn-solid: var(--color-amber-500);
+  --warn-deep: var(--color-amber-50);
+  --warn-line: var(--color-amber-200);
+  --warn-fg: var(--color-amber-800);
+  --warn-fg-strong: var(--color-amber-900);
+  --warn-fg-muted: var(--color-amber-800);
+
+  --success: var(--color-emerald-600);
+  --success-solid: var(--color-emerald-500);
+  --success-deep: var(--color-emerald-50);
+  --success-fg: var(--color-emerald-800);
+  --success-fg-strong: var(--color-emerald-800);
+
+  --info: var(--color-sky-600);
+  --info-fg: var(--color-sky-800);
+  --info-fg-strong: var(--color-sky-800);
+  --info-fg-stronger: var(--color-sky-900);
+
+  --usage-series-1: #257de0;
+  --usage-series-2: #f47230;
+  --usage-series-3: #00b894;
+  --usage-series-4: #f2a600;
+  --usage-series-5: #ee7fac;
+  --usage-series-6: #008a17;
+  --usage-series-7: #6a4ce2;
+  --usage-series-8: #ec4647;
+  --usage-other: #a1a1aa;
+  --usage-accent: #7c3aed;
+  --usage-grid: #e4e4e7;
+  --usage-axis: #a1a1aa;
+}
+
+/* Tailwind colors backed by the tokens: bg-surface-1, text-fg-muted, border-line, ring-focus... */
+@theme inline {
+  --color-surface-0: var(--surface-0);
+  --color-surface-1: var(--surface-1);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-surface-4: var(--surface-4);
+  --color-line-faint: var(--line-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-stronger: var(--line-stronger);
+  --color-control-off: var(--control-off);
+  --color-fg-strong: var(--fg-strong);
+  --color-fg: var(--fg);
+  --color-fg-soft: var(--fg-soft);
+  --color-fg-secondary: var(--fg-secondary);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-faint: var(--fg-faint);
+  --color-on-accent: var(--on-accent);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-deep: var(--accent-deep);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-fg-strong: var(--accent-fg-strong);
+  --color-accent-icon: var(--accent-icon);
+  --color-focus: var(--focus);
+  --color-danger: var(--danger);
+  --color-danger-strong: var(--danger-strong);
+  --color-danger-deep: var(--danger-deep);
+  --color-danger-line: var(--danger-line);
+  --color-danger-line-strong: var(--danger-line-strong);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-fg-strong: var(--danger-fg-strong);
+  --color-danger-fg-strongest: var(--danger-fg-strongest);
+  --color-danger-fg-muted: var(--danger-fg-muted);
+  --color-warn: var(--warn);
+  --color-warn-solid: var(--warn-solid);
+  --color-warn-deep: var(--warn-deep);
+  --color-warn-line: var(--warn-line);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-fg-strong: var(--warn-fg-strong);
+  --color-warn-fg-muted: var(--warn-fg-muted);
+  --color-success: var(--success);
+  --color-success-solid: var(--success-solid);
+  --color-success-deep: var(--success-deep);
+  --color-success-fg: var(--success-fg);
+  --color-success-fg-strong: var(--success-fg-strong);
+  --color-info: var(--info);
+  --color-info-fg: var(--info-fg);
+  --color-info-fg-strong: var(--info-fg-strong);
+  --color-info-fg-stronger: var(--info-fg-stronger);
+}
+
+/*
+ * [a11y] (#17) Visible keyboard focus everywhere: a 2px ring in the focus token. Components may
+ * restyle it (e.g. an inset offset inside scrolling rows) but never remove it.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* [a11y] Respect "reduce motion": no spinners, pings, pulses or slides; state stays readable. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -42,21 +42,21 @@
   }
 
   const iconBtn =
-    "flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:pointer-events-none disabled:opacity-30";
+    "flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
 </script>
 
 <SettingsSection title={t("deviceNames.sectionTitle")} description={t("deviceNames.sectionDescription")} icon="tv">
   {#if rows.length === 0}
-    <p class="text-xs text-zinc-500">{t("deviceNames.none")}</p>
+    <p class="text-xs text-fg-subtle">{t("deviceNames.none")}</p>
   {:else}
     <ul class="space-y-2">
       {#each rows as row, i (row.serial)}
         {@const hidden = isHidden(row.serial)}
-        <li class="rounded-xl border border-zinc-800 bg-zinc-950/60 p-2.5 {hidden ? 'opacity-70' : ''}">
+        <li class="rounded-xl border border-line bg-surface-0/60 p-2.5 {hidden ? 'opacity-70' : ''}">
           <div class="flex items-center gap-2">
             <div class="flex shrink-0 flex-col">
               <button
-                class="{iconBtn} h-5"
+                class="{iconBtn} h-6"
                 title={t("deviceNames.moveUp")}
                 aria-label={`${t("deviceNames.moveUp")}: ${displayName(row)}`}
                 disabled={i === 0}
@@ -65,7 +65,7 @@
                 <Icon name="up" class="size-3.5" />
               </button>
               <button
-                class="{iconBtn} h-5"
+                class="{iconBtn} h-6"
                 title={t("deviceNames.moveDown")}
                 aria-label={`${t("deviceNames.moveDown")}: ${displayName(row)}`}
                 disabled={i === rows.length - 1}
@@ -74,10 +74,10 @@
                 <Icon name="down" class="size-3.5" />
               </button>
             </div>
-            <Icon name={row.isTv ? "tv" : "box"} class="size-4 shrink-0 text-zinc-500" />
+            <Icon name={row.isTv ? "tv" : "box"} class="size-4 shrink-0 text-fg-subtle" />
             <div class="min-w-0 flex-1">
               <input
-                class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-violet-500 focus:outline-none"
+                class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-sm text-fg placeholder:text-fg-subtle focus:border-accent"
                 value={aliasOf(row.serial) ?? ""}
                 placeholder={row.name}
                 maxlength={MAX_ALIAS_CHARS}
@@ -85,27 +85,27 @@
                 onchange={(e) => onAlias(e, row)}
                 onkeydown={(e) => e.key === "Enter" && e.currentTarget.blur()}
               />
-              <p class="mt-0.5 truncate text-[11px] text-zinc-500">
+              <p class="mt-0.5 truncate text-[11px] text-fg-subtle">
                 {t("deviceNames.originalName", { name: row.name })}{row.model ? ` · ${row.model}` : ""} ·
-                <span class={row.online ? "text-emerald-400" : ""}>{row.online ? t("deviceNames.online") : t("deviceNames.offline")}</span>
+                <span class={row.online ? "text-success-fg" : ""}>{row.online ? t("deviceNames.online") : t("deviceNames.offline")}</span>
               </p>
             </div>
-            <label class="flex shrink-0 items-center gap-1.5 text-[11px] text-zinc-400">
+            <label class="flex shrink-0 items-center gap-1.5 text-[11px] text-fg-muted">
               {t("deviceNames.hiddenLabel")}
               <Toggle checked={hidden} label={`${t("deviceNames.hiddenLabel")}: ${displayName(row)}`} onchange={(v) => setHidden(row.serial, v)} />
             </label>
             {#if confirming === row.serial}
               <div class="flex shrink-0 items-center gap-1">
-                <button class="rounded-lg bg-red-600 px-2 py-1 text-[11px] font-medium text-white hover:bg-red-500" onclick={() => forget(row)}>
+                <button class="rounded-lg bg-danger-strong px-2 py-1 text-[11px] font-medium text-on-accent hover:bg-danger" onclick={() => forget(row)}>
                   {t("deviceNames.forgetConfirm")}
                 </button>
-                <button class="rounded-lg px-2 py-1 text-[11px] text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100" onclick={() => (confirming = null)}>
+                <button class="rounded-lg px-2 py-1 text-[11px] text-fg-muted hover:bg-surface-2 hover:text-fg" onclick={() => (confirming = null)}>
                   {t("deviceNames.forgetCancel")}
                 </button>
               </div>
             {:else}
               <button
-                class="{iconBtn} hover:text-red-300"
+                class="{iconBtn} hover:text-danger-fg"
                 title={t("deviceNames.forgetTitle")}
                 aria-label={`${t("deviceNames.forget")}: ${displayName(row)}`}
                 onclick={() => (confirming = row.serial)}
@@ -115,7 +115,7 @@
             {/if}
           </div>
           {#if confirming === row.serial}
-            <p class="mt-1.5 text-[11px] text-amber-300/90">{t("deviceNames.forgetTitle")}. {t("deviceNames.forgetNote")}</p>
+            <p class="mt-1.5 text-[11px] text-warn-fg/90">{t("deviceNames.forgetTitle")}. {t("deviceNames.forgetNote")}</p>
           {/if}
         </li>
       {/each}

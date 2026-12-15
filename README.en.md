@@ -34,7 +34,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **Preview of what is on**: app in use, state (playing, paused, loading), progress bar, elapsed and remaining time. On live TV, it shows the channel, program name, description, rating and signal quality.
 - **Full remote control**: directional pad, OK, back, home, replay, options (*), media, volume, power (with separate on and off options), search and “find remote”. Roku TVs also get channel +/- and input selection (Antenna, HDMI 1 to 4, AV).
 - **Hold to repeat**: arrows, rewind/fast forward and volume repeat while the button or key is held down.
-- **Keyboard shortcuts** (active when the cursor is not in a text field):
+- **Keyboard shortcuts** (active when focus is not in a text field, in an open dialog/popover or on a keyboard-focused control where the key has its own meaning, such as `Enter`/`Space` on a button or the arrows on the tabs; the rule lives in `src/lib/keys.ts`):
 
   | Key | Action |
   | --- | --- |
@@ -49,6 +49,8 @@ The screenshots show the interface in Portuguese; the app is also available in E
   | `R` | Instant replay |
   | `I` | Options (*) |
 
+- **Light, dark or system theme**: in **Settings › Appearance**; “System” follows Windows live, title bar included.
+- **Accessibility**: full keyboard navigation (`Tab`, arrows in the tabs and segmented controls, `Esc` closes panels and returns focus to what opened them), always-visible focus, accessible names on icon-only buttons, announcements read by screen readers, WCAG AA contrast in both themes and reduced animations when Windows asks for less motion.
 - **Sending text**: a field to send text to the TV search and a **typing mode** that forwards every key you type to the TV (`Esc` leaves the mode).
 - **Apps**: grid with the installed apps and their icons; one click opens the app.
 - **Global search**: opens the Roku search already filled in, across all apps or in a specific app (with an option to open the content directly).

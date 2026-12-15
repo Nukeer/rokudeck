@@ -7,7 +7,7 @@
 
 <SettingsSection title={t("onboarding.reopenTitle")} description={t("onboarding.reopenDescription")} icon="help">
   <button
-    class="rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:border-violet-500 hover:text-white"
+    class="rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:border-accent hover:text-fg-strong"
     onclick={() => onboarding.show(0)}
   >
     {t("onboarding.reopenButton")}

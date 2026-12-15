@@ -3,8 +3,10 @@
   import RemoteButton from "./RemoteButton.svelte";
   import Icon from "./Icon.svelte";
   import { t } from "../i18n/index.svelte";
+  import { dismissible } from "../a11y"; // [a11y]
 
   let powerMenu = $state(false);
+  let powerTrigger = $state<HTMLButtonElement | null>(null);
   const isTv = $derived(remote.selected?.isTv ?? false);
 
   const inputs = $derived([
@@ -17,15 +19,18 @@
   ] as const);
 </script>
 
-<section class="flex flex-col gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-4">
+<section class="flex flex-col gap-3 rounded-3xl border border-line bg-surface-1/70 p-4" aria-label={t("remote.title")}>
   <!-- Power / Back / Home -->
   <div class="grid grid-cols-3 gap-2">
-    <div class="relative">
+    <div class="relative" use:dismissible={{ open: powerMenu, trigger: powerTrigger, onclose: () => (powerMenu = false) }}>
       <div class="flex">
         <RemoteButton key="Power" label={t("remote.power")} icon="power" variant="danger" class="h-11 flex-1 rounded-r-none" />
         <button
+          bind:this={powerTrigger}
           type="button"
-          class="flex h-11 w-5 items-center justify-center rounded-r-xl border-l border-zinc-900 bg-zinc-800 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-200"
+          aria-expanded={powerMenu}
+          aria-controls="power-menu"
+          class="flex h-11 w-6 items-center justify-center rounded-r-xl border-l border-line-faint bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg-soft"
           aria-label={t("remote.morePower")}
           title={t("remote.morePower")}
           onclick={() => (powerMenu = !powerMenu)}
@@ -36,18 +41,21 @@
       {#if powerMenu}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="absolute top-12 left-0 z-20 w-36 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl"
+          id="power-menu"
+          role="group"
+          aria-label={t("remote.morePower")}
+          class="absolute top-12 left-0 z-20 w-36 overflow-hidden rounded-xl border border-line-strong bg-surface-1 shadow-xl"
           onmouseleave={() => (powerMenu = false)}
         >
           <button
-            class="block w-full px-3 py-2 text-left text-sm text-zinc-200 hover:bg-zinc-800"
+            class="block w-full px-3 py-2 text-left text-sm text-fg-soft hover:bg-surface-2"
             onclick={() => {
               powerMenu = false;
               remote.press("PowerOn");
             }}>{t("common.powerOn")}</button
           >
           <button
-            class="block w-full px-3 py-2 text-left text-sm text-zinc-200 hover:bg-zinc-800"
+            class="block w-full px-3 py-2 text-left text-sm text-fg-soft hover:bg-surface-2"
             onclick={() => {
               powerMenu = false;
               remote.press("PowerOff");
@@ -61,7 +69,7 @@
   </div>
 
   <!-- D-pad -->
-  <div class="mx-auto grid size-44 grid-cols-3 grid-rows-3 gap-1 rounded-full bg-zinc-800/60 p-2">
+  <div class="mx-auto grid size-44 grid-cols-3 grid-rows-3 gap-1 rounded-full bg-surface-2/60 p-2">
     <div></div>
     <RemoteButton key="Up" label={t("remote.up")} icon="up" variant="ghost" class="h-full rounded-full" />
     <div></div>

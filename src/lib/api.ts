@@ -375,6 +375,7 @@ const mockPrograms: Record<string, Omit<ActiveTvChannel, "number" | "name">> = {
 const MOCK_SETTINGS_KEY = "rokudeck:mockSettings";
 const MOCK_EXPIRED_TIMER_KEY = "rokudeck:mockExpiredTimer";
 const MOCK_LANGUAGES = ["auto", "pt-BR", "en"];
+const MOCK_THEMES = ["system", "dark", "light"]; // [theme]
 
 function isObject(v: unknown): v is Record<string, unknown> {
   return v != null && typeof v === "object" && !Array.isArray(v);
@@ -395,9 +396,13 @@ function mockSettings(): Record<string, unknown> {
   try {
     const raw = JSON.parse(localStorage.getItem(MOCK_SETTINGS_KEY) ?? "{}");
     const s = isObject(raw) ? raw : {};
-    return { ...s, language: MOCK_LANGUAGES.includes(s.language as string) ? s.language : "auto" };
+    return {
+      ...s,
+      language: MOCK_LANGUAGES.includes(s.language as string) ? s.language : "auto",
+      theme: MOCK_THEMES.includes(s.theme as string) ? s.theme : "system", // [theme]
+    };
   } catch {
-    return { language: "auto" };
+    return { language: "auto", theme: "system" };
   }
 }
 
@@ -767,6 +772,8 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const next = mergePatch(mockSettings(), args.patch) as Record<string, unknown>;
       next.language ??= "auto";
       if (!MOCK_LANGUAGES.includes(next.language as string)) throw new Error(`Configuração inválida: ${next.language}`);
+      next.theme ??= "system"; // [theme]
+      if (!MOCK_THEMES.includes(next.theme as string)) throw new Error(`Configuração inválida: ${next.theme}`);
       mockEnsureToken(next); // [integrations]
       localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
       setTimeout(mockRealtimeSync); // [realtime]
