@@ -12,6 +12,8 @@ mod wol;
 mod autostart; // [autostart]
 
 mod diagnostics; // [diagnostics]
+
+mod history; // [history]
 mod onboarding; // [onboarding]
 
 mod macros; // [macros]
@@ -34,6 +36,8 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 /// do desligamento/saída da sessão (`WM_ENDSESSION`, tratado pelo tao) — e em
 /// "Sair" na bandeja.
 pub(crate) fn persist_on_exit(app: &AppHandle) {
+  history::flush(app); // [history]
+
   parental::flush(app); // [parental]
 
   sleep_timer::persist(app); // [sleepTimer]
@@ -68,6 +72,8 @@ pub fn run() {
       diagnostics::init(app.handle()); // [diagnostics] nível do log, hook de panic, versão/SO
 
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
+
+      history::init(app.handle()); // [history]
 
       macros::init(app.handle()); // [macros]
       notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
@@ -139,6 +145,10 @@ pub fn run() {
       diagnostics::log_frontend,
       diagnostics::open_log_folder,
       diagnostics::export_logs,
+      // [history]
+      history::get_usage_history,
+      history::clear_usage_history,
+      history::export_usage_history_csv,
       // [macros]
       macros::commands::run_macro,
       macros::commands::cancel_macro,
