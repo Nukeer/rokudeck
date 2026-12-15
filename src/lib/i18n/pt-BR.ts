@@ -39,6 +39,8 @@ export const ptBR = {
       'Na Roku, abra <strong class="text-fg-soft">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e deixe ativado (de preferência em “Permissivo”).',
   },
   devices: {
+    listLabel: "Dispositivos",
+    online: "Respondendo",
     scanning: "Procurando na rede…",
     count_one: "{count} dispositivo",
     count_other: "{count} dispositivos",
@@ -125,6 +127,7 @@ export const ptBR = {
     note: "Setas, retroceder/avançar e volume repetem enquanto segurados (teclado ou botão). Funcionam quando o cursor não está num campo de texto.",
   },
   remote: {
+    title: "Controle remoto",
     power: "Ligar/desligar",
     morePower: "Mais opções de energia",
     back: "Voltar",

@@ -31,6 +31,8 @@ export const en: Dict = {
       'On the Roku, open <strong class="text-fg-soft">Settings › System › Advanced system settings › Control by mobile apps</strong> and keep it enabled (preferably “Permissive”).',
   },
   devices: {
+    listLabel: "Devices",
+    online: "Responding",
     scanning: "Searching the network…",
     count_one: "{count} device",
     count_other: "{count} devices",
@@ -117,6 +119,7 @@ export const en: Dict = {
     note: "Arrows, rewind/fast forward and volume repeat while held (keyboard or button). They work when the cursor is not in a text field.",
   },
   remote: {
+    title: "Remote control",
     power: "Power",
     morePower: "More power options",
     back: "Back",

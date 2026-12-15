@@ -97,7 +97,7 @@
       {#if i % labelEvery === 0 || stacks.length <= 7}
         <text x={bx + barW / 2} y={H - 6} text-anchor="middle" class="fill-fg-subtle text-[10px] tabular-nums">{dayLabel(stack.day)}</text>
       {/if}
-      <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+      <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
       <rect
         x={PAD.left + band * i}
         y={PAD.top}
@@ -107,12 +107,19 @@
         tabindex="0"
         role="img"
         aria-label="{longDay(stack.day)}: {formatDuration(stack.total)}"
-        class="cursor-default outline-none focus-visible:stroke-accent-soft"
+        class="cursor-default outline-none focus-visible:stroke-focus"
         stroke-width="1.5"
         onpointerenter={() => (active = i)}
         onpointerleave={() => (active = null)}
         onfocus={() => (active = i)}
         onblur={() => (active = null)}
+        onkeydown={(e) => {
+          // [a11y] Esc hides the tooltip (WCAG 1.4.13) without reaching the TV.
+          if (e.key === "Escape" && active != null) {
+            e.preventDefault();
+            active = null;
+          }
+        }}
       />
     {/each}
   </svg>

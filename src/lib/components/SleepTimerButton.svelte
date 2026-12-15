@@ -18,6 +18,7 @@
   let custom = $state<number | null>(null);
   let busy = $state(false);
   let root = $state<HTMLElement | null>(null);
+  let trigger = $state<HTMLButtonElement | null>(null);
 
   const cfg = $derived(sleepTimerSettings());
   const timer = $derived(sleepTimers.bySerial(serial));
@@ -47,7 +48,7 @@
     busy = false;
     if (ok) {
       custom = null;
-      open = false;
+      close();
     }
   }
 
@@ -61,10 +62,21 @@
     if (open && root && !root.contains(e.target as Node)) open = false;
   }
 
-  // Keys inside the popover must not reach App.svelte's global handler (it would send them to the TV).
+  /** Closes the popover; focus goes back to the button if it was inside (#17). */
+  function close() {
+    const inside = root?.contains(document.activeElement);
+    open = false;
+    if (inside) trigger?.focus();
+  }
+
+  // Keys inside the open popover must not reach App.svelte's global handler (it would send them to the TV).
   function onKeydown(e: KeyboardEvent) {
+    if (!open) return;
     e.stopPropagation();
-    if (e.key === "Escape") open = false;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      close();
+    }
   }
 </script>
 
@@ -74,6 +86,7 @@
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="relative ml-auto shrink-0" bind:this={root} onkeydown={onKeydown}>
     <button
+      bind:this={trigger}
       class="flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs transition-colors {timer
         ? 'bg-warn/15 text-warn-fg hover:bg-warn/25'
         : 'bg-surface-2 text-fg-secondary hover:bg-surface-3 hover:text-fg'}"
@@ -81,6 +94,7 @@
       aria-label={t("sleepTimer.button")}
       aria-haspopup="dialog"
       aria-expanded={open}
+      aria-controls="sleep-timer-popover-{serial}"
       onclick={() => (open = !open)}
     >
       <Icon name="timer" class="size-3.5" />
@@ -91,6 +105,7 @@
 
     {#if open}
       <div
+        id="sleep-timer-popover-{serial}"
         role="dialog"
         aria-label={t("sleepTimer.popoverTitle")}
         class="absolute top-full right-0 z-30 mt-2 w-72 rounded-xl border border-line-strong bg-surface-1 p-3 shadow-2xl"
@@ -150,7 +165,7 @@
             aria-label={t("sleepTimer.custom")}
             title={customInvalid ? t("sleepTimer.invalidMinutes") : t("sleepTimer.custom")}
             bind:value={custom}
-            class="min-w-0 flex-1 rounded-lg border bg-surface-0 px-2 py-1.5 text-xs text-fg focus:outline-none {customInvalid
+            class="min-w-0 flex-1 rounded-lg border bg-surface-0 px-2 py-1.5 text-xs text-fg {customInvalid
               ? 'border-danger/60'
               : 'border-line-strong focus:border-accent'}"
           />

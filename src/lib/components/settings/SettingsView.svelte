@@ -33,7 +33,11 @@
 
   import DiagnosticsSection from "./DiagnosticsSection.svelte"; // [diagnostics]
 
+  import { focusTrap } from "../../a11y"; // [a11y]
+
   const close = () => (settings.panelOpen = false);
+  // [a11y] Focus goes back to the gear button (or whatever opened the panel) on close.
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   function autofocus(node: HTMLElement) {
     node.focus();
@@ -47,6 +51,7 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="settings-title"
+    use:focusTrap={opener}
     class="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface-0 shadow-2xl"
   >
     <header class="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
