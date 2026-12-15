@@ -88,7 +88,7 @@ O RokuDeck não tem conta, anúncios nem telemetria. Configurações, dispositiv
 - **GitHub**: verificação de atualizações (`latest.json` do último release) e download do instalador ao atualizar. Dá para desligar em **Configurações › Atualizações**.
 - **Opcionais, desligadas por padrão**: o broker MQTT que você configurar e a API local, que só escuta em `127.0.0.1` a não ser que você libere a rede local.
 
-O backend valida tudo o que vem da interface, da API e do MQTT antes de falar com a TV. Detalhes de segurança da API em [docs/api.md](docs/api.md).
+O backend valida tudo o que vem da interface, da API e do MQTT antes de falar com a TV. Os logs nunca registram o token da API nem as credenciais do MQTT, e o `.zip` de **Configurações › Diagnóstico › Exportar logs** sai com os endereços MAC e esses segredos mascarados. Detalhes de segurança da API em [docs/api.md](docs/api.md).
 
 ## Limitações
 

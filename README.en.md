@@ -88,7 +88,7 @@ RokuDeck has no account, no ads and no telemetry. Settings, devices, history and
 - **GitHub**: update checks (the latest release's `latest.json`) and the installer download when updating. You can turn it off in **Settings › Updates**.
 - **Optional, off by default**: the MQTT broker you configure and the local API, which only listens on `127.0.0.1` unless you open it to the local network.
 
-The backend validates everything coming from the interface, the API and MQTT before talking to the TV. API security details in [docs/api.md](docs/api.md#english).
+The backend validates everything coming from the interface, the API and MQTT before talking to the TV. The logs never record the API token or the MQTT credentials, and the `.zip` from **Settings › Diagnostics › Export logs** has MAC addresses and those secrets masked. API security details in [docs/api.md](docs/api.md#english).
 
 ## Limitations
 

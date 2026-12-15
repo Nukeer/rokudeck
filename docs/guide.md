@@ -226,7 +226,7 @@ Routes, topics and examples in [api.md](api.md#english).
 
 ### Diagnostics
 
-**Detailed logs** records more detail (use it only while investigating a problem). **Open log folder** shows the folder in Explorer. **Export logs** creates a `.zip` in the Downloads folder with the logs, settings and known devices (MAC addresses masked), to attach to an issue. If you use the local API or MQTT, first read [the note about the token and password](faq.en.md#how-do-i-export-the-logs-to-report-a-problem).
+**Detailed logs** records more detail (use it only while investigating a problem). **Open log folder** shows the folder in Explorer. **Export logs** creates a `.zip` in the Downloads folder with the logs, settings and known devices, to attach to an issue. MAC addresses and secrets (local API token, MQTT user name and password) are masked; still, take a quick look before attaching it to a public issue ([details](faq.en.md#how-do-i-export-the-logs-to-report-a-problem)).
 
 ### Setup guide
 

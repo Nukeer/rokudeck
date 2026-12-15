@@ -226,7 +226,7 @@ Rotas, tópicos e exemplos em [api.md](api.md).
 
 ### Diagnóstico
 
-**Logs detalhados** grava mais detalhes (use só enquanto investiga um problema). **Abrir pasta de logs** mostra a pasta no Explorer. **Exportar logs** gera um `.zip` na pasta Downloads com os logs, as configurações e os dispositivos conhecidos (com os endereços MAC mascarados), para anexar a uma issue. Se você usa a API local ou o MQTT, leia antes [o aviso sobre o token e a senha](faq.md#como-exportar-os-logs-para-relatar-um-problema).
+**Logs detalhados** grava mais detalhes (use só enquanto investiga um problema). **Abrir pasta de logs** mostra a pasta no Explorer. **Exportar logs** gera um `.zip` na pasta Downloads com os logs, as configurações e os dispositivos conhecidos, para anexar a uma issue. Os endereços MAC e os segredos (token da API local, usuário e senha do MQTT) saem mascarados; mesmo assim, dê uma olhada rápida antes de anexar a uma issue pública ([detalhes](faq.md#como-exportar-os-logs-para-relatar-um-problema)).
 
 ### Assistente de configuração
 

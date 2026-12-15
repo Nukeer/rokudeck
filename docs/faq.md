@@ -125,10 +125,10 @@ Para recomeçar do zero: encerre o RokuDeck (**Sair** no menu da bandeja), apagu
 ## Como exportar os logs para relatar um problema?
 
 1. Se o problema for intermitente, ligue **Configurações › Diagnóstico › Logs detalhados** e reproduza o problema.
-2. Clique em **Exportar logs**. É gerado um `RokuDeck-logs-AAAAMMDD-HHMM.zip` na pasta Downloads, com os logs, as configurações (`settings.json`) e os dispositivos conhecidos (endereços MAC mascarados).
+2. Clique em **Exportar logs**. É gerado um `RokuDeck-logs-AAAAMMDD-HHMM.zip` na pasta Downloads, com os logs, as configurações (`settings.json`) e os dispositivos conhecidos. Os endereços MAC e os segredos (token da API local, usuário e senha do MQTT) saem mascarados como `***`.
 3. Anexe o `.zip` a uma [issue](https://github.com/Nukeer/rokudeck/issues) e desligue os **Logs detalhados**.
 
-> **Atenção:** se você usa a API local ou o MQTT, o `settings.json` dentro do `.zip` contém o token da API e a senha do broker. Antes de anexar a uma issue pública, abra o `.zip` e apague esses valores (campos `token` e `password`), ou gere um novo token depois (**Gerar novo token**) e troque a senha do broker. O arquivo de log em si nunca registra esses segredos.
+Mesmo com o mascaramento, vale dar uma olhada rápida no conteúdo antes de anexar a uma issue pública (nomes das TVs e IPs da rede local continuam lá).
 
 **Abrir pasta de logs** mostra os arquivos no Explorer, se você preferir olhar antes.
 

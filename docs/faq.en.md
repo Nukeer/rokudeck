@@ -125,10 +125,10 @@ To start over: quit RokuDeck (**Quit** in the tray menu), delete the `%APPDATA%\
 ## How do I export the logs to report a problem?
 
 1. If the problem is intermittent, turn on **Settings › Diagnostics › Detailed logs** and reproduce it.
-2. Click **Export logs**. A `RokuDeck-logs-YYYYMMDD-HHMM.zip` is created in the Downloads folder, with the logs, the settings (`settings.json`) and the known devices (MAC addresses masked).
+2. Click **Export logs**. A `RokuDeck-logs-YYYYMMDD-HHMM.zip` is created in the Downloads folder, with the logs, the settings (`settings.json`) and the known devices. MAC addresses and secrets (local API token, MQTT user name and password) are masked as `***`.
 3. Attach the `.zip` to an [issue](https://github.com/Nukeer/rokudeck/issues) and turn **Detailed logs** off.
 
-> **Warning:** if you use the local API or MQTT, the `settings.json` inside the `.zip` contains the API token and the broker password. Before attaching it to a public issue, open the `.zip` and delete those values (the `token` and `password` fields), or generate a new token afterwards (**Generate new token**) and change the broker password. The log file itself never records these secrets.
+Even with the masking, take a quick look at the contents before attaching it to a public issue (TV names and local network IPs are still there).
 
 **Open log folder** shows the files in Explorer, if you prefer to look first.
 
