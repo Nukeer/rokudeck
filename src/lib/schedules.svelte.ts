@@ -6,6 +6,7 @@ import type { NextScheduleRun, ScheduleRun } from "./api";
 import { t } from "./i18n/index.svelte";
 import { settings, updateSettings, type SettingsPatch } from "./settings.svelte";
 import { toasts } from "./stores.svelte";
+import { displayNameFor } from "./devices.svelte"; // [devices]
 
 /** Rule that applies to every known device ("sintonizar canal": only TVs). */
 export const ALL_DEVICES = "*";
@@ -85,7 +86,7 @@ class SchedulesStore {
       this.history = [run, ...this.history].slice(0, 20);
       if (!run.ok) {
         toasts.push(
-          t("schedules.runFailed", { name: run.ruleName, device: run.deviceName, error: run.error ?? "" }),
+          t("schedules.runFailed", { name: run.ruleName, device: displayNameFor(run.serial, run.deviceName), error: run.error ?? "" }),
           "error",
           8000,
         );

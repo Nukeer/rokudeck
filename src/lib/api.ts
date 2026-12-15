@@ -771,6 +771,24 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
       return `C:\\Users\\demo\\Downloads\\RokuDeck-logs-${stamp}.zip` as T;
     }
+    // [devices] forget: drops it from the known devices and its nickname/order/hidden entries.
+    case "forget_device": {
+      const serial = String(args.serial);
+      const i = mockKnown.findIndex((d) => d.serial === serial);
+      if (i >= 0) mockKnown.splice(i, 1);
+      const s = mockSettings();
+      const dev = (isObject(s.devices) ? s.devices : {}) as { order?: string[]; hidden?: string[] };
+      const next = mergePatch(s, {
+        devices: {
+          aliases: { [serial]: null },
+          order: (dev.order ?? []).filter((x) => x !== serial && mockKnown.some((k) => k.serial === x)),
+          hidden: (dev.hidden ?? []).filter((x) => x !== serial),
+        },
+      });
+      localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
+      console.info("[mock] forget_device", args);
+      return next as T;
+    }
     // [notifications]
     case "send_test_notification":
       console.info("[mock] send_test_notification");
@@ -858,6 +876,9 @@ export const logFrontend = (level: FrontendLogLevel, message: string) => run<voi
 export const openLogFolder = () => run<void>("open_log_folder");
 /** Zips the logs into the Downloads folder, reveals it in Explorer and returns its path. */
 export const exportLogs = () => run<string>("export_logs");
+
+// [devices] nicknames / order / hidden live in settings.devices; this also forgets the device.
+export const forgetDevice = (serial: string) => run<Settings>("forget_device", { serial });
 
 // [notifications]
 export const sendTestNotification = () => run<void>("send_test_notification");

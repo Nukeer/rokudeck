@@ -4,6 +4,7 @@
   import Icon from "./Icon.svelte";
   import { formatDateTime } from "../format";
   import { t } from "../i18n/index.svelte";
+  import DeviceNameHeading from "./DeviceNameHeading.svelte"; // [devices]
 
   let { device }: { device: KnownDevice } = $props();
 
@@ -14,8 +15,8 @@
 
 <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
   <div class="mb-4 flex items-start justify-between gap-3">
-    <div class="min-w-0">
-      <h2 class="truncate text-lg font-semibold text-zinc-50">{device.name}</h2>
+    <div class="min-w-0 flex-1">
+      <DeviceNameHeading {device} /><!-- [devices] -->
       <p class="truncate text-xs text-zinc-500">{device.model} · {t("offline.lastIp", { ip: device.lastIp })}</p>
     </div>
     <span class="flex shrink-0 items-center gap-1.5 rounded-full bg-zinc-800 px-2.5 py-1 text-xs text-zinc-400">

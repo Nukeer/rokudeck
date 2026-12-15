@@ -23,6 +23,7 @@
   } from "../../schedules.svelte";
   import { remote, toasts } from "../../stores.svelte";
   import Icon from "../Icon.svelte";
+  import { displayNameFor, pickerList } from "../../devices.svelte"; // [devices]
   import Toggle from "../Toggle.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -95,9 +96,9 @@
   function deviceName(serial: string): string {
     if (serial === ALL_DEVICES) return t("schedules.allTvs");
     return (
-      known.find((k) => k.serial === serial)?.name ??
+      displayNameFor(serial, known.find((k) => k.serial === serial)?.name ??
       remote.devices.find((d) => d.serial === serial)?.name ??
-      t("schedules.unknownTv")
+      t("schedules.unknownTv"))
     );
   }
 
@@ -292,8 +293,8 @@
               <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.tv")}</span>
               <select class={field} value={rule.serial} onchange={(e) => onSerial(rule, e.currentTarget.value)}>
                 <option value={ALL_DEVICES}>{t("schedules.allTvs")}</option>
-                {#each known as k (k.serial)}
-                  <option value={k.serial}>{k.name}</option>
+                {#each pickerList(known, rule.serial) as k (k.serial)}
+                  <option value={k.serial}>{deviceName(k.serial)}</option>
                 {/each}
                 {#if rule.serial !== ALL_DEVICES && !known.some((k) => k.serial === rule.serial)}
                   <option value={rule.serial}>{deviceName(rule.serial)}</option>
@@ -438,7 +439,7 @@
               />
               <div class="min-w-0 flex-1">
                 <p class="truncate text-zinc-300">
-                  {h.ruleName}<span class="text-zinc-500">{` · ${h.deviceName}`}</span>
+                  {h.ruleName}<span class="text-zinc-500">{` · ${displayNameFor(h.serial, h.deviceName)}`}</span>
                 </p>
                 <p class="truncate text-[11px] {h.ok ? 'text-zinc-500' : 'text-red-300'}">
                   <span class="tabular-nums">{historyFormat.format(h.at)}</span>

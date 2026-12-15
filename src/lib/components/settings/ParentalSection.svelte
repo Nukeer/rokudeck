@@ -19,6 +19,7 @@
   } from "../../parental.svelte";
   import { remote } from "../../stores.svelte";
   import Icon from "../Icon.svelte";
+  import { displayNameFor, pickerList } from "../../devices.svelte"; // [devices]
   import Toggle from "../Toggle.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -75,9 +76,9 @@
   function deviceName(serial: string): string {
     if (serial === ALL_TVS) return t("parental.allTvs");
     return (
-      known.find((k) => k.serial === serial)?.name ??
+      displayNameFor(serial, known.find((k) => k.serial === serial)?.name ??
       remote.devices.find((d) => d.serial === serial)?.name ??
-      t("parental.unknownTv")
+      t("parental.unknownTv"))
     );
   }
 
@@ -217,8 +218,8 @@
           <span class="mb-1 block text-[11px] text-zinc-500">{t("parental.tv")}</span>
           <select class={smallSelect} value={draftSerial} onchange={(e) => onDraftSerial(e.currentTarget.value)}>
             <option value={ALL_TVS}>{t("parental.allTvs")}</option>
-            {#each known as k (k.serial)}
-              <option value={k.serial}>{k.name}</option>
+            {#each pickerList(known, draftSerial) as k (k.serial)}
+              <option value={k.serial}>{deviceName(k.serial)}</option>
             {/each}
           </select>
         </label>
@@ -323,7 +324,7 @@
         <li class="group">
           <div class="flex items-center gap-2 text-xs">
             <span class="min-w-0 flex-1 truncate text-zinc-200">
-              {u.appName}<span class="text-zinc-500"> · {u.deviceName}</span>
+              {u.appName}<span class="text-zinc-500"> · {displayNameFor(u.serial, u.deviceName)}</span>
             </span>
             <span class="shrink-0 tabular-nums {reached ? 'text-red-300' : 'text-zinc-400'}">
               {reached ? `${t("parental.usageReached")} · ` : ""}{t("parental.usageOf", {
@@ -333,8 +334,8 @@
             </span>
             <button
               class="flex size-6 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:opacity-100"
-              title={t("parental.resetUsageRow", { app: u.appName, device: u.deviceName })}
-              aria-label={t("parental.resetUsageRow", { app: u.appName, device: u.deviceName })}
+              title={t("parental.resetUsageRow", { app: u.appName, device: displayNameFor(u.serial, u.deviceName) })}
+              aria-label={t("parental.resetUsageRow", { app: u.appName, device: displayNameFor(u.serial, u.deviceName) })}
               onclick={() => parental.reset(u.serial, u.appId)}
             >
               <Icon name="refresh" class="size-3.5" />
@@ -343,7 +344,7 @@
           <div
             class="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-800"
             role="meter"
-            aria-label={`${u.appName} · ${u.deviceName}`}
+            aria-label={`${u.appName} · ${displayNameFor(u.serial, u.deviceName)}`}
             aria-valuemin={0}
             aria-valuemax={u.limitSecs}
             aria-valuenow={Math.min(u.secondsToday, u.limitSecs)}

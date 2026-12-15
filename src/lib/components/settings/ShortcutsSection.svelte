@@ -19,6 +19,7 @@
     type ShortcutAction,
   } from "../../shortcuts.svelte";
   import Toggle from "../Toggle.svelte";
+  import { displayName } from "../../devices.svelte"; // [devices]
   import SettingsSection from "./SettingsSection.svelte";
 
   const sc = $derived(settings.value.shortcuts);
@@ -29,7 +30,7 @@
   const targetName = $derived.by(() => {
     if (!targetSerial) return null;
     const d = remote.devices.find((x) => x.serial === targetSerial) ?? remote.offline.find((x) => x.serial === targetSerial);
-    return d?.name ?? targetSerial;
+    return d ? displayName(d) : targetSerial;
   });
 
   const actionLabel = (a: string) => t(`shortcuts.actions.${a}` as TKey);
