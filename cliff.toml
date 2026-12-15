@@ -1,0 +1,58 @@
+# Configuração do git-cliff (https://git-cliff.org) para gerar o CHANGELOG.md e as
+# notas de release a partir dos commits (Conventional Commits em PT-BR).
+#
+#   npm run changelog                      # regenera o CHANGELOG.md inteiro
+#   npx git-cliff --latest --strip all     # só a última versão (usado no release)
+#
+# Commits de merge, "chore: versão X.Y.Z" e atualizações do Dependabot ficam de fora.
+
+[changelog]
+header = """
+# Changelog
+
+Todas as mudanças relevantes do RokuDeck, agrupadas por versão. Este arquivo é gerado \
+automaticamente a partir dos commits com o [git-cliff](https://git-cliff.org) \
+(`npm run changelog`); não edite à mão.\n
+"""
+body = """
+{% if version -%}
+## [{{ version | trim_start_matches(pat="v") }}](https://github.com/Nukeer/rokudeck/releases/tag/{{ version }}) - {{ timestamp | date(format="%d/%m/%Y") }}
+{% else -%}
+## [Não lançado]
+{% endif -%}
+{% for group, commits in commits | group_by(attribute="group") %}
+### {{ group | striptags | trim | upper_first }}
+{% for commit in commits | unique(attribute="message") %}
+- {% if commit.scope %}**{{ commit.scope }}:** {% endif %}{{ commit.message | split(pat="\n") | first | trim | upper_first }}\
+{% endfor %}
+{% endfor %}\n
+"""
+footer = ""
+trim = true
+
+[git]
+conventional_commits = true
+# Descarta o que não segue Conventional Commits (ex.: "Merge pull request #N from ...").
+filter_unconventional = true
+split_commits = false
+protect_breaking_commits = false
+filter_commits = false
+tag_pattern = "v[0-9].*"
+topo_order = false
+sort_commits = "oldest"
+commit_preprocessors = [
+  # "(#12)" → link para a issue/PR no GitHub.
+  { pattern = '\(#(\d+)\)', replace = "([#${1}](https://github.com/Nukeer/rokudeck/issues/${1}))" },
+]
+commit_parsers = [
+  { message = "^Merge ", skip = true },
+  { message = "^chore(\\(.*\\))?: versão", skip = true },
+  { message = "^chore\\(deps", skip = true },
+  { message = "^(build|ci)\\(deps", skip = true },
+  { message = "^feat", group = "<!-- 0 -->Novidades" },
+  { message = "^fix", group = "<!-- 1 -->Correções" },
+  { message = "^perf", group = "<!-- 2 -->Desempenho" },
+  { message = "^docs", group = "<!-- 3 -->Documentação" },
+  { message = "^(refactor|test|ci|build|style|chore)", group = "<!-- 4 -->Outros" },
+  { message = "^revert", group = "<!-- 4 -->Outros" },
+]
