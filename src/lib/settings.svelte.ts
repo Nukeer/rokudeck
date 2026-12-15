@@ -22,10 +22,13 @@ export interface Settings {
   language: LanguagePref;
 
   macros?: import("./macros.svelte").MacrosSettings; // [macros]
+  notifications?: import("./notifications").NotificationsSettings; // [notifications]
 
   onboarding?: import("./onboarding.svelte").OnboardingSettings; // [onboarding]
 
   parental?: import("./parental.svelte").ParentalSettings; // [parental]
+
+  schedules?: import("./schedules.svelte").ScheduleSettings; // [schedules]
 
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
 

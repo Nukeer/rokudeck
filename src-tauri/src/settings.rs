@@ -74,10 +74,15 @@ pub struct Settings {
 
   // [macros] macros de teclas.
   pub macros: crate::macros::MacrosSettings,
+  // [notifications] notificações do Windows.
+  pub notifications: crate::notifications::NotificationsSettings,
 
   pub onboarding: crate::onboarding::OnboardingSettings, // [onboarding]
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
+
+  // [schedules] agendamentos.
+  pub schedules: crate::schedules::ScheduleSettings,
 
   // [shortcuts] atalhos globais.
   pub shortcuts: crate::shortcuts::ShortcutsSettings,
@@ -95,8 +100,11 @@ impl Settings {
     self.autostart.validate()?; // [autostart]
 
     self.macros.validate()?; // [macros]
+    // [notifications]: só booleanos, nada a validar além do serde.
 
     self.parental.validate()?; // [parental]
+
+    self.schedules.validate()?; // [schedules]
 
     self.shortcuts.validate()?; // [shortcuts]
 
@@ -223,8 +231,11 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
   crate::macros::on_settings_changed(app, &old.macros, &new.macros); // [macros]
+  crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
+
+  crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 
   crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
 

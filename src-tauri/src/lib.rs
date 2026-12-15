@@ -15,8 +15,11 @@ mod diagnostics; // [diagnostics]
 mod onboarding; // [onboarding]
 
 mod macros; // [macros]
+mod notifications; // [notifications]
 
 mod parental; // [parental]
+
+mod schedules; // [schedules]
 
 mod shortcuts; // [shortcuts]
 
@@ -46,6 +49,8 @@ pub fn run() {
 
   let builder = builder.plugin(autostart::plugin()); // [autostart]
 
+  let builder = builder.plugin(notifications::plugin()); // [notifications]
+
   let builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
 
   builder
@@ -65,8 +70,11 @@ pub fn run() {
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
       macros::init(app.handle()); // [macros]
+      notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
 
       parental::init(app.handle()); // [parental]
+
+      schedules::init(app.handle()); // [schedules]
 
       shortcuts::init(app.handle()); // [shortcuts]
 
@@ -110,6 +118,10 @@ pub fn run() {
       // [parental]
       parental::get_parental_usage,
       parental::reset_parental_usage,
+      // [schedules]
+      schedules::run_schedule_now,
+      schedules::get_schedule_history,
+      schedules::get_next_schedule_runs,
       // [shortcuts]
       shortcuts::set_shortcut_target,
       shortcuts::get_shortcut_status,
@@ -131,6 +143,8 @@ pub fn run() {
       macros::commands::run_macro,
       macros::commands::cancel_macro,
       macros::commands::get_running_macros,
+      // [notifications]
+      notifications::send_test_notification,
     ])
     .build(tauri::generate_context!())
     .expect("erro ao iniciar o aplicativo Tauri")

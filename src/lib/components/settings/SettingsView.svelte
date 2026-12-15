@@ -9,10 +9,13 @@
   import LanguageSection from "./LanguageSection.svelte";
 
   import MacrosSection from "./MacrosSection.svelte"; // [macros]
+  import NotificationsSection from "./NotificationsSection.svelte"; // [notifications]
 
   import OnboardingSection from "./OnboardingSection.svelte"; // [onboarding]
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
+
+  import SchedulesSection from "./SchedulesSection.svelte"; // [schedules]
 
   import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
 
@@ -55,9 +58,13 @@
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
       <LanguageSection />
 
+      <NotificationsSection /><!-- [notifications] -->
+
       <SleepTimerSection /><!-- [sleepTimer] -->
 
       <ParentalSection /><!-- [parental] -->
+
+      <SchedulesSection /><!-- [schedules] -->
 
       <ShortcutsSection /><!-- [shortcuts] -->
 
