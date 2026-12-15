@@ -59,6 +59,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **Remembers the last TV** used and selects it the next time the app opens.
 - **First-run setup guide**: on first launch, a short guide helps you pick the language, allow RokuDeck through Windows Firewall (private networks), set the TV to **Control by mobile apps › Permissive** and find the TVs on the network. You can see it again in **Settings › Setup guide**.
 - **Portuguese or English**: in **Settings** (gear icon in the sidebar), choose the language of the interface, messages and tray menu. In **Automatic** mode (the default), the app follows the Windows language: Portuguese for any Portuguese variant and English for everything else. The change applies immediately, no restart needed.
+- **Windows notifications** (off by default): in **Settings › Windows notifications**, alerts when a TV turns on or off (checked every 30 s; "turned off" only after two readings in a row, to ignore Wi-Fi drops, and nothing is reported when the app starts), when a new program starts on the tuned live TV channel (every minute), for the sleep timer (warning and firing) and when parental control hits a limit. Each kind has its own switch, and there is a **Send test notification** button. Clicking the notification brings RokuDeck to the front (while the toast is on screen; not from the Action Center). Only works while the app is open (it can stay in the tray).
 - **Automatic updates**: on startup the app checks GitHub for a new version in the background and shows an unobtrusive notice with **Update** / **Later**. In **Settings › Updates** you can turn off the startup check, see the current version, **Check now** and **Download and install** with a progress bar. The package signature is verified before installing and the app restarts by itself.
 
 ## Limitations
@@ -125,6 +126,10 @@ cd src-tauri && cargo test         # Rust backend (XML parsing, validation, SSDP
 ```
 
 There is also a manual discovery test against the real network, ignored by default: `cargo test discover_live -- --ignored --nocapture`.
+
+### Notifications in development
+
+Windows identifies each notification by the app that sent it (AUMID). The installed app (NSIS) has that identity and notifications show as **RokuDeck**, with its icon. Running from `target/debug` or `target/release` (`npm run tauri dev`) there is no registered identity: the plugin uses PowerShell's, so they show as **Windows PowerShell**, without the icon. Test with the installer to check the final look.
 
 ### Antivirus and `build-override`
 
@@ -206,6 +211,7 @@ rokudeck/
 │   │   ├── tray.rs         # tray icon and menu
 │   │   ├── updater.rs      # automatic updates (GitHub Releases)
 │   │   ├── diagnostics.rs  # file log, panics and log export (.zip)
+│   │   ├── notifications.rs # Windows notifications and monitor (TV power, program)
 │   │   ├── storage.rs      # JSON files in the data folder (atomic writes)
 │   │   ├── ecp.rs          # ECP client, validation and XML parsing
 │   │   ├── discovery.rs    # SSDP + port 8060 scan
