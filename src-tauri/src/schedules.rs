@@ -17,11 +17,12 @@
 //!   rodou pela última vez — vale também se o relógio voltar (horário de
 //!   verão, ajuste manual).
 //! - Sequências (ex.: ligar e depois abrir um app) = duas regras com um
-//!   minuto de diferença (as macros vão cobrir isso melhor).
+//!   minuto de diferença, ou a ação "executar macro" ([`ScheduleAction::RunMacro`],
+//!   via `macros::run_macro`; a macro precisa existir na hora de rodar).
 //! - Só funciona enquanto o RokuDeck está aberto (na bandeja) e o PC ligado.
 //!
 //! Ponto único de execução de uma ação: [`execute_action`]. Ponto único de
-//! relato do resultado (log, histórico, evento): [`report_run`].
+//! relato do resultado (log, histórico, evento, notificação): [`report_run`].
 //!
 //! Comandos: `run_schedule_now`, `get_schedule_history`,
 //! `get_next_schedule_runs`. Evento: `schedule-ran` ([`ScheduleRun`]).
@@ -67,10 +68,10 @@ const RETRY_DELAY: Duration = Duration::from_secs(2);
 
 /// O que um agendamento faz. JSON: `{ "kind": "powerOn" }`,
 /// `{ "kind": "launchApp", "appId": "12", "appName": "Netflix" }`,
-/// `{ "kind": "tuneChannel", "channel": "5.1" }`...
+/// `{ "kind": "tuneChannel", "channel": "5.1" }`,
+/// `{ "kind": "runMacro", "macroId": "m1", "macroName": "Netflix" }`...
 ///
-/// Novas ações (ex.: `RunMacro { macro_id }`) entram aqui e num braço de
-/// [`execute_action`].
+/// Novas ações entram aqui e num braço de [`execute_with`].
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(
   tag = "kind",
@@ -92,6 +93,13 @@ pub enum ScheduleAction {
   TuneChannel {
     channel: String,
   },
+  /// Executa uma macro (até o fim). `macro_name` é só para exibição e para a
+  /// mensagem de erro se a macro tiver sido excluída.
+  RunMacro {
+    macro_id: String,
+    #[serde(default)]
+    macro_name: String,
+  },
 }
 
 impl ScheduleAction {
@@ -106,6 +114,10 @@ impl ScheduleAction {
       }
       ScheduleAction::LaunchApp { app_id, app_name } => format!("abrir app {app_name} ({app_id})"),
       ScheduleAction::TuneChannel { channel } => format!("canal {channel}"),
+      ScheduleAction::RunMacro {
+        macro_id,
+        macro_name,
+      } => format!("macro {macro_name} ({macro_id})"),
     }
   }
 
@@ -188,6 +200,18 @@ impl ScheduleSettings {
           }
         }
         ScheduleAction::TuneChannel { channel } => ecp::validate_channel(channel)?,
+        // A macro em si não é conferida aqui (pode ser excluída depois): na
+        // hora de rodar, [`execute_with`] avisa se ela não existe mais.
+        ScheduleAction::RunMacro {
+          macro_id,
+          macro_name,
+        } => {
+          if !crate::macros::valid_id(macro_id)
+            || macro_name.chars().count() > crate::macros::MAX_NAME_CHARS
+          {
+            return Err(Msg::ScheduleInvalidRule(label));
+          }
+        }
         ScheduleAction::PowerOn | ScheduleAction::PowerOff | ScheduleAction::Home => {}
       }
     }
@@ -373,11 +397,45 @@ async fn key(ip: Ipv4Addr, key: &'static str) -> Result<(), Msg> {
     .map_err(Msg::from)
 }
 
+/// Quem executa as macros de [`ScheduleAction::RunMacro`] (o app de verdade,
+/// ou um falso nos testes).
+pub trait MacroRunner {
+  fn run_macro(&self, macro_id: &str, serial: &str)
+  -> impl Future<Output = Result<(), Msg>> + Send;
+}
+
+impl MacroRunner for AppHandle {
+  fn run_macro(
+    &self,
+    macro_id: &str,
+    serial: &str,
+  ) -> impl Future<Output = Result<(), Msg>> + Send {
+    let (app, macro_id, serial) = (self.clone(), macro_id.to_string(), serial.to_string());
+    async move {
+      crate::macros::run_macro(
+        &app,
+        &macro_id,
+        &serial,
+        crate::macros::MacroOrigin::Schedule,
+      )
+      .await
+    }
+  }
+}
+
 /// **Ponto único** onde uma ação de agendamento é executada num dispositivo
-/// (o IP vem de `last_ip` dos dispositivos conhecidos). `app` fica disponível
-/// para ações futuras (ex.: rodar uma macro).
+/// (o IP vem de `last_ip` dos dispositivos conhecidos).
 pub async fn execute_action(
-  _app: &AppHandle,
+  app: &AppHandle,
+  device: &KnownDevice,
+  action: &ScheduleAction,
+) -> Result<(), Msg> {
+  execute_with(app, device, action).await
+}
+
+/// [`execute_action`] com o executor de macros injetado (testável).
+pub async fn execute_with<M: MacroRunner>(
+  macros: &M,
   device: &KnownDevice,
   action: &ScheduleAction,
 ) -> Result<(), Msg> {
@@ -428,6 +486,24 @@ pub async fn execute_action(
       .await
       .map_err(Msg::from)
     }
+    // Sem nova tentativa: a macro pode ter executado parte dos passos.
+    ScheduleAction::RunMacro {
+      macro_id,
+      macro_name,
+    } => macros
+      .run_macro(macro_id, &device.serial)
+      .await
+      .map_err(|e| match e {
+        Msg::MacroNotFound(_) => {
+          let name = if macro_name.trim().is_empty() {
+            macro_id.clone()
+          } else {
+            macro_name.trim().to_string()
+          };
+          Msg::ScheduleMacroMissing(name)
+        }
+        e => e,
+      }),
   }
 }
 
@@ -461,7 +537,8 @@ pub struct NextRun {
 }
 
 /// **Ponto único** de relato do resultado de uma execução: log, histórico
-/// em memória e evento `schedule-ran`. (Notificações do Windows entram aqui.)
+/// em memória, evento `schedule-ran` e notificação do Windows (só execuções
+/// automáticas; ver `notifications::schedule_ran`).
 pub fn report_run(app: &AppHandle, run: ScheduleRun) {
   match &run.error {
     None => log::info!(
@@ -485,6 +562,7 @@ pub fn report_run(app: &AppHandle, run: ScheduleRun) {
     h.push_front(run.clone());
     h.truncate(HISTORY_LEN);
   }
+  crate::notifications::schedule_ran(app, &run); // [notifications]
   if let Err(e) = app.emit(RAN_EVENT, &run) {
     log::warn!("falha ao emitir {RAN_EVENT}: {e}");
   }
@@ -970,5 +1048,137 @@ mod tests {
       ..rule("a", "07:00", WEEKDAYS)
     };
     assert!(ok(vec![long_name]).is_err());
+  }
+
+  fn run_macro_action(id: &str, name: &str) -> ScheduleAction {
+    ScheduleAction::RunMacro {
+      macro_id: id.into(),
+      macro_name: name.into(),
+    }
+  }
+
+  #[test]
+  fn run_macro_json_and_validation() {
+    let a = run_macro_action("m1", "Netflix");
+    assert_eq!(
+      serde_json::to_value(&a).unwrap(),
+      json!({ "kind": "runMacro", "macroId": "m1", "macroName": "Netflix" })
+    );
+    let back: ScheduleAction =
+      serde_json::from_value(json!({ "kind": "runMacro", "macroId": "m1" })).unwrap();
+    assert_eq!(back, run_macro_action("m1", ""));
+    assert_eq!(a.describe(), "macro Netflix (m1)");
+    assert!(!a.needs_tv());
+
+    let with = |action: ScheduleAction| ScheduleSettings {
+      enabled: true,
+      rules: vec![ScheduleRule {
+        action,
+        ..rule("a", "07:00", WEEKDAYS)
+      }],
+    };
+    // A macro não precisa existir para salvar (pode ter sido excluída).
+    assert!(with(run_macro_action("nao-existe", "X")).validate().is_ok());
+    assert!(matches!(
+      with(run_macro_action("../x", "X")).validate(),
+      Err(Msg::ScheduleInvalidRule(_))
+    ));
+    assert!(with(run_macro_action("", "X")).validate().is_err());
+    assert!(
+      with(run_macro_action("m1", &"x".repeat(61)))
+        .validate()
+        .is_err()
+    );
+    // "Todos os dispositivos": vale para TVs e caixas.
+    let devices = vec![device("TV1", true), device("BOX", false)];
+    let all = ScheduleRule {
+      action: run_macro_action("m1", "X"),
+      ..rule("a", "07:00", WEEKDAYS)
+    };
+    assert_eq!(targets(&all, &devices).len(), 2);
+  }
+
+  /// Executor de macros falso: registra as chamadas e devolve `result`.
+  struct FakeMacros {
+    calls: Mutex<Vec<(String, String)>>,
+    result: Result<(), Msg>,
+  }
+
+  impl FakeMacros {
+    fn new(result: Result<(), Msg>) -> Self {
+      Self {
+        calls: Mutex::new(Vec::new()),
+        result,
+      }
+    }
+    fn calls(&self) -> Vec<(String, String)> {
+      self.calls.lock().unwrap().clone()
+    }
+  }
+
+  impl MacroRunner for FakeMacros {
+    fn run_macro(
+      &self,
+      macro_id: &str,
+      serial: &str,
+    ) -> impl Future<Output = Result<(), Msg>> + Send {
+      self
+        .calls
+        .lock()
+        .unwrap()
+        .push((macro_id.to_string(), serial.to_string()));
+      let result = self.result.clone();
+      async move { result }
+    }
+  }
+
+  #[tokio::test]
+  async fn run_macro_routes_to_the_macro_runner() {
+    let fake = FakeMacros::new(Ok(()));
+    let box_ = device("BOX", false);
+    let r = execute_with(&fake, &box_, &run_macro_action("m1", "Netflix")).await;
+    assert_eq!(r, Ok(()));
+    assert_eq!(fake.calls(), vec![("m1".to_string(), "BOX".to_string())]);
+
+    // Erros da macro passam adiante.
+    let fake = FakeMacros::new(Err(Msg::MacroCancelled));
+    let r = execute_with(&fake, &box_, &run_macro_action("m1", "Netflix")).await;
+    assert_eq!(r, Err(Msg::MacroCancelled));
+    let fake = FakeMacros::new(Err(Msg::MacrosDisabled));
+    let r = execute_with(&fake, &box_, &run_macro_action("m1", "Netflix")).await;
+    assert_eq!(r, Err(Msg::MacrosDisabled));
+
+    // Macro excluída: mensagem clara com o nome salvo (ou o id).
+    let fake = FakeMacros::new(Err(Msg::MacroNotFound("m1".into())));
+    let r = execute_with(&fake, &box_, &run_macro_action("m1", "Netflix")).await;
+    assert_eq!(r, Err(Msg::ScheduleMacroMissing("Netflix".into())));
+    let r = execute_with(&fake, &box_, &run_macro_action("m1", " ")).await;
+    assert_eq!(r, Err(Msg::ScheduleMacroMissing("m1".into())));
+    assert!(
+      Msg::ScheduleMacroMissing("Netflix".into())
+        .tr(Lang::PtBr)
+        .contains("não existe mais")
+    );
+  }
+
+  #[tokio::test]
+  async fn other_actions_do_not_touch_the_macro_runner() {
+    // Ações que falham na validação (sem rede): o executor de macros não é chamado.
+    let fake = FakeMacros::new(Ok(()));
+    let mut bad_ip = device("TV1", true);
+    bad_ip.last_ip = "x".into();
+    assert!(
+      execute_with(&fake, &bad_ip, &ScheduleAction::PowerOff)
+        .await
+        .is_err()
+    );
+    let tune = ScheduleAction::TuneChannel {
+      channel: "5.1".into(),
+    };
+    assert_eq!(
+      execute_with(&fake, &device("BOX", false), &tune).await,
+      Err(Msg::ScheduleNotTv("BOX".into()))
+    );
+    assert!(fake.calls().is_empty());
   }
 }

@@ -111,7 +111,7 @@ impl Settings {
 
     self.schedules.validate()?; // [schedules]
 
-    self.shortcuts.validate()?; // [shortcuts]
+    self.shortcuts.validate(&self.macros)?; // [shortcuts] (atalhos de macros conferidos com as macros)
 
     self.sleep_timer.validate()?; // [sleepTimer]
 
@@ -244,7 +244,7 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
 
   crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 
-  crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
+  crate::shortcuts::on_settings_changed(app, old, new); // [shortcuts] (também reage às macros)
 
   crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer); // [sleepTimer]
 

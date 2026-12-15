@@ -1,22 +1,26 @@
 <script lang="ts">
   // Two cards: global keyboard shortcuts (backend: shortcuts.rs) and start with Windows
   // (backend: autostart.rs). Settings live in `settings.shortcuts` / `settings.autostart`.
+  // [macros] With macros enabled, a "Macros" sub-list binds shortcuts to macros (`macroBindings`);
+  // a row key is the action id, or `macro:<id>` (same id as the backend's registration status).
   import { onMount } from "svelte";
   import { listen } from "@tauri-apps/api/event";
   import * as api from "../../api";
   import { t, type TKey } from "../../i18n/index.svelte";
+  import { macrosSettings } from "../../macros.svelte";
   import { settings } from "../../settings.svelte";
   import { remote } from "../../stores.svelte";
   import {
     DEFAULT_AUTOSTART,
+    MACRO_BINDING_PREFIX,
     SHORTCUT_ACTIONS,
     bindingOf,
     captureCombo,
     displayAccelerator,
+    macroBindingOf,
     normalizeAccelerator,
     patchAutostart,
     patchShortcuts,
-    type ShortcutAction,
   } from "../../shortcuts.svelte";
   import Toggle from "../Toggle.svelte";
   import SettingsSection from "./SettingsSection.svelte";
@@ -32,7 +36,25 @@
     return d?.name ?? targetSerial;
   });
 
-  const actionLabel = (a: string) => t(`shortcuts.actions.${a}` as TKey);
+  const macroCfg = $derived(macrosSettings());
+
+  const isMacroKey = (key: string) => key.startsWith(MACRO_BINDING_PREFIX);
+  const macroIdOf = (key: string) => key.slice(MACRO_BINDING_PREFIX.length);
+
+  /** Label of a row: the action name, or the macro name. */
+  function actionLabel(key: string): string {
+    if (!isMacroKey(key)) return t(`shortcuts.actions.${key}` as TKey);
+    const id = macroIdOf(key);
+    return macroCfg.items.find((m) => m.id === id)?.name ?? id;
+  }
+
+  /** Current accelerator of a row ("" = unbound). */
+  function accelOf(key: string): string {
+    return isMacroKey(key) ? macroBindingOf(sc, macroIdOf(key)) : bindingOf(sc, key as (typeof SHORTCUT_ACTIONS)[number]);
+  }
+
+  /** Every row that can hold a shortcut: fixed actions, then existing macros (when enabled). */
+  const macroKeys = $derived(macroCfg.enabled ? macroCfg.items.map((m) => `${MACRO_BINDING_PREFIX}${m.id}`) : []);
 
   // --- Registration status (refreshed after every change; the backend also emits it) ---
   let status = $state<api.ShortcutStatus[]>([]);
@@ -79,23 +101,30 @@
   });
 
   // --- Recording a combo ---
-  let recording = $state<ShortcutAction | null>(null);
-  let rowError = $state<{ action: ShortcutAction; text: string } | null>(null);
+  let recording = $state<string | null>(null);
+  let rowError = $state<{ action: string; text: string } | null>(null);
 
-  function startRecording(action: ShortcutAction) {
+  function startRecording(action: string) {
     rowError = null;
     recording = recording === action ? null : action;
   }
 
-  async function save(action: ShortcutAction, accelerator: string) {
+  async function save(action: string, accelerator: string) {
     recording = null;
     rowError = null;
-    await patchShortcuts({ bindings: { [action]: accelerator } });
+    if (isMacroKey(action)) {
+      // Unbinding removes the entry (null = JSON Merge Patch delete).
+      await patchShortcuts({ macroBindings: { [macroIdOf(action)]: accelerator || null } });
+    } else {
+      await patchShortcuts({ bindings: { [action]: accelerator } });
+    }
   }
 
-  function duplicateOf(action: ShortcutAction, accelerator: string): ShortcutAction | null {
+  /** Other row (action or macro, even with macros off: the backend checks every macro) using it. */
+  function duplicateOf(action: string, accelerator: string): string | null {
     const norm = normalizeAccelerator(accelerator);
-    return SHORTCUT_ACTIONS.find((a) => a !== action && bindingOf(sc, a) && normalizeAccelerator(bindingOf(sc, a)) === norm) ?? null;
+    const keys = [...SHORTCUT_ACTIONS, ...macroCfg.items.map((m) => `${MACRO_BINDING_PREFIX}${m.id}`)];
+    return keys.find((k) => k !== action && accelOf(k) && normalizeAccelerator(accelOf(k)) === norm) ?? null;
   }
 
   $effect(() => {
@@ -153,6 +182,63 @@
   });
 </script>
 
+{#snippet bindingRow(action: string)}
+  {@const accel = accelOf(action)}
+  {@const st = status.find((s) => s.action === action)}
+  {@const isRec = recording === action}
+  <tr class="align-top">
+    <td class="py-2 pr-3 text-zinc-200">{actionLabel(action)}</td>
+    <td class="py-2 pr-3">
+      {#if isRec}
+        <span class="inline-flex items-center gap-2 rounded-lg border border-violet-500/60 bg-violet-500/10 px-2 py-0.5 text-xs text-violet-200" aria-live="polite">
+          <span class="size-1.5 animate-pulse rounded-full bg-violet-400"></span>{t("shortcuts.recording")}
+        </span>
+        <p class="mt-1 text-[11px] text-zinc-500">{t("shortcuts.recordingHint")}</p>
+      {:else if accel}
+        <kbd class="rounded-md border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-xs text-zinc-100">{displayAccelerator(accel)}</kbd>
+        {#if enabled && st?.ok}
+          <span class="ml-1.5 inline-flex items-center gap-1 text-[11px] text-emerald-400" title={t("shortcuts.active")}>
+            <span class="size-1.5 rounded-full bg-emerald-400"></span>{t("shortcuts.active")}
+          </span>
+        {/if}
+      {:else}
+        <span class="text-xs text-zinc-500 italic">{t("shortcuts.unbound")}</span>
+      {/if}
+      {#if rowError?.action === action}
+        <p class="mt-1 text-xs text-amber-300" role="alert">{rowError.text}</p>
+      {:else if enabled && st && !st.ok && st.error}
+        <p class="mt-1 text-xs text-red-300" role="alert">{st.error}</p>
+      {/if}
+    </td>
+    <td class="py-1.5 text-right whitespace-nowrap">
+      <button
+        type="button"
+        class="rounded-lg px-2 py-1 text-xs font-medium transition-colors {isRec
+          ? 'bg-violet-600 text-white hover:bg-violet-500'
+          : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'}"
+        title={t("shortcuts.recordTitle", { action: actionLabel(action) })}
+        aria-pressed={isRec}
+        onclick={() => startRecording(action)}
+      >
+        {t("shortcuts.record")}
+      </button>
+      {#if accel}
+        <button
+          type="button"
+          class="ml-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          title={t("shortcuts.clear")}
+          aria-label={`${t("shortcuts.clear")}: ${actionLabel(action)}`}
+          onclick={() => save(action, "")}
+        >
+          ✕
+        </button>
+      {:else}
+        <span class="ml-1 inline-block px-2 py-1 text-xs invisible" aria-hidden="true">✕</span>
+      {/if}
+    </td>
+  </tr>
+{/snippet}
+
 <SettingsSection
   title={t("shortcuts.title")}
   description={t("shortcuts.description")}
@@ -178,62 +264,26 @@
       </thead>
       <tbody class="divide-y divide-zinc-800/70">
         {#each SHORTCUT_ACTIONS as action (action)}
-          {@const accel = bindingOf(sc, action)}
-          {@const st = status.find((s) => s.action === action)}
-          {@const isRec = recording === action}
-          <tr class="align-top">
-            <td class="py-2 pr-3 text-zinc-200">{actionLabel(action)}</td>
-            <td class="py-2 pr-3">
-              {#if isRec}
-                <span class="inline-flex items-center gap-2 rounded-lg border border-violet-500/60 bg-violet-500/10 px-2 py-0.5 text-xs text-violet-200" aria-live="polite">
-                  <span class="size-1.5 animate-pulse rounded-full bg-violet-400"></span>{t("shortcuts.recording")}
-                </span>
-                <p class="mt-1 text-[11px] text-zinc-500">{t("shortcuts.recordingHint")}</p>
-              {:else if accel}
-                <kbd class="rounded-md border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-xs text-zinc-100">{displayAccelerator(accel)}</kbd>
-                {#if enabled && st?.ok}
-                  <span class="ml-1.5 inline-flex items-center gap-1 text-[11px] text-emerald-400" title={t("shortcuts.active")}>
-                    <span class="size-1.5 rounded-full bg-emerald-400"></span>{t("shortcuts.active")}
-                  </span>
-                {/if}
-              {:else}
-                <span class="text-xs text-zinc-500 italic">{t("shortcuts.unbound")}</span>
-              {/if}
-              {#if rowError?.action === action}
-                <p class="mt-1 text-xs text-amber-300" role="alert">{rowError.text}</p>
-              {:else if enabled && st && !st.ok && st.error}
-                <p class="mt-1 text-xs text-red-300" role="alert">{st.error}</p>
-              {/if}
-            </td>
-            <td class="py-1.5 text-right whitespace-nowrap">
-              <button
-                type="button"
-                class="rounded-lg px-2 py-1 text-xs font-medium transition-colors {isRec
-                  ? 'bg-violet-600 text-white hover:bg-violet-500'
-                  : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'}"
-                title={t("shortcuts.recordTitle", { action: actionLabel(action) })}
-                aria-pressed={isRec}
-                onclick={() => startRecording(action)}
-              >
-                {t("shortcuts.record")}
-              </button>
-              {#if accel}
-                <button
-                  type="button"
-                  class="ml-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
-                  title={t("shortcuts.clear")}
-                  aria-label={`${t("shortcuts.clear")}: ${actionLabel(action)}`}
-                  onclick={() => save(action, "")}
-                >
-                  ✕
-                </button>
-              {:else}
-                <span class="ml-1 inline-block px-2 py-1 text-xs invisible" aria-hidden="true">✕</span>
-              {/if}
-            </td>
-          </tr>
+          {@render bindingRow(action)}
         {/each}
       </tbody>
+      {#if macroCfg.enabled}
+        <tbody class="divide-y divide-zinc-800/70 border-t border-zinc-800">
+          <tr>
+            <td colspan="3" class="pt-3 pb-1">
+              <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("shortcuts.macrosTitle")}</h4>
+              <p class="mt-0.5 text-xs text-zinc-500">{t("shortcuts.macrosHint")}</p>
+            </td>
+          </tr>
+          {#each macroKeys as key (key)}
+            {@render bindingRow(key)}
+          {:else}
+            <tr>
+              <td colspan="3" class="py-2 text-xs text-zinc-500 italic">{t("shortcuts.macrosEmpty")}</td>
+            </tr>
+          {/each}
+        </tbody>
+      {/if}
     </table>
 
     <button

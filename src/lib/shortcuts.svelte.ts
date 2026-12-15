@@ -11,6 +11,8 @@ export interface ShortcutsSettings {
   enabled: boolean;
   /** Action id → accelerator ("Ctrl+Alt+Space"); "" = unbound; missing = default. */
   bindings: Partial<Record<string, string>>;
+  /** [macros] Macro id → accelerator; missing or "" = unbound. Status ids: `macro:<id>`. */
+  macroBindings?: Partial<Record<string, string>>;
   /** Serial of the TV that receives the commands (the one selected in the UI). */
   targetSerial: string | null;
 }
@@ -24,10 +26,23 @@ export const DEFAULT_AUTOSTART: AutostartSettings = { enabled: false, startMinim
 
 // `SettingsPatch` (DeepPartial) doesn't recurse into optional fields, so partial sub-objects are
 // typed here. Both go through the normal JSON Merge Patch `update_settings` path.
-export const patchShortcuts = (p: { enabled?: boolean; bindings?: Record<string, string> | null }) =>
+export const patchShortcuts = (p: {
+  enabled?: boolean;
+  bindings?: Record<string, string> | null;
+  /** `null` for an id removes its binding (JSON Merge Patch). */
+  macroBindings?: Record<string, string | null> | null;
+}) =>
   updateSettings({ shortcuts: p } as unknown as SettingsPatch);
 export const patchAutostart = (p: Partial<AutostartSettings>) =>
   updateSettings({ autostart: p } as unknown as SettingsPatch);
+
+/** Prefix of a macro binding id in the registration status (`macro:<id>`, as in shortcuts.rs). */
+export const MACRO_BINDING_PREFIX = "macro:";
+
+/** Accelerator bound to the macro ("" = unbound). */
+export function macroBindingOf(s: ShortcutsSettings | undefined, macroId: string): string {
+  return s?.macroBindings?.[macroId] ?? "";
+}
 
 /** Effective binding of `action` (falls back to the default when missing). */
 export function bindingOf(s: ShortcutsSettings | undefined, action: ShortcutAction): string {
