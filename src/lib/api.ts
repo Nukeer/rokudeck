@@ -4,6 +4,7 @@ import type { Settings, SettingsPatch } from "./settings.svelte";
 import type { ScheduleAction, ScheduleRule } from "./schedules.svelte"; // [schedules]
 import { DEFAULT_BINDINGS } from "./shortcut-defaults";
 import { mockClearUsageHistory, mockUsageCsvPath, mockUsageHistory } from "./history-mock"; // [history]
+import { mockEnsureToken, mockIntegrationsStatus, mockTestMqtt, mockToken } from "./integrations-mock"; // [integrations]
 
 export interface RokuDevice {
   ip: string;
@@ -130,6 +131,21 @@ export interface ParentalLimitReached {
 export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
 export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
 
+// [integrations] API local + MQTT (src-tauri/src/integrations/)
+export type ServiceState = "off" | "starting" | "running" | "error";
+export interface ServiceStatus {
+  state: ServiceState;
+  /** API: "127.0.0.1:8765"; MQTT: "broker:1883". */
+  address: string | null;
+  /** Localized text when `state` is "error". */
+  error: string | null;
+}
+export interface IntegrationsStatus {
+  localApi: ServiceStatus;
+  mqtt: ServiceStatus;
+}
+export const INTEGRATIONS_STATUS_EVENT = "integrations-status";
+
 // [history] histórico de uso (src-tauri/src/history.rs)
 /** Time one app was open on one TV on one local day. */
 export interface UsageRow {
@@ -214,7 +230,7 @@ export interface MacroFinished {
   /** Translated message when it failed or was cancelled. */
   error?: string;
   /** Who started the run (Windows notification only for "shortcut"). */
-  origin: "ui" | "schedule" | "shortcut";
+  origin: "ui" | "schedule" | "shortcut" | "api";
 }
 export interface RunningMacro {
   serial: string;
@@ -698,6 +714,7 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const next = mergePatch(mockSettings(), args.patch) as Record<string, unknown>;
       next.language ??= "auto";
       if (!MOCK_LANGUAGES.includes(next.language as string)) throw new Error(`Configuração inválida: ${next.language}`);
+      mockEnsureToken(next); // [integrations]
       localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
       return next as T;
     }
@@ -820,6 +837,17 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
     case "export_usage_history_csv":
       await sleep(400);
       return mockUsageCsvPath() as T;
+    // [integrations]
+    case "get_integrations_status":
+      return mockIntegrationsStatus(mockSettings()) as T;
+    case "regenerate_local_api_token": {
+      const next = mergePatch(mockSettings(), { localApi: { token: mockToken() } });
+      localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
+      return next as T;
+    }
+    case "test_mqtt_connection":
+      await mockTestMqtt(mockSettings());
+      return undefined as T;
     // [notifications]
     case "send_test_notification":
       console.info("[mock] send_test_notification");
@@ -916,6 +944,13 @@ export const getUsageHistory = (from: string, to: string, serial: string | null 
 export const clearUsageHistory = (serial: string | null = null) => run<void>("clear_usage_history", { serial });
 /** Saves the whole history as CSV in Downloads, reveals it in Explorer and returns its path. */
 export const exportUsageHistoryCsv = () => run<string>("export_usage_history_csv");
+
+// [integrations]
+export const getIntegrationsStatus = () => run<IntegrationsStatus>("get_integrations_status");
+/** "Gerar novo token": the old one stops working at once. Returns the new settings. */
+export const regenerateLocalApiToken = () => run<Settings>("regenerate_local_api_token");
+/** Connects to the saved MQTT broker and disconnects. */
+export const testMqttConnection = () => run<void>("test_mqtt_connection");
 
 // [notifications]
 export const sendTestNotification = () => run<void>("send_test_notification");

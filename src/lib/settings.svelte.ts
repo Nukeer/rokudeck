@@ -23,6 +23,9 @@ export interface Settings {
 
   language: LanguagePref;
 
+  localApi?: import("./integrations.svelte").LocalApiSettings; // [integrations]
+  mqtt?: import("./integrations.svelte").MqttSettings; // [integrations]
+
   macros?: import("./macros.svelte").MacrosSettings; // [macros]
   notifications?: import("./notifications").NotificationsSettings; // [notifications]
 

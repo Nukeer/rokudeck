@@ -10,6 +10,8 @@
 
   import HistorySection from "./HistorySection.svelte"; // [history]
 
+  import IntegrationsSection from "./IntegrationsSection.svelte"; // [integrations]
+
   import MacrosSection from "./MacrosSection.svelte"; // [macros]
   import NotificationsSection from "./NotificationsSection.svelte"; // [notifications]
 
@@ -73,6 +75,8 @@
       <ShortcutsSection /><!-- [shortcuts] -->
 
       <MacrosSection /><!-- [macros] -->
+
+      <IntegrationsSection /><!-- [integrations] -->
 
       <UpdaterSection /><!-- [updater] -->
 
