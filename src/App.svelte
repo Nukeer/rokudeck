@@ -20,13 +20,15 @@
   import MacroPanel from "./lib/components/MacroPanel.svelte"; // [macros]
   import MacroRecordBar from "./lib/components/MacroRecordBar.svelte"; // [macros]
   import { macrosSettings } from "./lib/macros.svelte"; // [macros]
+  import UsagePanel from "./lib/components/UsagePanel.svelte"; // [history]
+  import { historySettings } from "./lib/history.svelte"; // [history]
   import OnboardingWizard from "./lib/components/OnboardingWizard.svelte"; // [onboarding]
   import { onboarding } from "./lib/onboarding.svelte"; // [onboarding]
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
 
-  type Tab = "now" | "apps" | "search" | "channels" | "macros";
+  type Tab = "now" | "apps" | "search" | "channels" | "macros" | "usage";
   let tab = $state<Tab>("now");
   const tabs = $derived(
     [
@@ -35,6 +37,7 @@
       { id: "search", label: t("app.tabSearch"), icon: "search" },
       ...(remote.selected?.isTv ? [{ id: "channels", label: t("app.tabChannels"), icon: "antenna" }] : []),
       ...(macrosSettings().enabled ? [{ id: "macros", label: t("macros.tab"), icon: "bolt" }] : []), // [macros]
+      ...(historySettings().enabled ? [{ id: "usage", label: t("history.tab"), icon: "chart" }] : []), // [history]
     ] as { id: Tab; label: string; icon: string }[],
   );
   // The "Channels" tab only exists for TVs.
@@ -202,10 +205,16 @@
               class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
                 ? 'border-violet-500 text-zinc-50'
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'}"
+              title={tabs.length > 5 ? t.label : undefined}
               onclick={() => (tab = t.id)}
             >
               <!-- [macros] with 5 tabs, icons hide earlier so every tab fits -->
-              <Icon name={t.icon} class="size-4 max-[1000px]:hidden {tabs.length > 4 ? 'max-[1200px]:hidden' : ''}" />{t.label}
+              <!-- [history] with 6 tabs, under 1000px only the active tab shows its label (the others keep it for screen readers + tooltip) -->
+              {#if tabs.length > 5}
+                <Icon name={t.icon} class="size-4 min-[1000px]:max-[1200px]:hidden" /><span class={activeTab === t.id ? "" : "max-[1000px]:sr-only"}>{t.label}</span>
+              {:else}
+                <Icon name={t.icon} class="size-4 max-[1000px]:hidden {tabs.length > 4 ? 'max-[1200px]:hidden' : ''}" />{t.label}
+              {/if}
             </button>
           {/each}
         </div>
@@ -224,6 +233,8 @@
           <LinkPanel />
         {:else if activeTab === "macros"}
           <MacroPanel /><!-- [macros] -->
+        {:else if activeTab === "usage"}
+          <UsagePanel /><!-- [history] -->
         {:else}
           <ChannelList />
         {/if}

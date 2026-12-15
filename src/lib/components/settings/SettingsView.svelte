@@ -8,6 +8,8 @@
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
 
+  import HistorySection from "./HistorySection.svelte"; // [history]
+
   import MacrosSection from "./MacrosSection.svelte"; // [macros]
   import NotificationsSection from "./NotificationsSection.svelte"; // [notifications]
 
@@ -63,6 +65,8 @@
       <SleepTimerSection /><!-- [sleepTimer] -->
 
       <ParentalSection /><!-- [parental] -->
+
+      <HistorySection /><!-- [history] -->
 
       <SchedulesSection /><!-- [schedules] -->
 

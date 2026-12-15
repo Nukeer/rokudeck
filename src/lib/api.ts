@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Settings, SettingsPatch } from "./settings.svelte";
 import type { ScheduleAction, ScheduleRule } from "./schedules.svelte"; // [schedules]
 import { DEFAULT_BINDINGS } from "./shortcut-defaults";
+import { mockClearUsageHistory, mockUsageCsvPath, mockUsageHistory } from "./history-mock"; // [history]
 
 export interface RokuDevice {
   ip: string;
@@ -128,6 +129,20 @@ export interface ParentalLimitReached {
 }
 export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
 export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
+
+// [history] histórico de uso (src-tauri/src/history.rs)
+/** Time one app was open on one TV on one local day. */
+export interface UsageRow {
+  /** Local "YYYY-MM-DD". */
+  day: string;
+  serial: string;
+  deviceName: string;
+  appId: string;
+  appName: string;
+  seconds: number;
+  /** Part of `seconds` with the player playing. */
+  playingSeconds: number;
+}
 
 // [schedules] agendamentos (src-tauri/src/schedules.rs)
 /** One execution of a schedule on one device (history + `schedule-ran` event). */
@@ -771,6 +786,16 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
       return `C:\\Users\\demo\\Downloads\\RokuDeck-logs-${stamp}.zip` as T;
     }
+    // [history]
+    case "get_usage_history":
+      await sleep(150);
+      return mockUsageHistory(String(args.from), String(args.to), (args.serial as string | null) ?? null) as T;
+    case "clear_usage_history":
+      mockClearUsageHistory((args.serial as string | null) ?? null);
+      return undefined as T;
+    case "export_usage_history_csv":
+      await sleep(400);
+      return mockUsageCsvPath() as T;
     // [notifications]
     case "send_test_notification":
       console.info("[mock] send_test_notification");
@@ -858,6 +883,15 @@ export const logFrontend = (level: FrontendLogLevel, message: string) => run<voi
 export const openLogFolder = () => run<void>("open_log_folder");
 /** Zips the logs into the Downloads folder, reveals it in Explorer and returns its path. */
 export const exportLogs = () => run<string>("export_logs");
+
+// [history]
+/** Usage per day/TV/app from `from` to `to` (local "YYYY-MM-DD", inclusive). */
+export const getUsageHistory = (from: string, to: string, serial: string | null = null) =>
+  run<UsageRow[]>("get_usage_history", { from, to, serial });
+/** Deletes the history (all, or one TV's). */
+export const clearUsageHistory = (serial: string | null = null) => run<void>("clear_usage_history", { serial });
+/** Saves the whole history as CSV in Downloads, reveals it in Explorer and returns its path. */
+export const exportUsageHistoryCsv = () => run<string>("export_usage_history_csv");
 
 // [notifications]
 export const sendTestNotification = () => run<void>("send_test_notification");
