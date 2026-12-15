@@ -13,7 +13,8 @@ As duas só funcionam com o RokuDeck aberto (pode ficar na bandeja) e usam as
 mesmas regras do app: teclas de uma lista fechada, ids de app e de macro com
 formato restrito e só TVs que o RokuDeck já conhece (já encontradas na rede).
 
-English summary: [below](#english).
+Onde ficam as opções na interface: [guia de uso](guia.md#api-local-http-e-mqtt--home-assistant).
+English summary: [below](#english) (see also the [user guide](guide.md#local-api-http-and-mqtt--home-assistant)).
 
 ## API local
 
@@ -44,6 +45,8 @@ ou **Desligada**.
   recebem `403 forbidden`, e a API não envia cabeçalhos CORS: um site não
   consegue usar a API, nem por *DNS rebinding*.
 - Corpo de no máximo 4 KiB (`413`), em JSON, sem campos desconhecidos (`400`).
+- O token nunca vai para os logs e sai mascarado (`***`) no `.zip` de
+  **Configurações › Diagnóstico › Exportar logs**.
 
 ### Respostas
 
@@ -189,7 +192,8 @@ TLS), usuário e senha se o broker exigir, e ligue **Conectar ao broker**.
 o RokuDeck tenta de novo sozinho (1 s, 2 s, 4 s... até 60 s).
 
 A senha fica salva em `settings.json` neste computador (sem criptografia, como
-as demais configurações) e nunca vai para os logs.
+as demais configurações) e nunca vai para os logs. No `.zip` de **Exportar logs**,
+o usuário e a senha do broker saem mascarados (`***`).
 
 ### Tópicos
 
@@ -242,7 +246,8 @@ connections from the local network* is on; plain HTTP, trusted networks only).
 Every route requires `Authorization: Bearer <token>` (generated on first
 enable, 32 random bytes; *Generate new token* revokes the old one). 10 failed
 attempts in 60 s → `429`; requests with an `Origin` header → `403`; no CORS;
-4 KiB body limit. Routes:
+4 KiB body limit. The token is never logged and is masked (`***`) in the
+**Export logs** zip. Routes:
 
 | Method | Path | Body |
 | --- | --- | --- |
@@ -270,4 +275,5 @@ payload, same validation as the API). With *Home Assistant discovery*, retained
 configs under `homeassistant/...` create a `sensor` (app), `binary_sensor`
 (power), `switch` (power) and `button`s (remote keys); they are removed when
 discovery or MQTT is turned off. The broker password is stored in
-`settings.json` (not encrypted) and is never logged.
+`settings.json` (not encrypted) and is never logged; the broker user name and
+password are masked (`***`) in the **Export logs** zip.
