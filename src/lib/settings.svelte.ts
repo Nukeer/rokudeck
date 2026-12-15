@@ -27,6 +27,8 @@ export interface Settings {
 
   parental?: import("./parental.svelte").ParentalSettings; // [parental]
 
+  schedules?: import("./schedules.svelte").ScheduleSettings; // [schedules]
+
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
 
   sleepTimer?: import("./sleepTimer.svelte").SleepTimerSettings; // [sleepTimer]

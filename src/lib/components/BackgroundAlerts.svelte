@@ -2,6 +2,7 @@
   // Always mounted (App.svelte): subscribes the sleep timer and parental stores to backend events
   // and shows the sleep timer warning ("A TV vai desligar em 1 min") with Cancel / +15 min.
   import { parental } from "../parental.svelte";
+  import { schedules } from "../schedules.svelte"; // [schedules]
   import { formatCountdown, sleepTimers } from "../sleepTimer.svelte";
   import { remote } from "../stores.svelte";
   import { t } from "../i18n/index.svelte";
@@ -9,6 +10,7 @@
 
   $effect(() => sleepTimers.init());
   $effect(() => parental.init());
+  $effect(() => schedules.init()); // [schedules]
 </script>
 
 {#if sleepTimers.warnings.length > 0}

@@ -4,6 +4,7 @@
     power: "M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0",
     timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M12 9v4l2.5 2 M9 2h6", // [sleepTimer]
     shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4", // [parental]
+    calendar: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4 M8 14h.01 M12 14h.01 M16 14h.01", // [schedules]
     bell: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0", // [notifications]
     back: "M9 14 4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3",
     home: "M3 11 12 4l9 7 M5 10v10h5v-6h4v6h5V10",

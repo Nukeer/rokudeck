@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { Settings, SettingsPatch } from "./settings.svelte";
+import type { ScheduleAction, ScheduleRule } from "./schedules.svelte"; // [schedules]
 import { DEFAULT_BINDINGS } from "./shortcut-defaults";
 
 export interface RokuDevice {
@@ -127,6 +128,30 @@ export interface ParentalLimitReached {
 }
 export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
 export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
+
+// [schedules] agendamentos (src-tauri/src/schedules.rs)
+/** One execution of a schedule on one device (history + `schedule-ran` event). */
+export interface ScheduleRun {
+  ruleId: string;
+  ruleName: string;
+  serial: string;
+  deviceName: string;
+  action: ScheduleAction;
+  ok: boolean;
+  /** Translated message when it failed. */
+  error?: string;
+  /** Unix ms. */
+  at: number;
+  /** True for "Testar agora". */
+  manual: boolean;
+}
+export interface NextScheduleRun {
+  ruleId: string;
+  ruleName: string;
+  /** Unix ms. */
+  at: number;
+}
+export const SCHEDULE_RAN_EVENT = "schedule-ran";
 // [updater] auto-update (src-tauri/src/updater.rs)
 export interface UpdateInfo {
   version: string;
@@ -391,6 +416,62 @@ function mockParentalUsage(): ParentalUsage[] {
   return out.sort((a, b) => a.deviceName.localeCompare(b.deviceName) || a.appName.localeCompare(b.appName));
 }
 
+// [schedules] mock: "Testar agora" runs instantly (power on takes ~1.5 s); the offline TV
+// ("Escritório") only answers power on, and the "Quarto" box cannot tune channels.
+const mockScheduleHistory: ScheduleRun[] = [];
+
+function mockScheduleRules(): { enabled: boolean; rules: ScheduleRule[] } {
+  const s = (mockSettings().schedules ?? {}) as { enabled?: boolean; rules?: ScheduleRule[] };
+  return { enabled: s.enabled === true, rules: s.rules ?? [] };
+}
+
+async function mockRunSchedule(ruleId: string): Promise<ScheduleRun[]> {
+  const rule = mockScheduleRules().rules.find((r) => r.id === ruleId);
+  if (!rule) throw new Error("Agendamento não encontrado");
+  if (rule.action.kind === "powerOn") await sleep(1500);
+  const targets =
+    rule.serial === "*"
+      ? mockKnown.filter((d) => d.isTv || rule.action.kind !== "tuneChannel")
+      : mockKnown.filter((d) => d.serial === rule.serial);
+  const at = Date.now();
+  const name = rule.name.trim() || rule.id;
+  const runs: ScheduleRun[] = targets.length
+    ? targets.map((d) => {
+        let error: string | undefined;
+        if (rule.action.kind === "tuneChannel" && !d.isTv) error = `"${d.name}" não é uma TV: não dá para sintonizar canais`;
+        else if (d.serial === mockOffline.serial && rule.action.kind !== "powerOn") error = "TV não respondeu";
+        return { ruleId: rule.id, ruleName: name, serial: d.serial, deviceName: d.name, action: rule.action, ok: !error, error, at, manual: true };
+      })
+    : [{ ruleId: rule.id, ruleName: name, serial: rule.serial, deviceName: rule.serial, action: rule.action, ok: false, error: "Nenhum dispositivo conhecido para este agendamento", at, manual: true }];
+  for (const run of runs) {
+    console.info("[mock] schedule ran", run);
+    mockScheduleHistory.unshift(run);
+    mockEmit(SCHEDULE_RAN_EVENT, run);
+  }
+  mockScheduleHistory.splice(20);
+  return runs;
+}
+
+/** Same rules as `next_runs` in schedules.rs: the next 5 runs strictly after now. */
+function mockNextScheduleRuns(): NextScheduleRun[] {
+  const { enabled, rules } = mockScheduleRules();
+  if (!enabled) return [];
+  const now = new Date();
+  const out: NextScheduleRun[] = [];
+  for (const r of rules.filter((r) => r.enabled)) {
+    const [h, m] = r.time.split(":").map(Number);
+    let found = 0;
+    for (let d = 0; d <= 35 && found < 5; d++) {
+      const at = new Date(now.getFullYear(), now.getMonth(), now.getDate() + d, h, m);
+      if (at > now && r.days.includes(at.getDay())) {
+        out.push({ ruleId: r.id, ruleName: r.name.trim() || r.id, at: at.getTime() });
+        found++;
+      }
+    }
+  }
+  return out.sort((a, b) => a.at - b.at || a.ruleName.localeCompare(b.ruleName)).slice(0, 5);
+}
+
 // [updater] mock: a newer version is "published"; installing fakes a download, then reloads.
 const MOCK_APP_VERSION = "0.1.0";
 const mockUpdate: UpdateInfo = {
@@ -551,6 +632,13 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       mockEmit(PARENTAL_USAGE_CHANGED_EVENT, list);
       return list as T;
     }
+    // [schedules]
+    case "run_schedule_now":
+      return (await mockRunSchedule(String(args.ruleId))) as T;
+    case "get_schedule_history":
+      return mockScheduleHistory.map((r) => ({ ...r })) as T;
+    case "get_next_schedule_runs":
+      return mockNextScheduleRuns() as T;
     // [updater]
     case "check_for_update": {
       await sleep(700);
@@ -642,6 +730,13 @@ export const takeExpiredSleepTimers = () => run<ExpiredSleepTimer[]>("take_expir
 export const getParentalUsage = () => run<ParentalUsage[]>("get_parental_usage");
 export const resetParentalUsage = (serial: string | null = null, appId: string | null = null) =>
   run<ParentalUsage[]>("reset_parental_usage", { serial, appId });
+
+// [schedules]
+/** "Testar agora": runs the rule now, even if disabled. */
+export const runScheduleNow = (ruleId: string) => run<ScheduleRun[]>("run_schedule_now", { ruleId });
+/** Last runs (newest first; only since RokuDeck started). */
+export const getScheduleHistory = () => run<ScheduleRun[]>("get_schedule_history");
+export const getNextScheduleRuns = () => run<NextScheduleRun[]>("get_next_schedule_runs");
 
 // [updater]
 export const checkForUpdate = () => run<UpdateInfo | null>("check_for_update");

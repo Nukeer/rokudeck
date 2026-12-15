@@ -18,6 +18,8 @@ mod notifications; // [notifications]
 
 mod parental; // [parental]
 
+mod schedules; // [schedules]
+
 mod shortcuts; // [shortcuts]
 
 mod sleep_timer; // [sleepTimer]
@@ -70,6 +72,8 @@ pub fn run() {
 
       parental::init(app.handle()); // [parental]
 
+      schedules::init(app.handle()); // [schedules]
+
       shortcuts::init(app.handle()); // [shortcuts]
 
       sleep_timer::init(app.handle()); // [sleepTimer]
@@ -112,6 +116,10 @@ pub fn run() {
       // [parental]
       parental::get_parental_usage,
       parental::reset_parental_usage,
+      // [schedules]
+      schedules::run_schedule_now,
+      schedules::get_schedule_history,
+      schedules::get_next_schedule_runs,
       // [shortcuts]
       shortcuts::set_shortcut_target,
       shortcuts::get_shortcut_status,
