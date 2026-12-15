@@ -14,9 +14,9 @@
   enabled={cfg.enabled}
   onEnabledChange={(v) => updateMacrosSettings({ enabled: v })}
 >
-  <p class="text-xs text-zinc-400">{t("macros.settingsHowTo")}</p>
-  <p class="mt-2 text-xs text-zinc-500">{t("macros.settingsNote")}</p>
-  <p class="mt-2 text-xs font-medium text-zinc-300">
+  <p class="text-xs text-fg-muted">{t("macros.settingsHowTo")}</p>
+  <p class="mt-2 text-xs text-fg-subtle">{t("macros.settingsNote")}</p>
+  <p class="mt-2 text-xs font-medium text-fg-secondary">
     {cfg.items.length > 0 ? tn("macros.settingsCount", cfg.items.length) : t("macros.settingsNone")}
   </p>
 </SettingsSection>

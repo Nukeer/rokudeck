@@ -27,6 +27,7 @@
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
+  import { focusedByKeyboard, shouldForwardKey, trackFocusModality } from "./lib/keys"; // [a11y]
 
   type Tab = "now" | "apps" | "search" | "channels" | "macros" | "usage";
   let tab = $state<Tab>("now");
@@ -45,7 +46,12 @@
 
   onMount(() => {
     void remote.discover();
-    return settings.init();
+    const stopModality = trackFocusModality(); // [a11y] mouse vs keyboard focus, for keys.ts
+    const stopSettings = settings.init();
+    return () => {
+      stopModality();
+      stopSettings();
+    };
   });
 
   $effect(() => remote.startPolling());
@@ -74,11 +80,21 @@
 
   const arrows: Record<string, RokuKey> = { ArrowUp: "Up", ArrowDown: "Down", ArrowLeft: "Left", ArrowRight: "Right" };
 
-  function isEditable(el: EventTarget | null): boolean {
-    if (!(el instanceof HTMLElement)) return false;
-    // [macros] Areas marked data-local-keys (the macro editor) keep Enter/arrows for themselves.
-    if (el.closest("[data-local-keys]")) return true;
-    return el.isContentEditable || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
+  // [a11y] Main tabs: WAI-ARIA tablist with roving tabindex (one tab stop; ←/→/Home/End move and select).
+  let tablistEl: HTMLElement | undefined = $state();
+  // Only for keyboard focus: after a mouse click on a tab, arrows keep driving the TV (see keys.ts).
+  function onTabKeydown(e: KeyboardEvent) {
+    if (e.ctrlKey || e.metaKey || e.altKey || !focusedByKeyboard()) return;
+    const ids = tabs.map((x) => x.id);
+    let i = ids.indexOf(activeTab);
+    if (e.key === "ArrowRight") i = (i + 1) % ids.length;
+    else if (e.key === "ArrowLeft") i = (i - 1 + ids.length) % ids.length;
+    else if (e.key === "Home") i = 0;
+    else if (e.key === "End") i = ids.length - 1;
+    else return;
+    e.preventDefault();
+    tab = ids[i];
+    tablistEl?.querySelector<HTMLElement>(`#tab-${ids[i]}`)?.focus();
   }
 
   /** Keyboard holds, keyed by e.code so the release matches even if Shift changed e.key ("+" vs "="). */
@@ -107,8 +123,9 @@
       }
       return;
     }
-    if (!remote.selected || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (isEditable(e.target)) return;
+    if (!remote.selected) return;
+    // [a11y] Text fields, dialogs/popovers and keyboard-focused controls keep their keys (see keys.ts).
+    if (!shouldForwardKey(e, focusedByKeyboard())) return;
 
     // Press-and-hold keys (outside typing mode): key_down now, key_up on keyup; OS auto-repeat ignored.
     const holdKey = !remote.typingMode ? shortcutMap[e.key.length === 1 ? e.key.toLowerCase() : e.key] : undefined;
@@ -146,7 +163,7 @@
 <svelte:window onkeydown={onKeydown} onkeyup={onKeyup} onblur={releaseAll} />
 <svelte:document onvisibilitychange={() => document.hidden && releaseAll()} />
 
-<div class="grid h-screen min-h-[600px] min-w-[900px] grid-cols-[230px_minmax(0,1fr)_300px] max-[1000px]:grid-cols-[200px_minmax(0,1fr)_272px] overflow-hidden bg-zinc-950 text-zinc-100">
+<div class="grid h-screen min-h-[600px] min-w-[900px] grid-cols-[230px_minmax(0,1fr)_300px] max-[1000px]:grid-cols-[200px_minmax(0,1fr)_272px] overflow-hidden bg-surface-0 text-fg">
   <DeviceList />
 
   {#if remote.devices.length === 0 && remote.offline.length === 0}
@@ -154,32 +171,32 @@
       {#if remote.scanning || !remote.hasScanned}
         <div class="flex flex-col items-center gap-4 text-center">
           <div class="relative flex size-20 items-center justify-center">
-            <span class="absolute inset-0 animate-ping rounded-full bg-violet-500/20"></span>
-            <span class="relative flex size-14 items-center justify-center rounded-full bg-violet-600/20 text-violet-300">
+            <span class="absolute inset-0 animate-ping rounded-full bg-accent/20"></span>
+            <span class="relative flex size-14 items-center justify-center rounded-full bg-accent-strong/20 text-accent-fg">
               <Icon name="wifi" class="size-7" />
             </span>
           </div>
           <div>
             <h2 class="text-lg font-semibold">{t("app.scanningTitle")}</h2>
-            <p class="mt-1 text-sm text-zinc-500">{t("app.scanningSubtitle")}</p>
+            <p class="mt-1 text-sm text-fg-subtle">{t("app.scanningSubtitle")}</p>
           </div>
         </div>
       {:else}
-        <div class="max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center">
-          <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
+        <div class="max-w-md rounded-2xl border border-line bg-surface-1/70 p-6 text-center">
+          <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-surface-2 text-fg-muted">
             <Icon name="tv" class="size-6" />
           </div>
           <h2 class="text-lg font-semibold">{t("app.notFound")}</h2>
           {#if remote.scanError}
-            <p class="mt-2 text-sm text-red-300">{remote.scanError}</p>
+            <p class="mt-2 text-sm text-danger-fg">{remote.scanError}</p>
           {/if}
-          <ul class="mt-4 space-y-2 text-left text-sm text-zinc-400">
+          <ul class="mt-4 space-y-2 text-left text-sm text-fg-muted">
             <li>• {@html t("app.tipNetworkHtml")}</li>
             <li>• {@html t("app.tipPowerHtml")}</li>
             <li>• {@html t("app.tipControlHtml")}</li>
           </ul>
           <button
-            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-strong px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent"
             onclick={() => remote.discover()}
           >
             <Icon name="refresh" class="size-4" />{t("common.rescan")}
@@ -191,21 +208,31 @@
     <main class="flex min-h-0 flex-col overflow-y-auto p-4">
       <OfflinePanel device={remote.selectedOffline} />
     </main>
-    <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">
+    <div class="min-h-0 overflow-y-auto border-l border-line p-4">
       <Remote />
     </div>
   {:else}
     <main class="flex min-h-0 flex-col">
-      <div class="flex items-center gap-2 border-b border-zinc-800 px-4 pt-3">
-        <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label={t("app.sections")}>
+      <div class="flex items-center gap-2 border-b border-line px-4 pt-3">
+        <div
+          bind:this={tablistEl}
+          class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]"
+          role="tablist"
+          aria-label={t("app.sections")}
+          tabindex="-1"
+          onkeydown={onTabKeydown}
+        >
           {#each tabs as t (t.id)}
             <button
               role="tab"
+              id="tab-{t.id}"
               aria-selected={activeTab === t.id}
               data-tab={t.id}
-              class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
-                ? 'border-violet-500 text-zinc-50'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'}"
+              aria-controls="main-tabpanel"
+              tabindex={activeTab === t.id ? 0 : -1}
+              class="flex focus-visible:-outline-offset-2 shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
+                ? 'border-accent text-fg-strong'
+                : 'border-transparent text-fg-muted hover:text-fg-soft'}"
               title={tabs.length > 5 ? t.label : undefined}
               onclick={() => (tab = t.id)}
             >
@@ -221,7 +248,12 @@
         </div>
         <div class="-mt-2 shrink-0"><ShortcutsHelp /></div>
       </div>
-      <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4" role="tabpanel">
+      <div
+        class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4"
+        role="tabpanel"
+        id="main-tabpanel"
+        aria-labelledby="tab-{activeTab}"
+      >
         {#if activeTab === "now"}
           <NowPlaying />
           <TextInput />
@@ -241,7 +273,7 @@
         {/if}
       </div>
     </main>
-    <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">
+    <div class="min-h-0 overflow-y-auto border-l border-line p-4">
       <Remote />
     </div>
   {/if}

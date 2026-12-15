@@ -43,8 +43,8 @@
   <div class="space-y-3 text-sm">
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <span class="text-zinc-200">{t("diagnostics.verboseLogs")}</span>
-        <p class="text-xs text-zinc-500">{t("diagnostics.verboseLogsHint")}</p>
+        <span class="text-fg-soft">{t("diagnostics.verboseLogs")}</span>
+        <p class="text-xs text-fg-subtle">{t("diagnostics.verboseLogsHint")}</p>
       </div>
       <Toggle
         checked={verbose}
@@ -55,25 +55,25 @@
 
     <div class="flex flex-wrap items-center gap-3">
       <button
-        class="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800"
+        class="inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2"
         onclick={openFolder}
       >
         <Icon name="folder" class="size-4" />{t("diagnostics.openFolder")}
       </button>
       <button
-        class="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+        class="inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50"
         disabled={exporting}
         onclick={exportLogs}
       >
         <Icon name="down" class="size-4" />{exporting ? t("diagnostics.exporting") : t("diagnostics.export")}
       </button>
     </div>
-    <p class="text-xs text-zinc-500">{t("diagnostics.exportHint")}</p>
+    <p class="text-xs text-fg-subtle">{t("diagnostics.exportHint")}</p>
     <p aria-live="polite" class="text-xs break-all">
       {#if error}
-        <span class="text-red-300">{t("diagnostics.failed", { error })}</span>
+        <span class="text-danger-fg">{t("diagnostics.failed", { error })}</span>
       {:else if exportedPath}
-        <span class="text-emerald-400">{t("diagnostics.exported", { path: exportedPath })}</span>
+        <span class="text-success-fg">{t("diagnostics.exported", { path: exportedPath })}</span>
       {/if}
     </p>
   </div>

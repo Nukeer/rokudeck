@@ -49,10 +49,10 @@
   });
 
   const variants = {
-    default: "bg-zinc-800 text-zinc-200 hover:bg-zinc-700",
-    accent: "bg-violet-600 text-white hover:bg-violet-500",
-    danger: "bg-zinc-800 text-red-400 hover:bg-red-500/20",
-    ghost: "bg-transparent text-zinc-300 hover:bg-zinc-800",
+    default: "bg-surface-2 text-fg-soft hover:bg-surface-3",
+    accent: "bg-accent-strong text-on-accent hover:bg-accent",
+    danger: "bg-surface-2 text-danger-fg-muted hover:bg-danger/20",
+    ghost: "bg-transparent text-fg-secondary hover:bg-surface-2",
   };
 </script>
 
@@ -60,12 +60,11 @@
   type="button"
   class="flex items-center justify-center gap-1.5 rounded-xl text-sm font-medium transition-all duration-100 select-none active:scale-95 disabled:pointer-events-none disabled:opacity-40 {variants[
     variant
-  ]} {flash || held ? 'scale-95 ring-2 ring-violet-400/70 brightness-125' : ''} {klass}"
+  ]} {flash || held ? 'scale-95 ring-2 ring-focus/70 brightness-125' : ''} {klass}"
   title={label}
   aria-label={label}
   data-key={key}
   disabled={!remote.selected}
-  aria-pressed={hold ? held : undefined}
   {onclick}
   {onpointerdown}
   onpointerup={release}

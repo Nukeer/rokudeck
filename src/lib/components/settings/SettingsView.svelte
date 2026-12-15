@@ -7,6 +7,7 @@
   import { settings } from "../../settings.svelte";
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
+  import AppearanceSection from "./AppearanceSection.svelte"; // [theme]
   import DevicesSection from "./DevicesSection.svelte"; // [devices]
 
   import HistorySection from "./HistorySection.svelte"; // [history]
@@ -32,7 +33,11 @@
 
   import DiagnosticsSection from "./DiagnosticsSection.svelte"; // [diagnostics]
 
+  import { focusTrap } from "../../a11y"; // [a11y]
+
   const close = () => (settings.panelOpen = false);
+  // [a11y] Focus goes back to the gear button (or whatever opened the panel) on close.
+  const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
   function autofocus(node: HTMLElement) {
     node.focus();
@@ -46,14 +51,15 @@
     role="dialog"
     aria-modal="true"
     aria-labelledby="settings-title"
-    class="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 shadow-2xl"
+    use:focusTrap={opener}
+    class="relative flex max-h-full w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-line bg-surface-0 shadow-2xl"
   >
-    <header class="flex items-center gap-2.5 border-b border-zinc-800 px-5 py-3.5">
-      <Icon name="gear" class="size-5 text-violet-400" />
-      <h2 id="settings-title" class="flex-1 text-base font-semibold text-zinc-50">{t("settings.title")}</h2>
+    <header class="flex items-center gap-2.5 border-b border-line px-5 py-3.5">
+      <Icon name="gear" class="size-5 text-accent-icon" />
+      <h2 id="settings-title" class="flex-1 text-base font-semibold text-fg-strong">{t("settings.title")}</h2>
       <button
         use:autofocus
-        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
         title={t("settings.close")}
         aria-label={t("settings.close")}
         data-testid="close-settings"
@@ -65,6 +71,7 @@
 
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
       <LanguageSection />
+      <AppearanceSection /><!-- [theme] -->
       <DevicesSection /><!-- [devices] -->
 
       <NotificationsSection /><!-- [notifications] -->

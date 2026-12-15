@@ -55,7 +55,7 @@
   }
 
   const btn =
-    "inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50";
+    "inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50";
 </script>
 
 <SettingsSection
@@ -66,17 +66,17 @@
   <!-- The switch lives inside (not in the header) so export/delete stay usable while recording is off. -->
   <div class="space-y-3 text-sm">
     <div class="flex items-center justify-between gap-3">
-      <span class="text-zinc-200">{t("history.enable")}</span>
+      <span class="text-fg-soft">{t("history.enable")}</span>
       <Toggle checked={cfg.enabled} label={t("history.enable")} onchange={(v) => void updateHistorySettings({ enabled: v })} />
     </div>
-    <p class="flex items-start gap-2 rounded-xl bg-zinc-950/60 px-3 py-2 text-xs text-zinc-400">
-      <Icon name="shield" class="mt-px size-3.5 shrink-0 text-emerald-400" />{t("history.privacyNote")}
+    <p class="flex items-start gap-2 rounded-xl bg-surface-0/60 px-3 py-2 text-xs text-fg-muted">
+      <Icon name="shield" class="mt-px size-3.5 shrink-0 text-success-fg" />{t("history.privacyNote")}
     </p>
 
     <label class="flex items-center justify-between gap-3">
-      <span class="text-zinc-200">{t("history.retention")}</span>
+      <span class="text-fg-soft">{t("history.retention")}</span>
       <select
-        class="rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none"
+        class="rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg focus:border-accent"
         value={cfg.retentionDays}
         onchange={(e) => void updateHistorySettings({ retentionDays: Number(e.currentTarget.value) })}
       >
@@ -91,19 +91,19 @@
         <Icon name="down" class="size-4" />{exporting ? t("history.exporting") : t("history.export")}
       </button>
       {#if !confirming}
-        <button class="{btn} hover:border-red-800 hover:text-red-300" onclick={() => (confirming = true)}>
+        <button class="{btn} hover:border-danger-line-strong hover:text-danger-fg" onclick={() => (confirming = true)}>
           <Icon name="trash" class="size-4" />{t("history.clear")}
         </button>
       {/if}
     </div>
-    <p class="text-xs text-zinc-500">{t("history.exportHint")} {t("history.offNote")}</p>
+    <p class="text-xs text-fg-subtle">{t("history.exportHint")} {t("history.offNote")}</p>
 
     {#if confirming}
-      <div class="rounded-xl border border-red-900/60 bg-red-950/30 p-3" role="alertdialog" aria-labelledby="history-clear-q">
-        <p id="history-clear-q" class="text-sm text-red-200">{t("history.clearConfirm")}</p>
+      <div class="rounded-xl border border-danger-line/60 bg-danger-deep/30 p-3" role="alertdialog" aria-labelledby="history-clear-q">
+        <p id="history-clear-q" class="text-sm text-danger-fg-strong">{t("history.clearConfirm")}</p>
         <div class="mt-2 flex gap-2">
           <button
-            class="rounded-xl bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-500 disabled:opacity-50"
+            class="rounded-xl bg-danger-strong px-3 py-1.5 text-sm font-medium text-on-accent hover:bg-danger disabled:opacity-50"
             disabled={busy}
             onclick={clearAll}
           >
@@ -116,9 +116,9 @@
 
     <p aria-live="polite" class="text-xs break-all">
       {#if error}
-        <span class="text-red-300">{t("history.failed", { error })}</span>
+        <span class="text-danger-fg">{t("history.failed", { error })}</span>
       {:else if notice}
-        <span class="text-emerald-400">{notice}</span>
+        <span class="text-success-fg">{notice}</span>
       {/if}
     </p>
   </div>

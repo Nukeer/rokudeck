@@ -85,20 +85,20 @@
   }
 
   const inputClass =
-    "w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-950 px-2.5 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none";
+    "w-full min-w-0 rounded-lg border border-line-strong bg-surface-0 px-2.5 py-1.5 text-sm text-fg placeholder:text-fg-subtle focus:border-accent";
   const iconBtn =
-    "flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:pointer-events-none disabled:opacity-30";
+    "flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
 </script>
 
 {#if draft}
-  <form class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4" data-local-keys onsubmit={save}>
-    <h3 class="mb-3 text-xs font-semibold tracking-wider text-zinc-400 uppercase">
+  <form class="rounded-2xl border border-line bg-surface-1/70 p-4" data-local-keys onsubmit={save}>
+    <h3 class="mb-3 text-xs font-semibold tracking-wider text-fg-muted uppercase">
       {draft.id ? t("macros.editorEdit") : t("macros.editorNew")}
     </h3>
 
     <div class="grid grid-cols-[minmax(0,1fr)_9rem] gap-3">
       <label class="block">
-        <span class="mb-1 block text-xs text-zinc-400">{t("macros.name")}</span>
+        <span class="mb-1 block text-xs text-fg-muted">{t("macros.name")}</span>
         <input
           use:autofocus
           class={inputClass}
@@ -108,7 +108,7 @@
         />
       </label>
       <label class="block">
-        <span class="mb-1 block truncate text-xs text-zinc-400" title={t("macros.delay")}>{t("macros.delay")}</span>
+        <span class="mb-1 block truncate text-xs text-fg-muted" title={t("macros.delay")}>{t("macros.delay")}</span>
         <input
           class={inputClass}
           type="number"
@@ -120,25 +120,25 @@
         />
       </label>
     </div>
-    <p class="mt-1.5 text-xs text-zinc-500">{t("macros.delayHint")}</p>
+    <p class="mt-1.5 text-xs text-fg-subtle">{t("macros.delayHint")}</p>
 
-    <h4 class="mt-4 mb-2 text-xs font-semibold text-zinc-300">
-      {t("macros.stepsTitle")} <span class="font-normal text-zinc-500">({draft.steps.length}/{MACRO_LIMITS.maxSteps})</span>
+    <h4 class="mt-4 mb-2 text-xs font-semibold text-fg-secondary">
+      {t("macros.stepsTitle")} <span class="font-normal text-fg-subtle">({draft.steps.length}/{MACRO_LIMITS.maxSteps})</span>
     </h4>
     {#if draft.steps.length === 0}
-      <p class="rounded-xl border border-dashed border-zinc-800 px-3 py-4 text-center text-xs text-zinc-500">{t("macros.noSteps")}</p>
+      <p class="rounded-xl border border-dashed border-line px-3 py-4 text-center text-xs text-fg-subtle">{t("macros.noSteps")}</p>
     {:else}
       <ol class="space-y-1.5">
         {#each draft.steps as step, i (step)}
           {@const stepError = stepProblem(step)}
           {@const n = i + 1}
           <li
-            class="rounded-xl border bg-zinc-950/60 p-2 {stepError ? 'border-red-500/50' : 'border-zinc-800'}"
+            class="rounded-xl border bg-surface-0/60 p-2 {stepError ? 'border-danger/50' : 'border-line'}"
             aria-label={t("macros.stepN", { n })}
           >
             <div class="flex items-center gap-2">
-              <span class="w-5 shrink-0 text-right text-xs text-zinc-500 tabular-nums">{n}</span>
-              <span class="w-20 shrink-0 truncate text-xs font-medium text-violet-300">{kindLabel(step.kind)}</span>
+              <span class="w-5 shrink-0 text-right text-xs text-fg-subtle tabular-nums">{n}</span>
+              <span class="w-20 shrink-0 truncate text-xs font-medium text-accent-fg">{kindLabel(step.kind)}</span>
               <div class="min-w-0 flex-1">
                 {#if step.kind === "key"}
                   <select class={inputClass} bind:value={step.key} aria-label={t("macros.stepN", { n })}>
@@ -190,7 +190,7 @@
                       bind:value={step.ms}
                       aria-label={t("macros.stepN", { n })}
                     />
-                    <span class="text-xs text-zinc-500">{t("macros.ms")}</span>
+                    <span class="text-xs text-fg-subtle">{t("macros.ms")}</span>
                   </div>
                 {:else if step.kind === "searchKeyword"}
                   <input
@@ -225,7 +225,7 @@
                 </button>
                 <button
                   type="button"
-                  class="{iconBtn} hover:text-red-300"
+                  class="{iconBtn} hover:text-danger-fg"
                   title={t("macros.removeStep", { n })}
                   aria-label={t("macros.removeStep", { n })}
                   onclick={() => removeStep(i)}
@@ -235,7 +235,7 @@
               </div>
             </div>
             {#if stepError}
-              <p class="mt-1 pl-7 text-xs text-red-300">{t(`macros.errors.${stepError}` as TKey)}</p>
+              <p class="mt-1 pl-7 text-xs text-danger-fg">{t(`macros.errors.${stepError}` as TKey)}</p>
             {/if}
           </li>
         {/each}
@@ -259,18 +259,18 @@
       {/each}
     </select>
 
-    <div class="mt-4 flex items-center justify-end gap-2 border-t border-zinc-800 pt-3">
+    <div class="mt-4 flex items-center justify-end gap-2 border-t border-line pt-3">
       {#if problem}
-        <p class="mr-auto text-xs text-amber-300" role="status">{t(`macros.errors.${problem}` as TKey)}</p>
+        <p class="mr-auto text-xs text-warn-fg" role="status">{t(`macros.errors.${problem}` as TKey)}</p>
       {/if}
       <button
         type="button"
-        class="rounded-xl bg-zinc-800 px-3 py-2 text-sm font-medium text-zinc-200 hover:bg-zinc-700"
+        class="rounded-xl bg-surface-2 px-3 py-2 text-sm font-medium text-fg-soft hover:bg-surface-3"
         onclick={() => macros.closeDraft()}>{t("macros.cancelEdit")}</button
       >
       <button
         type="submit"
-        class="rounded-xl bg-violet-600 px-3 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+        class="rounded-xl bg-accent-strong px-3 py-2 text-sm font-medium text-on-accent hover:bg-accent disabled:opacity-40"
         disabled={problem != null || saving}>{t("macros.save")}</button
       >
     </div>

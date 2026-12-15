@@ -74,7 +74,9 @@ pub fn run() {
       // Configurações primeiro: o resto (bandeja, funcionalidades) depende delas.
       let state = settings::SettingsState::load(app.handle());
       let lang = state.lang();
+      let theme = state.get().theme;
       app.manage(state);
+      settings::apply_window_theme(app.handle(), theme); // [theme] barra de título nativa
       tray::setup(app, lang)?;
 
       // Inicialização de funcionalidades (leem `app.state::<settings::SettingsState>()`):
