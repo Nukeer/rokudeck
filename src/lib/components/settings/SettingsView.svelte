@@ -8,6 +8,8 @@
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
 
+  import MacrosSection from "./MacrosSection.svelte"; // [macros]
+
   import OnboardingSection from "./OnboardingSection.svelte"; // [onboarding]
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
@@ -58,6 +60,8 @@
       <ParentalSection /><!-- [parental] -->
 
       <ShortcutsSection /><!-- [shortcuts] -->
+
+      <MacrosSection /><!-- [macros] -->
 
       <UpdaterSection /><!-- [updater] -->
 

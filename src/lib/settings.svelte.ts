@@ -21,6 +21,8 @@ export interface Settings {
 
   language: LanguagePref;
 
+  macros?: import("./macros.svelte").MacrosSettings; // [macros]
+
   onboarding?: import("./onboarding.svelte").OnboardingSettings; // [onboarding]
 
   parental?: import("./parental.svelte").ParentalSettings; // [parental]

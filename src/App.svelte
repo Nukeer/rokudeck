@@ -17,13 +17,16 @@
   import OfflinePanel from "./lib/components/OfflinePanel.svelte";
   import SettingsView from "./lib/components/settings/SettingsView.svelte";
   import UpdateBanner from "./lib/components/UpdateBanner.svelte";
+  import MacroPanel from "./lib/components/MacroPanel.svelte"; // [macros]
+  import MacroRecordBar from "./lib/components/MacroRecordBar.svelte"; // [macros]
+  import { macrosSettings } from "./lib/macros.svelte"; // [macros]
   import OnboardingWizard from "./lib/components/OnboardingWizard.svelte"; // [onboarding]
   import { onboarding } from "./lib/onboarding.svelte"; // [onboarding]
   import { t } from "./lib/i18n/index.svelte";
   import { settings } from "./lib/settings.svelte";
   import { trackShortcutTarget } from "./lib/shortcuts.svelte";
 
-  type Tab = "now" | "apps" | "search" | "channels";
+  type Tab = "now" | "apps" | "search" | "channels" | "macros";
   let tab = $state<Tab>("now");
   const tabs = $derived(
     [
@@ -31,6 +34,7 @@
       { id: "apps", label: t("app.tabApps"), icon: "grid" },
       { id: "search", label: t("app.tabSearch"), icon: "search" },
       ...(remote.selected?.isTv ? [{ id: "channels", label: t("app.tabChannels"), icon: "antenna" }] : []),
+      ...(macrosSettings().enabled ? [{ id: "macros", label: t("macros.tab"), icon: "bolt" }] : []), // [macros]
     ] as { id: Tab; label: string; icon: string }[],
   );
   // The "Channels" tab only exists for TVs.
@@ -69,6 +73,8 @@
 
   function isEditable(el: EventTarget | null): boolean {
     if (!(el instanceof HTMLElement)) return false;
+    // [macros] Areas marked data-local-keys (the macro editor) keep Enter/arrows for themselves.
+    if (el.closest("[data-local-keys]")) return true;
     return el.isContentEditable || el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT";
   }
 
@@ -193,12 +199,13 @@
             <button
               role="tab"
               aria-selected={activeTab === t.id}
-              class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 transition-colors {activeTab === t.id
+              class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
                 ? 'border-violet-500 text-zinc-50'
                 : 'border-transparent text-zinc-400 hover:text-zinc-200'}"
               onclick={() => (tab = t.id)}
             >
-              <Icon name={t.icon} class="size-4 max-[1000px]:hidden" />{t.label}
+              <!-- [macros] with 5 tabs, icons hide earlier so every tab fits -->
+              <Icon name={t.icon} class="size-4 max-[1000px]:hidden {tabs.length > 4 ? 'max-[1200px]:hidden' : ''}" />{t.label}
             </button>
           {/each}
         </div>
@@ -215,6 +222,8 @@
         {:else if activeTab === "search"}
           <SearchPanel />
           <LinkPanel />
+        {:else if activeTab === "macros"}
+          <MacroPanel /><!-- [macros] -->
         {:else}
           <ChannelList />
         {/if}
@@ -230,6 +239,7 @@
 <BackgroundAlerts /><!-- [sleepTimer] [parental] -->
 <UpdateBanner />
 <OnboardingWizard /><!-- [onboarding] -->
+<MacroRecordBar onStop={() => (tab = "macros")} /><!-- [macros] -->
 
 {#if settings.panelOpen}
   <SettingsView />

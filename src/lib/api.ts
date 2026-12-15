@@ -141,6 +141,46 @@ export interface UpdateProgress {
   total: number | null;
 }
 
+// [macros] macros de teclas (src-tauri/src/macros.rs)
+export type MacroStep =
+  | { kind: "key"; key: RokuKey }
+  | { kind: "text"; text: string }
+  | { kind: "launchApp"; appId: string; appName: string }
+  | { kind: "tuneChannel"; channel: string }
+  | { kind: "wait"; ms: number }
+  | { kind: "searchKeyword"; keyword: string; providerId?: string | null; launch?: boolean };
+export type MacroStepKind = MacroStep["kind"];
+export interface Macro {
+  id: string;
+  name: string;
+  steps: MacroStep[];
+  /** Default pause between two action steps (ms). */
+  delayMs: number;
+}
+/** Sent before each step (`step` starts at 1). */
+export interface MacroProgress {
+  macroId: string;
+  serial: string;
+  step: number;
+  total: number;
+}
+export interface MacroFinished {
+  macroId: string;
+  macroName: string;
+  serial: string;
+  deviceName: string;
+  ok: boolean;
+  cancelled: boolean;
+  /** Translated message when it failed or was cancelled. */
+  error?: string;
+}
+export interface RunningMacro {
+  serial: string;
+  macroId: string;
+}
+export const MACRO_PROGRESS_EVENT = "macro-progress";
+export const MACRO_FINISHED_EVENT = "macro-finished";
+
 export const UPDATE_AVAILABLE_EVENT = "update-available";
 export const UPDATE_PROGRESS_EVENT = "update-progress";
 
@@ -391,6 +431,57 @@ function mockParentalUsage(): ParentalUsage[] {
   return out.sort((a, b) => a.deviceName.localeCompare(b.deviceName) || a.appName.localeCompare(b.appName));
 }
 
+// [macros] mock: runs the steps with timers (logged to the console), one run per device.
+const mockMacroRuns = new Map<string, { macroId: string; cancel: () => void }>();
+
+function mockRunMacro(macroId: string, serial: string) {
+  const cfg = (mockSettings().macros ?? {}) as { enabled?: boolean; items?: Macro[] };
+  const en = !navigator.language.toLowerCase().startsWith("pt");
+  if (!cfg.enabled) throw new Error(en ? "Macros are turned off in Settings" : "As macros estão desativadas nas Configurações");
+  const mac = (cfg.items ?? []).find((m) => m.id === macroId);
+  if (!mac) throw new Error(`Macro não encontrada: ${macroId}`);
+  const device = mockKnown.find((d) => d.serial === serial);
+  if (!device) throw new Error(`Dispositivo desconhecido: ${serial}`);
+  if (mockMacroRuns.has(serial)) {
+    throw new Error(`Já há uma macro em execução em ${device.name}; cancele-a antes`);
+  }
+  let cancelled = false;
+  let wake: (() => void) | null = null;
+  mockMacroRuns.set(serial, {
+    macroId,
+    cancel: () => {
+      cancelled = true;
+      wake?.();
+    },
+  });
+  const pause = (ms: number) =>
+    new Promise<void>((r) => {
+      const id = setTimeout(r, ms);
+      wake = () => {
+        clearTimeout(id);
+        r();
+      };
+    });
+  void (async () => {
+    const total = mac.steps.length;
+    for (let i = 0; i < total && !cancelled; i++) {
+      const step = mac.steps[i];
+      const prev = mac.steps[i - 1];
+      if (i > 0 && step.kind !== "wait" && prev.kind !== "wait") await pause(mac.delayMs);
+      if (cancelled) break;
+      mockEmit(MACRO_PROGRESS_EVENT, { macroId, serial, step: i + 1, total } satisfies MacroProgress);
+      if (step.kind === "wait") await pause(step.ms);
+      else console.info(`[mock] macro step ${i + 1}/${total}`, step);
+    }
+    mockMacroRuns.delete(serial);
+    const finished: MacroFinished = {
+      macroId, macroName: mac.name, serial, deviceName: device.name, ok: !cancelled, cancelled,
+      ...(cancelled ? { error: en ? "Macro cancelled" : "Macro cancelada" } : {}),
+    };
+    mockEmit(MACRO_FINISHED_EVENT, finished);
+  })();
+}
+
 // [updater] mock: a newer version is "published"; installing fakes a download, then reloads.
 const MOCK_APP_VERSION = "0.1.0";
 const mockUpdate: UpdateInfo = {
@@ -551,6 +642,17 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       mockEmit(PARENTAL_USAGE_CHANGED_EVENT, list);
       return list as T;
     }
+    // [macros]
+    case "run_macro":
+      mockRunMacro(String(args.macroId), String(args.serial));
+      return undefined as T;
+    case "cancel_macro": {
+      const run = mockMacroRuns.get(String(args.serial));
+      run?.cancel();
+      return (run != null) as T;
+    }
+    case "get_running_macros":
+      return [...mockMacroRuns].map(([serial, r]) => ({ serial, macroId: r.macroId })) as T;
     // [updater]
     case "check_for_update": {
       await sleep(700);
@@ -638,6 +740,13 @@ export const takeExpiredSleepTimers = () => run<ExpiredSleepTimer[]>("take_expir
 export const getParentalUsage = () => run<ParentalUsage[]>("get_parental_usage");
 export const resetParentalUsage = (serial: string | null = null, appId: string | null = null) =>
   run<ParentalUsage[]>("reset_parental_usage", { serial, appId });
+
+// [macros]
+/** Starts the macro on the device and returns at once; progress comes via `macro-progress` / `macro-finished`. */
+export const runMacro = (macroId: string, serial: string) => run<void>("run_macro", { macroId, serial });
+/** Asks the running macro on the device to stop; false when none was running. */
+export const cancelMacro = (serial: string) => run<boolean>("cancel_macro", { serial });
+export const getRunningMacros = () => run<RunningMacro[]>("get_running_macros");
 
 // [updater]
 export const checkForUpdate = () => run<UpdateInfo | null>("check_for_update");
