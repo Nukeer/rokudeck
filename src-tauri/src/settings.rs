@@ -66,6 +66,9 @@ pub struct Settings {
   // [autostart] iniciar com o Windows.
   pub autostart: crate::autostart::AutostartSettings,
 
+  // [devices] apelidos, ordem e dispositivos ocultos.
+  pub devices: crate::devices::DevicesSettings,
+
   // [diagnostics] logs detalhados.
   pub diagnostics: crate::diagnostics::DiagnosticsSettings,
 
@@ -102,6 +105,7 @@ impl Settings {
 
     self.autostart.validate()?; // [autostart]
 
+    self.devices.validate()?; // [devices]
     self.history.validate()?; // [history]
 
     self.macros.validate()?; // [macros]

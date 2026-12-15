@@ -311,6 +311,7 @@ pub async fn wake_device(
     .get(&app, &serial)
     .tr_err(lang)?
     .ok_or_else(|| Msg::UnknownDevice(serial.clone()).tr(lang))?;
+  let device = crate::devices::aliased(&app, device); // [devices] nome exibido nas mensagens
   if let Some(ip) = send_wake_packets(&device).await.tr_err(lang)? {
     let _ = ecp::keypress(ip, "PowerOn").await;
   }

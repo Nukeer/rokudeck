@@ -6,6 +6,7 @@ import { formatTime } from "./format";
 import { t } from "./i18n/index.svelte";
 import { settings, updateSettings, type SettingsPatch } from "./settings.svelte";
 import { toasts } from "./stores.svelte";
+import { displayNameFor } from "./devices.svelte"; // [devices]
 
 /** Mirrors `SleepTimerSettings` in sleep_timer.rs. */
 export interface SleepTimerSettings {
@@ -68,8 +69,8 @@ class SleepTimerStore {
       }),
       api.onBackendEvent<SleepTimerFired>(api.SLEEP_TIMER_FIRED_EVENT, (f) => {
         this.dismissWarning(f.serial);
-        if (f.ok) toasts.push(t("sleepTimer.fired", { device: f.deviceName }), "info", 6000);
-        else toasts.push(t("sleepTimer.firedFailed", { device: f.deviceName }), "error", 8000);
+        if (f.ok) toasts.push(t("sleepTimer.fired", { device: displayNameFor(f.serial, f.deviceName) }), "info", 6000);
+        else toasts.push(t("sleepTimer.firedFailed", { device: displayNameFor(f.serial, f.deviceName) }), "error", 8000);
       }),
     ];
     void api
@@ -80,7 +81,7 @@ class SleepTimerStore {
     void api
       .takeExpiredSleepTimers()
       .then((list) => {
-        for (const x of list) toasts.push(t("sleepTimer.expiredWhileClosed", { device: x.deviceName }), "info", 10000);
+        for (const x of list) toasts.push(t("sleepTimer.expiredWhileClosed", { device: displayNameFor(x.serial, x.deviceName) }), "info", 10000);
       })
       .catch((e) => console.warn("[sleepTimer] expired timers load failed", e));
     return () => {

@@ -9,6 +9,7 @@ import { MACRO_LIMITS, newMacroId } from "./macro-steps";
 import { macroRecorder } from "./macroRecorder.svelte";
 import { settings, updateSettings, type SettingsPatch } from "./settings.svelte";
 import { remote, toasts } from "./stores.svelte";
+import { displayNameFor } from "./devices.svelte"; // [devices]
 
 /** Mirrors `MacrosSettings` in macros.rs. */
 export interface MacrosSettings {
@@ -63,7 +64,7 @@ class MacroStore {
       ),
       api.onBackendEvent<MacroFinished>(api.MACRO_FINISHED_EVENT, (f) => {
         this.runs.delete(f.serial);
-        const params = { name: f.macroName, device: f.deviceName };
+        const params = { name: f.macroName, device: displayNameFor(f.serial, f.deviceName) };
         if (f.ok) toasts.push(t("macros.finished", params), "info", 3000);
         else if (f.cancelled) toasts.push(t("macros.cancelled", params), "info", 3000);
         else toasts.push(t("macros.failed", { ...params, error: f.error ?? "" }), "error", 8000);
