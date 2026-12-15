@@ -20,16 +20,16 @@
       {@const timer = sleepTimers.bySerial(w.serial)}
       {@const endsAt = timer?.endsAt ?? w.firesAt}
       {@const time = formatCountdown(endsAt - remote.now)}
-      <div class="pointer-events-auto rounded-xl border border-amber-500/40 bg-zinc-900/95 p-3 text-sm text-zinc-100 shadow-2xl backdrop-blur">
+      <div class="pointer-events-auto rounded-xl border border-warn/40 bg-surface-1/95 p-3 text-sm text-fg shadow-2xl backdrop-blur">
         <div class="flex items-start gap-2">
-          <Icon name="timer" class="mt-0.5 size-4 shrink-0 text-amber-400" />
+          <Icon name="timer" class="mt-0.5 size-4 shrink-0 text-warn-fg-muted" />
           <p class="flex-1 font-medium">
             {(timer?.action ?? "powerOff") === "home"
               ? t("sleepTimer.warningHome", { device: displayNameFor(w.serial, w.deviceName), time })
               : t("sleepTimer.warningPowerOff", { device: displayNameFor(w.serial, w.deviceName), time })}
           </p>
           <button
-            class="text-zinc-400 hover:text-zinc-100"
+            class="text-fg-muted hover:text-fg"
             aria-label={t("sleepTimer.dismiss")}
             title={t("sleepTimer.dismiss")}
             onclick={() => sleepTimers.dismissWarning(w.serial)}
@@ -39,11 +39,11 @@
         </div>
         <div class="mt-2.5 flex justify-end gap-2">
           <button
-            class="rounded-lg bg-zinc-800 px-3 py-1.5 text-xs font-medium text-zinc-200 hover:bg-zinc-700"
+            class="rounded-lg bg-surface-2 px-3 py-1.5 text-xs font-medium text-fg-soft hover:bg-surface-3"
             onclick={() => sleepTimers.cancel(w.serial)}>{t("sleepTimer.cancel")}</button
           >
           <button
-            class="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500"
+            class="rounded-lg bg-accent-strong px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent"
             onclick={() => sleepTimers.extend(w.serial)}>{t("sleepTimer.extend")}</button
           >
         </div>

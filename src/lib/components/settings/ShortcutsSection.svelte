@@ -188,35 +188,35 @@
   {@const st = status.find((s) => s.action === action)}
   {@const isRec = recording === action}
   <tr class="align-top">
-    <td class="py-2 pr-3 text-zinc-200">{actionLabel(action)}</td>
+    <td class="py-2 pr-3 text-fg-soft">{actionLabel(action)}</td>
     <td class="py-2 pr-3">
       {#if isRec}
-        <span class="inline-flex items-center gap-2 rounded-lg border border-violet-500/60 bg-violet-500/10 px-2 py-0.5 text-xs text-violet-200" aria-live="polite">
-          <span class="size-1.5 animate-pulse rounded-full bg-violet-400"></span>{t("shortcuts.recording")}
+        <span class="inline-flex items-center gap-2 rounded-lg border border-accent/60 bg-accent/10 px-2 py-0.5 text-xs text-accent-fg-strong" aria-live="polite">
+          <span class="size-1.5 animate-pulse rounded-full bg-accent-soft"></span>{t("shortcuts.recording")}
         </span>
-        <p class="mt-1 text-[11px] text-zinc-500">{t("shortcuts.recordingHint")}</p>
+        <p class="mt-1 text-[11px] text-fg-subtle">{t("shortcuts.recordingHint")}</p>
       {:else if accel}
-        <kbd class="rounded-md border border-zinc-700 bg-zinc-800 px-1.5 py-0.5 font-mono text-xs text-zinc-100">{displayAccelerator(accel)}</kbd>
+        <kbd class="rounded-md border border-line-strong bg-surface-2 px-1.5 py-0.5 font-mono text-xs text-fg">{displayAccelerator(accel)}</kbd>
         {#if enabled && st?.ok}
-          <span class="ml-1.5 inline-flex items-center gap-1 text-[11px] text-emerald-400" title={t("shortcuts.active")}>
-            <span class="size-1.5 rounded-full bg-emerald-400"></span>{t("shortcuts.active")}
+          <span class="ml-1.5 inline-flex items-center gap-1 text-[11px] text-success-fg" title={t("shortcuts.active")}>
+            <span class="size-1.5 rounded-full bg-success-solid"></span>{t("shortcuts.active")}
           </span>
         {/if}
       {:else}
-        <span class="text-xs text-zinc-500 italic">{t("shortcuts.unbound")}</span>
+        <span class="text-xs text-fg-subtle italic">{t("shortcuts.unbound")}</span>
       {/if}
       {#if rowError?.action === action}
-        <p class="mt-1 text-xs text-amber-300" role="alert">{rowError.text}</p>
+        <p class="mt-1 text-xs text-warn-fg" role="alert">{rowError.text}</p>
       {:else if enabled && st && !st.ok && st.error}
-        <p class="mt-1 text-xs text-red-300" role="alert">{st.error}</p>
+        <p class="mt-1 text-xs text-danger-fg" role="alert">{st.error}</p>
       {/if}
     </td>
     <td class="py-1.5 text-right whitespace-nowrap">
       <button
         type="button"
         class="rounded-lg px-2 py-1 text-xs font-medium transition-colors {isRec
-          ? 'bg-violet-600 text-white hover:bg-violet-500'
-          : 'bg-zinc-800 text-zinc-200 hover:bg-zinc-700'}"
+          ? 'bg-accent-strong text-on-accent hover:bg-accent'
+          : 'bg-surface-2 text-fg-soft hover:bg-surface-3'}"
         title={t("shortcuts.recordTitle", { action: actionLabel(action) })}
         aria-pressed={isRec}
         onclick={() => startRecording(action)}
@@ -226,7 +226,7 @@
       {#if accel}
         <button
           type="button"
-          class="ml-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+          class="ml-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"
           title={t("shortcuts.clear")}
           aria-label={`${t("shortcuts.clear")}: ${actionLabel(action)}`}
           onclick={() => save(action, "")}
@@ -248,8 +248,8 @@
   onEnabledChange={(v) => patchShortcuts({ enabled: v })}
 >
   <div class="space-y-3">
-    <div class="rounded-xl border border-zinc-800 bg-zinc-950/60 px-3 py-2 text-xs text-zinc-400">
-      <p class="text-zinc-300">
+    <div class="rounded-xl border border-line bg-surface-0/60 px-3 py-2 text-xs text-fg-muted">
+      <p class="text-fg-secondary">
         {targetName ? t("shortcuts.target", { name: targetName }) : t("shortcuts.targetNone")}
       </p>
       <p class="mt-0.5">{t("shortcuts.hiddenNote")}</p>
@@ -257,30 +257,30 @@
 
     <table class="w-full text-sm">
       <thead>
-        <tr class="text-left text-xs text-zinc-500">
+        <tr class="text-left text-xs text-fg-subtle">
           <th class="pb-1.5 font-medium">{t("shortcuts.colAction")}</th>
           <th class="pb-1.5 font-medium">{t("shortcuts.colShortcut")}</th>
           <th class="pb-1.5"><span class="sr-only">{t("shortcuts.record")}</span></th>
         </tr>
       </thead>
-      <tbody class="divide-y divide-zinc-800/70">
+      <tbody class="divide-y divide-line/70">
         {#each SHORTCUT_ACTIONS as action (action)}
           {@render bindingRow(action)}
         {/each}
       </tbody>
       {#if macroCfg.enabled}
-        <tbody class="divide-y divide-zinc-800/70 border-t border-zinc-800">
+        <tbody class="divide-y divide-line/70 border-t border-line">
           <tr>
             <td colspan="3" class="pt-3 pb-1">
-              <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("shortcuts.macrosTitle")}</h4>
-              <p class="mt-0.5 text-xs text-zinc-500">{t("shortcuts.macrosHint")}</p>
+              <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("shortcuts.macrosTitle")}</h4>
+              <p class="mt-0.5 text-xs text-fg-subtle">{t("shortcuts.macrosHint")}</p>
             </td>
           </tr>
           {#each macroKeys as key (key)}
             {@render bindingRow(key)}
           {:else}
             <tr>
-              <td colspan="3" class="py-2 text-xs text-zinc-500 italic">{t("shortcuts.macrosEmpty")}</td>
+              <td colspan="3" class="py-2 text-xs text-fg-subtle italic">{t("shortcuts.macrosEmpty")}</td>
             </tr>
           {/each}
         </tbody>
@@ -289,7 +289,7 @@
 
     <button
       type="button"
-      class="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 hover:border-zinc-600 hover:bg-zinc-800"
+      class="rounded-lg border border-line-strong px-3 py-1.5 text-xs text-fg-secondary hover:border-line-stronger hover:bg-surface-2"
       onclick={() => {
         recording = null;
         rowError = null;
@@ -310,8 +310,8 @@
 >
   <div class="flex items-start gap-3">
     <div class="min-w-0 flex-1">
-      <p class="text-sm text-zinc-200">{t("shortcuts.startMinimized")}</p>
-      <p class="text-xs text-zinc-500">{t("shortcuts.startMinimizedHint")}</p>
+      <p class="text-sm text-fg-soft">{t("shortcuts.startMinimized")}</p>
+      <p class="text-xs text-fg-subtle">{t("shortcuts.startMinimizedHint")}</p>
     </div>
     <Toggle
       checked={autostart.startMinimized}
@@ -320,6 +320,6 @@
     />
   </div>
   {#if autostartStatus?.error}
-    <p class="mt-2 text-xs text-red-300" role="alert">{autostartStatus.error}</p>
+    <p class="mt-2 text-xs text-danger-fg" role="alert">{autostartStatus.error}</p>
   {/if}
 </SettingsSection>

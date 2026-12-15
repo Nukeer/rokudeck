@@ -146,7 +146,7 @@
 <svelte:window onkeydown={onKeydown} onkeyup={onKeyup} onblur={releaseAll} />
 <svelte:document onvisibilitychange={() => document.hidden && releaseAll()} />
 
-<div class="grid h-screen min-h-[600px] min-w-[900px] grid-cols-[230px_minmax(0,1fr)_300px] max-[1000px]:grid-cols-[200px_minmax(0,1fr)_272px] overflow-hidden bg-zinc-950 text-zinc-100">
+<div class="grid h-screen min-h-[600px] min-w-[900px] grid-cols-[230px_minmax(0,1fr)_300px] max-[1000px]:grid-cols-[200px_minmax(0,1fr)_272px] overflow-hidden bg-surface-0 text-fg">
   <DeviceList />
 
   {#if remote.devices.length === 0 && remote.offline.length === 0}
@@ -154,32 +154,32 @@
       {#if remote.scanning || !remote.hasScanned}
         <div class="flex flex-col items-center gap-4 text-center">
           <div class="relative flex size-20 items-center justify-center">
-            <span class="absolute inset-0 animate-ping rounded-full bg-violet-500/20"></span>
-            <span class="relative flex size-14 items-center justify-center rounded-full bg-violet-600/20 text-violet-300">
+            <span class="absolute inset-0 animate-ping rounded-full bg-accent/20"></span>
+            <span class="relative flex size-14 items-center justify-center rounded-full bg-accent-strong/20 text-accent-fg">
               <Icon name="wifi" class="size-7" />
             </span>
           </div>
           <div>
             <h2 class="text-lg font-semibold">{t("app.scanningTitle")}</h2>
-            <p class="mt-1 text-sm text-zinc-500">{t("app.scanningSubtitle")}</p>
+            <p class="mt-1 text-sm text-fg-subtle">{t("app.scanningSubtitle")}</p>
           </div>
         </div>
       {:else}
-        <div class="max-w-md rounded-2xl border border-zinc-800 bg-zinc-900/70 p-6 text-center">
-          <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-zinc-800 text-zinc-400">
+        <div class="max-w-md rounded-2xl border border-line bg-surface-1/70 p-6 text-center">
+          <div class="mx-auto mb-4 flex size-12 items-center justify-center rounded-full bg-surface-2 text-fg-muted">
             <Icon name="tv" class="size-6" />
           </div>
           <h2 class="text-lg font-semibold">{t("app.notFound")}</h2>
           {#if remote.scanError}
-            <p class="mt-2 text-sm text-red-300">{remote.scanError}</p>
+            <p class="mt-2 text-sm text-danger-fg">{remote.scanError}</p>
           {/if}
-          <ul class="mt-4 space-y-2 text-left text-sm text-zinc-400">
+          <ul class="mt-4 space-y-2 text-left text-sm text-fg-muted">
             <li>• {@html t("app.tipNetworkHtml")}</li>
             <li>• {@html t("app.tipPowerHtml")}</li>
             <li>• {@html t("app.tipControlHtml")}</li>
           </ul>
           <button
-            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-500"
+            class="mt-5 inline-flex items-center gap-2 rounded-xl bg-accent-strong px-4 py-2 text-sm font-medium text-on-accent hover:bg-accent"
             onclick={() => remote.discover()}
           >
             <Icon name="refresh" class="size-4" />{t("common.rescan")}
@@ -191,20 +191,20 @@
     <main class="flex min-h-0 flex-col overflow-y-auto p-4">
       <OfflinePanel device={remote.selectedOffline} />
     </main>
-    <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">
+    <div class="min-h-0 overflow-y-auto border-l border-line p-4">
       <Remote />
     </div>
   {:else}
     <main class="flex min-h-0 flex-col">
-      <div class="flex items-center gap-2 border-b border-zinc-800 px-4 pt-3">
+      <div class="flex items-center gap-2 border-b border-line px-4 pt-3">
         <div class="flex min-w-0 flex-1 gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none]" role="tablist" aria-label={t("app.sections")}>
           {#each tabs as t (t.id)}
             <button
               role="tab"
               aria-selected={activeTab === t.id}
               class="flex shrink-0 items-center gap-1.5 border-b-2 px-3 pt-1 pb-2.5 text-sm max-[1000px]:px-2 {tabs.length > 4 ? 'max-[1200px]:px-2' : ''} transition-colors {activeTab === t.id
-                ? 'border-violet-500 text-zinc-50'
-                : 'border-transparent text-zinc-400 hover:text-zinc-200'}"
+                ? 'border-accent text-fg-strong'
+                : 'border-transparent text-fg-muted hover:text-fg-soft'}"
               title={tabs.length > 5 ? t.label : undefined}
               onclick={() => (tab = t.id)}
             >
@@ -240,7 +240,7 @@
         {/if}
       </div>
     </main>
-    <div class="min-h-0 overflow-y-auto border-l border-zinc-800 p-4">
+    <div class="min-h-0 overflow-y-auto border-l border-line p-4">
       <Remote />
     </div>
   {/if}

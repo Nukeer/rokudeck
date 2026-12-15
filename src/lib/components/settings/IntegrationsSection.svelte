@@ -29,10 +29,10 @@
   $effect(() => integrationsStatus.init());
 
   const field =
-    "rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-1.5 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none";
+    "rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none";
   const input = `w-full ${field}`;
   const btn =
-    "inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50";
+    "inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50";
 
   // --- Local API ---
   let apiError = $state<string | null>(null);
@@ -116,10 +116,10 @@
   }
 
   const pillClass: Record<api.ServiceState, string> = {
-    off: "bg-zinc-800 text-zinc-400",
-    starting: "bg-amber-950/60 text-amber-300",
-    running: "bg-emerald-950/60 text-emerald-300",
-    error: "bg-red-950/60 text-red-300",
+    off: "bg-surface-2 text-fg-muted",
+    starting: "bg-warn-deep/60 text-warn-fg",
+    running: "bg-success-deep/60 text-success-fg-strong",
+    error: "bg-danger-deep/60 text-danger-fg",
   };
 </script>
 
@@ -128,23 +128,23 @@
     <span class="rounded-full px-2 py-0.5 font-medium {pillClass[s.state]}">
       {t(`integrations.status.${kind}.${s.state}` as TKey)}
     </span>
-    {#if s.address && s.state !== "off"}<span class="font-mono text-zinc-400">{s.address}</span>{/if}
-    {#if s.error}<span class="text-red-300">{s.error}</span>{/if}
+    {#if s.address && s.state !== "off"}<span class="font-mono text-fg-muted">{s.address}</span>{/if}
+    {#if s.error}<span class="text-danger-fg">{s.error}</span>{/if}
   </div>
 {/snippet}
 
 {#snippet docsLink()}
-  <div class="flex flex-wrap items-center gap-2 text-xs text-zinc-500">
+  <div class="flex flex-wrap items-center gap-2 text-xs text-fg-subtle">
     <Icon name="fileText" class="size-3.5" />
     <span>{t("integrations.docs")}</span>
-    <code class="text-zinc-400">docs/api.md</code>
+    <code class="text-fg-muted">docs/api.md</code>
     <button
-      class="rounded-lg px-1.5 py-0.5 text-violet-300 hover:bg-zinc-800"
+      class="rounded-lg px-1.5 py-0.5 text-accent-fg hover:bg-surface-2"
       onclick={() => copy(INTEGRATIONS_DOCS_URL, (m) => (docsMsg = m))}
     >
       {t("integrations.copyDocsLink")}
     </button>
-    {#if docsMsg}<span class="text-zinc-400">{docsMsg}</span>{/if}
+    {#if docsMsg}<span class="text-fg-muted">{docsMsg}</span>{/if}
   </div>
 {/snippet}
 
@@ -159,7 +159,7 @@
     {@render pill("api", status.localApi)}
 
     <label class="flex items-center justify-between gap-3">
-      <span class="text-zinc-200">{t("integrations.port")}</span>
+      <span class="text-fg-soft">{t("integrations.port")}</span>
       <input
         type="number"
         min="1024"
@@ -172,8 +172,8 @@
 
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <span class="text-zinc-200">{t("integrations.bindLan")}</span>
-        <p class="text-xs text-zinc-500">{t("integrations.bindLanHint")}</p>
+        <span class="text-fg-soft">{t("integrations.bindLan")}</span>
+        <p class="text-xs text-fg-subtle">{t("integrations.bindLanHint")}</p>
       </div>
       <Toggle
         checked={apiCfg.bindLan}
@@ -182,16 +182,16 @@
       />
     </div>
     {#if apiCfg.bindLan}
-      <p class="flex items-start gap-2 rounded-xl border border-amber-900/60 bg-amber-950/30 px-3 py-2 text-xs text-amber-200" role="alert">
+      <p class="flex items-start gap-2 rounded-xl border border-warn-line/60 bg-warn-deep/30 px-3 py-2 text-xs text-warn-fg-strong" role="alert">
         <Icon name="warn" class="mt-px size-3.5 shrink-0" />{t("integrations.bindLanWarning")}
       </p>
     {/if}
 
     <div>
-      <span class="mb-1.5 block text-xs text-zinc-400">{t("integrations.token")}</span>
+      <span class="mb-1.5 block text-xs text-fg-muted">{t("integrations.token")}</span>
       {#if apiCfg.token}
         <div class="flex flex-wrap items-center gap-2">
-          <code class="min-w-0 flex-1 truncate rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-1.5 font-mono text-xs text-zinc-300">
+          <code class="min-w-0 flex-1 truncate rounded-xl border border-line bg-surface-0 px-3 py-1.5 font-mono text-xs text-fg-secondary">
             {showToken ? apiCfg.token : maskToken(apiCfg.token)}
           </code>
           <button class={btn} onclick={() => (showToken = !showToken)}>
@@ -203,14 +203,14 @@
           </button>
         </div>
       {:else}
-        <p class="text-xs text-zinc-500">{t("integrations.tokenPending")}</p>
+        <p class="text-xs text-fg-subtle">{t("integrations.tokenPending")}</p>
       {/if}
-      {#if tokenMsg}<p class="mt-1 text-xs text-zinc-400" aria-live="polite">{tokenMsg}</p>{/if}
+      {#if tokenMsg}<p class="mt-1 text-xs text-fg-muted" aria-live="polite">{tokenMsg}</p>{/if}
     </div>
 
-    {#if apiError}<p class="text-xs text-red-300" role="alert">{apiError}</p>{/if}
-    <p class="flex items-start gap-2 rounded-xl bg-zinc-950/60 px-3 py-2 text-xs text-zinc-400">
-      <Icon name="shield" class="mt-px size-3.5 shrink-0 text-emerald-400" />{t("integrations.apiSecurityNote")}
+    {#if apiError}<p class="text-xs text-danger-fg" role="alert">{apiError}</p>{/if}
+    <p class="flex items-start gap-2 rounded-xl bg-surface-0/60 px-3 py-2 text-xs text-fg-muted">
+      <Icon name="shield" class="mt-px size-3.5 shrink-0 text-success-fg" />{t("integrations.apiSecurityNote")}
     </p>
     {@render docsLink()}
   </div>
@@ -224,14 +224,14 @@
   <!-- No header switch: the broker fields must stay editable before turning MQTT on. -->
   <div class="space-y-3 text-sm">
     <div class="flex items-center justify-between gap-3">
-      <span class="text-zinc-200">{t("integrations.mqttEnable")}</span>
+      <span class="text-fg-soft">{t("integrations.mqttEnable")}</span>
       <Toggle checked={mqttCfg.enabled} label={t("integrations.mqttEnable")} onchange={enableMqtt} />
     </div>
     {@render pill("mqtt", status.mqtt)}
 
     <div class="grid grid-cols-[1fr_7rem] gap-2">
       <label class="block">
-        <span class="mb-1 block text-xs text-zinc-400">{t("integrations.host")}</span>
+        <span class="mb-1 block text-xs text-fg-muted">{t("integrations.host")}</span>
         <input
           class={input}
           placeholder="192.168.1.10"
@@ -242,7 +242,7 @@
         />
       </label>
       <label class="block">
-        <span class="mb-1 block text-xs text-zinc-400">{t("integrations.port")}</span>
+        <span class="mb-1 block text-xs text-fg-muted">{t("integrations.port")}</span>
         <input
           type="number"
           min="1"
@@ -255,7 +255,7 @@
     </div>
     <div class="grid grid-cols-2 gap-2">
       <label class="block">
-        <span class="mb-1 block text-xs text-zinc-400">{t("integrations.username")}</span>
+        <span class="mb-1 block text-xs text-fg-muted">{t("integrations.username")}</span>
         <input
           class={input}
           autocomplete="off"
@@ -265,7 +265,7 @@
         />
       </label>
       <label class="block">
-        <span class="mb-1 block text-xs text-zinc-400">{t("integrations.password")}</span>
+        <span class="mb-1 block text-xs text-fg-muted">{t("integrations.password")}</span>
         <input
           type="password"
           class={input}
@@ -275,28 +275,28 @@
         />
       </label>
     </div>
-    <p class="text-xs text-zinc-500">{t("integrations.passwordNote")}</p>
+    <p class="text-xs text-fg-subtle">{t("integrations.passwordNote")}</p>
 
     <div class="flex items-center justify-between gap-3">
-      <span class="text-zinc-200">{t("integrations.tls")}</span>
+      <span class="text-fg-soft">{t("integrations.tls")}</span>
       <Toggle checked={mqttCfg.tls} label={t("integrations.tls")} onchange={(v) => saveMqtt("tls", v)} />
     </div>
 
     <label class="block">
-      <span class="mb-1 block text-xs text-zinc-400">{t("integrations.baseTopic")}</span>
+      <span class="mb-1 block text-xs text-fg-muted">{t("integrations.baseTopic")}</span>
       <input
         class="{input} font-mono"
         spellcheck="false"
         value={mqttCfg.baseTopic}
         onchange={(e) => saveMqtt("baseTopic", e.currentTarget.value)}
       />
-      <span class="mt-1 block text-xs text-zinc-500">{t("integrations.topicsHint", { base: mqttCfg.baseTopic })}</span>
+      <span class="mt-1 block text-xs text-fg-subtle">{t("integrations.topicsHint", { base: mqttCfg.baseTopic })}</span>
     </label>
 
     <div class="flex items-center justify-between gap-3">
       <div class="min-w-0">
-        <span class="text-zinc-200">{t("integrations.haDiscovery")}</span>
-        <p class="text-xs text-zinc-500">{t("integrations.haDiscoveryHint")}</p>
+        <span class="text-fg-soft">{t("integrations.haDiscovery")}</span>
+        <p class="text-xs text-fg-subtle">{t("integrations.haDiscoveryHint")}</p>
       </div>
       <Toggle
         checked={mqttCfg.haDiscovery}
@@ -305,7 +305,7 @@
       />
     </div>
 
-    {#if mqttError}<p class="text-xs text-red-300" role="alert">{mqttError}</p>{/if}
+    {#if mqttError}<p class="text-xs text-danger-fg" role="alert">{mqttError}</p>{/if}
 
     <div class="flex flex-wrap items-center gap-3">
       <button class={btn} disabled={testing || !mqttCfg.host.trim()} onclick={testMqtt}>
@@ -313,9 +313,9 @@
       </button>
       <p aria-live="polite" class="text-xs">
         {#if testResult?.ok}
-          <span class="text-emerald-400">{t("integrations.testOk")}</span>
+          <span class="text-success-fg">{t("integrations.testOk")}</span>
         {:else if testResult}
-          <span class="text-red-300">{testResult.error}</span>
+          <span class="text-danger-fg">{testResult.error}</span>
         {/if}
       </p>
     </div>

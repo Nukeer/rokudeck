@@ -17,7 +17,7 @@
   ] as const);
 </script>
 
-<section class="flex flex-col gap-3 rounded-3xl border border-zinc-800 bg-zinc-900/70 p-4">
+<section class="flex flex-col gap-3 rounded-3xl border border-line bg-surface-1/70 p-4">
   <!-- Power / Back / Home -->
   <div class="grid grid-cols-3 gap-2">
     <div class="relative">
@@ -25,7 +25,7 @@
         <RemoteButton key="Power" label={t("remote.power")} icon="power" variant="danger" class="h-11 flex-1 rounded-r-none" />
         <button
           type="button"
-          class="flex h-11 w-5 items-center justify-center rounded-r-xl border-l border-zinc-900 bg-zinc-800 text-zinc-500 hover:bg-zinc-700 hover:text-zinc-200"
+          class="flex h-11 w-5 items-center justify-center rounded-r-xl border-l border-line-faint bg-surface-2 text-fg-subtle hover:bg-surface-3 hover:text-fg-soft"
           aria-label={t("remote.morePower")}
           title={t("remote.morePower")}
           onclick={() => (powerMenu = !powerMenu)}
@@ -36,18 +36,18 @@
       {#if powerMenu}
         <!-- svelte-ignore a11y_no_static_element_interactions -->
         <div
-          class="absolute top-12 left-0 z-20 w-36 overflow-hidden rounded-xl border border-zinc-700 bg-zinc-900 shadow-xl"
+          class="absolute top-12 left-0 z-20 w-36 overflow-hidden rounded-xl border border-line-strong bg-surface-1 shadow-xl"
           onmouseleave={() => (powerMenu = false)}
         >
           <button
-            class="block w-full px-3 py-2 text-left text-sm text-zinc-200 hover:bg-zinc-800"
+            class="block w-full px-3 py-2 text-left text-sm text-fg-soft hover:bg-surface-2"
             onclick={() => {
               powerMenu = false;
               remote.press("PowerOn");
             }}>{t("common.powerOn")}</button
           >
           <button
-            class="block w-full px-3 py-2 text-left text-sm text-zinc-200 hover:bg-zinc-800"
+            class="block w-full px-3 py-2 text-left text-sm text-fg-soft hover:bg-surface-2"
             onclick={() => {
               powerMenu = false;
               remote.press("PowerOff");
@@ -61,7 +61,7 @@
   </div>
 
   <!-- D-pad -->
-  <div class="mx-auto grid size-44 grid-cols-3 grid-rows-3 gap-1 rounded-full bg-zinc-800/60 p-2">
+  <div class="mx-auto grid size-44 grid-cols-3 grid-rows-3 gap-1 rounded-full bg-surface-2/60 p-2">
     <div></div>
     <RemoteButton key="Up" label={t("remote.up")} icon="up" variant="ghost" class="h-full rounded-full" />
     <div></div>

@@ -147,9 +147,9 @@
 
   const hours = Array.from({ length: 24 }, (_, h) => h);
   const selectClass =
-    "w-full rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 focus:border-violet-500 focus:outline-none";
+    "w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
   const smallSelect =
-    "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50";
+    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none disabled:opacity-50";
 </script>
 
 <SettingsSection
@@ -159,14 +159,14 @@
   enabled={cfg.enabled}
   onEnabledChange={(v) => updateParentalSettings({ enabled: v })}
 >
-  <div class="mb-3 flex gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 p-2.5 text-xs text-sky-200">
-    <Icon name="help" class="size-4 shrink-0 text-sky-400" />
+  <div class="mb-3 flex gap-2 rounded-xl border border-info/25 bg-info/10 p-2.5 text-xs text-info-fg-stronger">
+    <Icon name="help" class="size-4 shrink-0 text-info-fg" />
     <p>{t("parental.requirementNote")}</p>
   </div>
 
   <div class="grid grid-cols-2 gap-3">
     <label class="block">
-      <span class="mb-1 block text-xs text-zinc-400">{t("parental.actionLabel")}</span>
+      <span class="mb-1 block text-xs text-fg-muted">{t("parental.actionLabel")}</span>
       <select
         class={selectClass}
         value={cfg.action}
@@ -177,7 +177,7 @@
       </select>
     </label>
     <label class="block">
-      <span class="mb-1 block text-xs text-zinc-400">{t("parental.resetHourLabel")}</span>
+      <span class="mb-1 block text-xs text-fg-muted">{t("parental.resetHourLabel")}</span>
       <select
         class={selectClass}
         value={String(cfg.resetHour)}
@@ -192,10 +192,10 @@
 
   <!-- Rules -->
   <div class="mt-4 flex items-center justify-between">
-    <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("parental.rulesTitle")}</h4>
+    <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("parental.rulesTitle")}</h4>
     {#if !adding}
       <button
-        class="flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-violet-600 hover:text-white disabled:opacity-50"
+        class="flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg-soft hover:bg-accent-strong hover:text-on-accent disabled:opacity-50"
         disabled={cfg.rules.length >= PARENTAL_MAX_RULES}
         title={cfg.rules.length >= PARENTAL_MAX_RULES ? t("parental.maxRules", { max: PARENTAL_MAX_RULES }) : t("parental.addRule")}
         onclick={openDraft}
@@ -207,7 +207,7 @@
 
   {#if adding}
     <form
-      class="mt-2 space-y-2 rounded-xl border border-zinc-700 bg-zinc-950/60 p-3"
+      class="mt-2 space-y-2 rounded-xl border border-line-strong bg-surface-0/60 p-3"
       onsubmit={(e) => {
         e.preventDefault();
         void addRule();
@@ -215,7 +215,7 @@
     >
       <div class="grid grid-cols-[1fr_1fr_6.5rem] gap-2">
         <label class="block min-w-0">
-          <span class="mb-1 block text-[11px] text-zinc-500">{t("parental.tv")}</span>
+          <span class="mb-1 block text-[11px] text-fg-subtle">{t("parental.tv")}</span>
           <select class={smallSelect} value={draftSerial} onchange={(e) => onDraftSerial(e.currentTarget.value)}>
             <option value={ALL_TVS}>{t("parental.allTvs")}</option>
             {#each pickerList(known, draftSerial) as k (k.serial)}
@@ -224,7 +224,7 @@
           </select>
         </label>
         <label class="block min-w-0">
-          <span class="mb-1 block text-[11px] text-zinc-500">{t("parental.app")}</span>
+          <span class="mb-1 block text-[11px] text-fg-subtle">{t("parental.app")}</span>
           <select class={smallSelect} bind:value={draftAppId} disabled={draftApps.length === 0}>
             <option value="" disabled>
               {appsLoading ? t("parental.appsLoading") : t("parental.chooseApp")}
@@ -235,30 +235,30 @@
           </select>
         </label>
         <label class="block">
-          <span class="mb-1 block text-[11px] text-zinc-500">{t("parental.minutes")}</span>
+          <span class="mb-1 block text-[11px] text-fg-subtle">{t("parental.minutes")}</span>
           <input
             type="number"
             min="1"
             max={PARENTAL_MAX_MINUTES}
             step="1"
             bind:value={draftMinutes}
-            class="w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none"
+            class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
           />
         </label>
       </div>
       {#if !appsLoading && draftApps.length === 0}
-        <p class="text-[11px] text-amber-300">{t("parental.appsUnavailable")}</p>
+        <p class="text-[11px] text-warn-fg">{t("parental.appsUnavailable")}</p>
       {/if}
       {#if draftSerial === ALL_TVS}
-        <p class="text-[11px] text-zinc-500">{t("parental.allTvsHint")}</p>
+        <p class="text-[11px] text-fg-subtle">{t("parental.allTvsHint")}</p>
       {/if}
       <div class="flex justify-end gap-2">
-        <button type="button" class="rounded-lg px-3 py-1.5 text-xs text-zinc-300 hover:bg-zinc-800" onclick={() => (adding = false)}
+        <button type="button" class="rounded-lg px-3 py-1.5 text-xs text-fg-secondary hover:bg-surface-2" onclick={() => (adding = false)}
           >{t("parental.cancel")}</button
         >
         <button
           type="submit"
-          class="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-violet-500 disabled:opacity-50"
+          class="rounded-lg bg-accent-strong px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent disabled:opacity-50"
           disabled={!draftValid}>{t("parental.save")}</button
         >
       </div>
@@ -266,16 +266,16 @@
   {/if}
 
   {#if cfg.rules.length === 0 && !adding}
-    <p class="mt-2 text-xs text-zinc-500">{t("parental.noRules")}</p>
+    <p class="mt-2 text-xs text-fg-subtle">{t("parental.noRules")}</p>
   {:else}
     <ul class="mt-2 space-y-1.5">
       {#each cfg.rules as rule (rule.id)}
-        <li class="flex items-center gap-2 rounded-xl bg-zinc-800/50 px-3 py-2 {rule.enabled ? '' : 'opacity-60'}">
+        <li class="flex items-center gap-2 rounded-xl bg-surface-2/50 px-3 py-2 {rule.enabled ? '' : 'opacity-60'}">
           <div class="min-w-0 flex-1">
-            <p class="truncate text-sm text-zinc-100">{rule.appName || rule.appId}</p>
-            <p class="truncate text-[11px] text-zinc-500">{deviceName(rule.serial)}</p>
+            <p class="truncate text-sm text-fg">{rule.appName || rule.appId}</p>
+            <p class="truncate text-[11px] text-fg-subtle">{deviceName(rule.serial)}</p>
           </div>
-          <label class="flex shrink-0 items-center gap-1 text-[11px] text-zinc-400">
+          <label class="flex shrink-0 items-center gap-1 text-[11px] text-fg-muted">
             <input
               type="number"
               min="1"
@@ -284,13 +284,13 @@
               value={rule.dailyMinutes}
               aria-label={t("parental.minutes")}
               onchange={(e) => onMinutes(rule, e.currentTarget)}
-              class="w-16 rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1 text-right text-xs text-zinc-100 tabular-nums focus:border-violet-500 focus:outline-none"
+              class="w-16 rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-right text-xs text-fg tabular-nums focus:border-accent focus:outline-none"
             />
             {t("parental.perDay")}
           </label>
           <Toggle checked={rule.enabled} label={t("parental.ruleEnabled")} onchange={(v) => patchRule(rule.id, { enabled: v })} />
           <button
-            class="flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-red-500/15 hover:text-red-300"
+            class="flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-danger/15 hover:text-danger-fg"
             title={t("parental.deleteRule")}
             aria-label={t("parental.deleteRule")}
             onclick={() => void saveRules(cfg.rules.filter((r) => r.id !== rule.id))}
@@ -304,10 +304,10 @@
 
   <!-- Usage today -->
   <div class="mt-4 flex items-center justify-between">
-    <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("parental.usageTitle")}</h4>
+    <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("parental.usageTitle")}</h4>
     {#if parental.usage.some((u) => u.secondsToday > 0)}
       <button
-        class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"
         onclick={() => parental.reset()}
       >
         <Icon name="refresh" class="size-3.5" />{t("parental.resetUsage")}
@@ -315,7 +315,7 @@
     {/if}
   </div>
   {#if parental.usage.length === 0}
-    <p class="mt-2 text-xs text-zinc-500">{t("parental.usageEmpty")}</p>
+    <p class="mt-2 text-xs text-fg-subtle">{t("parental.usageEmpty")}</p>
   {:else}
     <ul class="mt-2 space-y-2">
       {#each parental.usage as u (`${u.serial}|${u.appId}`)}
@@ -323,17 +323,17 @@
         {@const reached = u.secondsToday >= u.limitSecs}
         <li class="group">
           <div class="flex items-center gap-2 text-xs">
-            <span class="min-w-0 flex-1 truncate text-zinc-200">
-              {u.appName}<span class="text-zinc-500"> · {displayNameFor(u.serial, u.deviceName)}</span>
+            <span class="min-w-0 flex-1 truncate text-fg-soft">
+              {u.appName}<span class="text-fg-subtle"> · {displayNameFor(u.serial, u.deviceName)}</span>
             </span>
-            <span class="shrink-0 tabular-nums {reached ? 'text-red-300' : 'text-zinc-400'}">
+            <span class="shrink-0 tabular-nums {reached ? 'text-danger-fg' : 'text-fg-muted'}">
               {reached ? `${t("parental.usageReached")} · ` : ""}{t("parental.usageOf", {
                 used: formatMinutes(u.secondsToday),
                 limit: formatMinutes(u.limitSecs),
               })}
             </span>
             <button
-              class="flex size-6 shrink-0 items-center justify-center rounded-md text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:opacity-100"
+              class="flex size-6 shrink-0 items-center justify-center rounded-md text-fg-subtle opacity-0 group-hover:opacity-100 hover:bg-surface-2 hover:text-fg focus-visible:opacity-100"
               title={t("parental.resetUsageRow", { app: u.appName, device: displayNameFor(u.serial, u.deviceName) })}
               aria-label={t("parental.resetUsageRow", { app: u.appName, device: displayNameFor(u.serial, u.deviceName) })}
               onclick={() => parental.reset(u.serial, u.appId)}
@@ -342,7 +342,7 @@
             </button>
           </div>
           <div
-            class="mt-1 h-1.5 overflow-hidden rounded-full bg-zinc-800"
+            class="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2"
             role="meter"
             aria-label={`${u.appName} · ${displayNameFor(u.serial, u.deviceName)}`}
             aria-valuemin={0}
@@ -350,7 +350,7 @@
             aria-valuenow={Math.min(u.secondsToday, u.limitSecs)}
           >
             <div
-              class="h-full rounded-full transition-[width] duration-300 {reached ? 'bg-red-500' : pct >= 80 ? 'bg-amber-400' : 'bg-violet-500'}"
+              class="h-full rounded-full transition-[width] duration-300 {reached ? 'bg-danger' : pct >= 80 ? 'bg-warn-solid' : 'bg-accent'}"
               style="width: {pct}%"
             ></div>
           </div>

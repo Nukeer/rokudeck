@@ -84,7 +84,7 @@
         stroke-width="1"
         shape-rendering="crispEdges"
       />
-      <text x={PAD.left - 6} y={y(v)} dy="0.32em" text-anchor="end" class="fill-zinc-500 text-[10px] tabular-nums">{formatTick(v)}</text>
+      <text x={PAD.left - 6} y={y(v)} dy="0.32em" text-anchor="end" class="fill-fg-subtle text-[10px] tabular-nums">{formatTick(v)}</text>
     {/each}
 
     {#each stacks as stack, i (stack.day)}
@@ -95,7 +95,7 @@
         {/each}
       </g>
       {#if i % labelEvery === 0 || stacks.length <= 7}
-        <text x={bx + barW / 2} y={H - 6} text-anchor="middle" class="fill-zinc-500 text-[10px] tabular-nums">{dayLabel(stack.day)}</text>
+        <text x={bx + barW / 2} y={H - 6} text-anchor="middle" class="fill-fg-subtle text-[10px] tabular-nums">{dayLabel(stack.day)}</text>
       {/if}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
       <rect
@@ -107,7 +107,7 @@
         tabindex="0"
         role="img"
         aria-label="{longDay(stack.day)}: {formatDuration(stack.total)}"
-        class="cursor-default outline-none focus-visible:stroke-violet-400"
+        class="cursor-default outline-none focus-visible:stroke-accent-soft"
         stroke-width="1.5"
         onpointerenter={() => (active = i)}
         onpointerleave={() => (active = null)}
@@ -119,20 +119,20 @@
 
   {#if tooltip}
     <div
-      class="pointer-events-none absolute top-0 z-10 w-max max-w-56 rounded-lg border border-zinc-700 bg-zinc-950/95 px-3 py-2 text-xs shadow-xl"
+      class="pointer-events-none absolute top-0 z-10 w-max max-w-56 rounded-lg border border-line-strong bg-surface-0/95 px-3 py-2 text-xs shadow-xl"
       style="left: {tipLeft}px; transform: translateX({tipLeft > width / 2 ? 'calc(-100% - 12px)' : '12px'});"
       role="tooltip"
     >
-      <div class="text-zinc-400">{longDay(tooltip.day)}</div>
-      <div class="mt-0.5 text-sm font-semibold text-zinc-50">{formatDuration(tooltip.total)}</div>
+      <div class="text-fg-muted">{longDay(tooltip.day)}</div>
+      <div class="mt-0.5 text-sm font-semibold text-fg-strong">{formatDuration(tooltip.total)}</div>
       {#if tooltip.total > 0}
         <ul class="mt-1.5 space-y-1">
           {#each series as s, k (s.key)}
             {#if tooltip.values[k] > 0}
               <li class="flex items-center gap-2">
                 <span class="h-0.5 w-3 shrink-0 rounded-full" style="background: {color(s)}"></span>
-                <span class="font-medium text-zinc-100 tabular-nums">{formatDuration(tooltip.values[k])}</span>
-                <span class="truncate text-zinc-400">{s.name}</span>
+                <span class="font-medium text-fg tabular-nums">{formatDuration(tooltip.values[k])}</span>
+                <span class="truncate text-fg-muted">{s.name}</span>
               </li>
             {/if}
           {/each}

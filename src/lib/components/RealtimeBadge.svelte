@@ -14,8 +14,8 @@
 {#if state}
   <span
     class="inline-flex shrink-0 items-center gap-0.5 rounded px-1 text-[9px] font-semibold tracking-wide uppercase {connected
-      ? 'bg-violet-500/20 text-violet-300'
-      : 'bg-zinc-800 text-zinc-500'}"
+      ? 'bg-accent/20 text-accent-fg'
+      : 'bg-surface-2 text-fg-subtle'}"
     title={connected ? t("realtime.badgeConnected") : t("realtime.badgeFallback")}
     aria-label={connected ? t("realtime.badgeConnected") : t("realtime.badgeFallback")}
   >

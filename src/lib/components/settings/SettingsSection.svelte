@@ -32,16 +32,16 @@
   const active = $derived(!hasToggle || enabled === true);
 </script>
 
-<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+<section class="rounded-2xl border border-line bg-surface-1/70 p-4">
   <div class="flex items-start gap-3">
     {#if icon}
-      <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-zinc-800 text-violet-300">
+      <span class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-accent-fg">
         <Icon name={icon} class="size-4" />
       </span>
     {/if}
     <div class="min-w-0 flex-1">
-      <h3 class="text-sm font-semibold text-zinc-100">{title}</h3>
-      {#if description}<p class="mt-0.5 text-xs text-zinc-500">{description}</p>{/if}
+      <h3 class="text-sm font-semibold text-fg">{title}</h3>
+      {#if description}<p class="mt-0.5 text-xs text-fg-subtle">{description}</p>{/if}
     </div>
     {#if hasToggle}
       <Toggle checked={enabled === true} label={title} onchange={(v) => onEnabledChange?.(v)} class="mt-0.5" />

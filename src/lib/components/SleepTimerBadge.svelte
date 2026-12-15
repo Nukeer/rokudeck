@@ -12,7 +12,7 @@
 
 {#if timer}
   <span
-    class="flex shrink-0 items-center gap-0.5 rounded-md bg-amber-500/15 px-1 py-0.5 text-[10px] font-medium text-amber-300 tabular-nums"
+    class="flex shrink-0 items-center gap-0.5 rounded-md bg-warn/15 px-1 py-0.5 text-[10px] font-medium text-warn-fg tabular-nums"
     title={t("sleepTimer.badge")}
     aria-label={t("sleepTimer.badge")}
   >

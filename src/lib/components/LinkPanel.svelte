@@ -77,12 +77,12 @@
   }
 
   const inputClass =
-    "min-w-0 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-600 focus:border-violet-500 focus:outline-none";
+    "min-w-0 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none";
 </script>
 
-<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
-  <h3 class="mb-1 text-xs font-semibold tracking-wider text-zinc-400 uppercase">{t("links.title")}</h3>
-  <p class="mb-3 text-xs text-zinc-500">{t("links.description")}</p>
+<section class="rounded-2xl border border-line bg-surface-1/70 p-4">
+  <h3 class="mb-1 text-xs font-semibold tracking-wider text-fg-muted uppercase">{t("links.title")}</h3>
+  <p class="mb-3 text-xs text-fg-subtle">{t("links.description")}</p>
   <form class="flex gap-2" onsubmit={openLink}>
     <input
       bind:value={link}
@@ -94,14 +94,14 @@
     />
     <button
       type="submit"
-      class="flex items-center gap-1.5 rounded-xl bg-violet-600 px-3 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+      class="flex items-center gap-1.5 rounded-xl bg-accent-strong px-3 text-sm font-medium text-on-accent hover:bg-accent disabled:opacity-40"
       disabled={!remote.selected || !link.trim()}
     >
       <Icon name="play" class="size-4" />{t("links.open")}
     </button>
     <button
       type="button"
-      class="flex items-center rounded-xl bg-zinc-800 px-3 text-zinc-300 hover:bg-zinc-700 disabled:opacity-40"
+      class="flex items-center rounded-xl bg-surface-2 px-3 text-fg-secondary hover:bg-surface-3 disabled:opacity-40"
       title={t("links.saveFavorite")}
       aria-label={t("links.saveFavorite")}
       disabled={!link.trim()}
@@ -111,19 +111,19 @@
     </button>
   </form>
   {#if linkError}
-    <p class="mt-2 text-xs text-red-300">{linkError}</p>
+    <p class="mt-2 text-xs text-danger-fg">{linkError}</p>
   {:else if videoId}
-    <p class="mt-2 text-xs text-zinc-500">{t("links.video")} <code class="text-zinc-300">{videoId}</code></p>
+    <p class="mt-2 text-xs text-fg-subtle">{t("links.video")} <code class="text-fg-secondary">{videoId}</code></p>
   {/if}
 </section>
 
-<section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+<section class="rounded-2xl border border-line bg-surface-1/70 p-4">
   <div class="mb-3 flex items-center justify-between">
-    <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">
-      {t("favorites.title")} {#if favorites.items.length}<span class="text-zinc-600">({favorites.items.length})</span>{/if}
+    <h3 class="text-xs font-semibold tracking-wider text-fg-muted uppercase">
+      {t("favorites.title")} {#if favorites.items.length}<span class="text-fg-faint">({favorites.items.length})</span>{/if}
     </h3>
     <button
-      class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+      class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"
       aria-expanded={formOpen}
       onclick={() => {
         if (formOpen) form = emptyDraft();
@@ -135,7 +135,7 @@
   </div>
 
   {#if formOpen}
-    <form class="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-zinc-950/60 p-3" onsubmit={saveFavorite}>
+    <form class="mb-3 grid grid-cols-2 gap-2 rounded-xl bg-surface-0/60 p-3" onsubmit={saveFavorite}>
       <input bind:value={form.name} placeholder={t("favorites.name")} class="{inputClass} col-span-2" />
       <select bind:value={form.appId} class="{inputClass}" aria-label={t("favorites.app")}>
         <option value="" disabled>{t("favorites.chooseApp")}</option>
@@ -155,7 +155,7 @@
       <input bind:value={form.contentId} placeholder={t("favorites.contentId")} class="{inputClass} col-span-2" />
       <button
         type="submit"
-        class="col-span-2 rounded-xl bg-violet-600 py-2 text-sm font-medium text-white hover:bg-violet-500 disabled:opacity-40"
+        class="col-span-2 rounded-xl bg-accent-strong py-2 text-sm font-medium text-on-accent hover:bg-accent disabled:opacity-40"
         disabled={!formValid}>{t("favorites.save")}</button
       >
     </form>
@@ -163,12 +163,12 @@
 
   {#if favorites.items.length === 0}
     {#if !formOpen}
-      <p class="text-sm text-zinc-500">{t("favorites.empty")}</p>
+      <p class="text-sm text-fg-subtle">{t("favorites.empty")}</p>
     {/if}
   {:else}
     <ul class="space-y-1.5">
       {#each favorites.items as f (f.id)}
-        <li class="group flex items-center gap-2 rounded-xl p-1.5 hover:bg-zinc-800/70">
+        <li class="group flex items-center gap-2 rounded-xl p-1.5 hover:bg-surface-2/70">
           <button
             class="flex min-w-0 flex-1 items-center gap-3 text-left disabled:opacity-50"
             title={t("favorites.open", { name: f.name })}
@@ -177,14 +177,14 @@
           >
             <AppIcon {ip} appId={f.appId} name={appName(f.appId)} class="h-8 w-11" />
             <span class="min-w-0 flex-1">
-              <span class="block truncate text-sm text-zinc-100">{f.name}</span>
-              <span class="block truncate text-[11px] text-zinc-500">
+              <span class="block truncate text-sm text-fg">{f.name}</span>
+              <span class="block truncate text-[11px] text-fg-subtle">
                 {appName(f.appId)}{#if f.mediaType} · {mediaLabel(f.mediaType)}{/if} · {f.contentId}
               </span>
             </span>
           </button>
           <button
-            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-500 opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-red-500/15 hover:text-red-300"
+            class="flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle opacity-0 group-hover:opacity-100 focus:opacity-100 hover:bg-danger/15 hover:text-danger-fg"
             title={t("favorites.remove")}
             aria-label={t("favorites.removeNamed", { name: f.name })}
             onclick={() => favorites.remove(f.id)}

@@ -28,12 +28,12 @@
   <DeviceAliasEditor serial={device.serial} original={device.name} onclose={close} size="lg" />
 {:else}
   <div class="group flex min-w-0 items-center gap-1">
-    <h2 class="truncate text-lg font-semibold text-zinc-50" title={name !== device.name ? t("deviceNames.originalName", { name: device.name }) : undefined}>
+    <h2 class="truncate text-lg font-semibold text-fg-strong" title={name !== device.name ? t("deviceNames.originalName", { name: device.name }) : undefined}>
       {name}
     </h2>
     <button
       bind:this={pencil}
-      class="flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-zinc-800 hover:text-zinc-100 focus-visible:opacity-100"
+      class="flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-subtle opacity-0 transition-opacity group-hover:opacity-100 hover:bg-surface-2 hover:text-fg focus-visible:opacity-100"
       title={t("deviceNames.rename")}
       aria-label={t("deviceNames.rename")}
       onclick={() => (editing = true)}

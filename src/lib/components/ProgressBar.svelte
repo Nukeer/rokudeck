@@ -6,9 +6,9 @@
   );
 </script>
 
-<div class="{klass} w-full overflow-hidden rounded-full bg-zinc-800">
+<div class="{klass} w-full overflow-hidden rounded-full bg-surface-2">
   <div
-    class="h-full rounded-full transition-[width] duration-300 ease-linear {live ? 'bg-red-500/70' : 'bg-violet-500'}"
+    class="h-full rounded-full transition-[width] duration-300 ease-linear {live ? 'bg-danger/70' : 'bg-accent'}"
     style="width: {pct}%"
   ></div>
 </div>

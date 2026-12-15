@@ -29,21 +29,21 @@
   const solidBtn =
     "flex size-8 shrink-0 items-center justify-center rounded-lg disabled:pointer-events-none disabled:opacity-40";
   const iconBtn =
-    "flex size-8 shrink-0 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:pointer-events-none disabled:opacity-40";
+    "flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-40";
 </script>
 
 {#if macros.draft}
   <MacroEditor />
 {:else}
-  <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-4">
+  <section class="rounded-2xl border border-line bg-surface-1/70 p-4">
     <div class="mb-3 flex flex-wrap items-start gap-2">
       <div class="min-w-0 flex-1">
-        <h3 class="text-xs font-semibold tracking-wider text-zinc-400 uppercase">{t("macros.title")}</h3>
-        <p class="mt-1 text-xs text-zinc-500">{t("macros.description")}</p>
+        <h3 class="text-xs font-semibold tracking-wider text-fg-muted uppercase">{t("macros.title")}</h3>
+        <p class="mt-1 text-xs text-fg-subtle">{t("macros.description")}</p>
       </div>
       <div class="flex shrink-0 gap-2">
         <button
-          class="{btn} bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+          class="{btn} bg-surface-2 text-fg-soft hover:bg-surface-3"
           disabled={items.length >= MACRO_LIMITS.maxMacros}
           title={items.length >= MACRO_LIMITS.maxMacros ? t("macros.maxMacros", { max: MACRO_LIMITS.maxMacros }) : undefined}
           onclick={() => macros.newDraft()}
@@ -51,7 +51,7 @@
           <Icon name="plus" class="size-4" />{t("macros.newMacro")}
         </button>
         <button
-          class="{btn} bg-red-600/90 text-white hover:bg-red-500"
+          class="{btn} bg-danger-strong/90 text-on-accent hover:bg-danger"
           disabled={macroRecorder.recording || !remote.selected || items.length >= MACRO_LIMITS.maxMacros}
           title={t("macros.recordTitle")}
           onclick={() => macros.startRecording()}
@@ -62,22 +62,22 @@
     </div>
 
     {#if macroRecorder.recording}
-      <p class="mb-3 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-200">
+      <p class="mb-3 rounded-xl border border-danger/30 bg-danger/10 px-3 py-2 text-xs text-danger-fg-strong">
         {t("macros.recordingHint")}
       </p>
     {/if}
 
     {#if items.length === 0}
-      <p class="rounded-xl border border-dashed border-zinc-800 px-4 py-6 text-center text-sm text-zinc-500">{t("macros.empty")}</p>
+      <p class="rounded-xl border border-dashed border-line px-4 py-6 text-center text-sm text-fg-subtle">{t("macros.empty")}</p>
     {:else}
       <ul class="space-y-2">
         {#each items as m (m.id)}
           {@const mine = run?.macroId === m.id}
-          <li class="rounded-xl border border-zinc-800 bg-zinc-950/60 p-2.5">
+          <li class="rounded-xl border border-line bg-surface-0/60 p-2.5">
             <div class="flex items-center gap-2">
               {#if mine}
                 <button
-                  class="{solidBtn} bg-zinc-800 text-red-300 hover:bg-zinc-700 hover:text-red-200"
+                  class="{solidBtn} bg-surface-2 text-danger-fg hover:bg-surface-3 hover:text-danger-fg-strong"
                   title={t("macros.cancelRun")}
                   aria-label={t("macros.cancelRun")}
                   onclick={() => serial && macros.cancel(serial)}
@@ -86,7 +86,7 @@
                 </button>
               {:else}
                 <button
-                  class="{solidBtn} bg-violet-600 text-white hover:bg-violet-500"
+                  class="{solidBtn} bg-accent-strong text-on-accent hover:bg-accent"
                   title={remote.selected ? t("macros.runOn", { device: displayName(remote.selected) }) : t("macros.noDevice")}
                   aria-label={remote.selected ? t("macros.runOn", { device: displayName(remote.selected) }) : t("macros.noDevice")}
                   disabled={!remote.selected || run != null || macroRecorder.recording}
@@ -96,8 +96,8 @@
                 </button>
               {/if}
               <div class="min-w-0 flex-1">
-                <p class="truncate text-sm font-medium text-zinc-100">{m.name}</p>
-                <p class="truncate text-xs text-zinc-500">
+                <p class="truncate text-sm font-medium text-fg">{m.name}</p>
+                <p class="truncate text-xs text-fg-subtle">
                   {#if mine && run}
                     {run.step > 0 ? t("macros.progress", { step: run.step, total: run.total }) : t("macros.starting")}
                   {:else}
@@ -117,7 +117,7 @@
               {#if confirmDelete === m.id}
                 <button
                   use:focusOnMount
-                  class="shrink-0 rounded-lg bg-red-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-red-500"
+                  class="shrink-0 rounded-lg bg-danger-strong px-2 py-1.5 text-xs font-medium text-on-accent hover:bg-danger"
                   onclick={() => {
                     confirmDelete = null;
                     void macros.remove(m.id);
@@ -126,7 +126,7 @@
                 >
               {:else}
                 <button
-                  class="{iconBtn} hover:text-red-300"
+                  class="{iconBtn} hover:text-danger-fg"
                   title={t("macros.delete")}
                   aria-label="{t('macros.delete')}: {m.name}"
                   disabled={mine}
@@ -138,7 +138,7 @@
             </div>
             {#if mine && run}
               <div
-                class="mt-2 h-1 overflow-hidden rounded-full bg-zinc-800"
+                class="mt-2 h-1 overflow-hidden rounded-full bg-surface-2"
                 role="progressbar"
                 aria-valuemin={0}
                 aria-valuemax={run.total}
@@ -146,7 +146,7 @@
                 aria-label={m.name}
               >
                 <div
-                  class="h-full rounded-full bg-violet-500 transition-[width] duration-300"
+                  class="h-full rounded-full bg-accent transition-[width] duration-300"
                   style="width: {run.total > 0 ? Math.round((run.step / run.total) * 100) : 0}%"
                 ></div>
               </div>

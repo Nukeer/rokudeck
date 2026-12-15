@@ -238,7 +238,7 @@
   );
 
   const field =
-    "w-full rounded-lg border border-zinc-700 bg-zinc-950 px-2 py-1.5 text-xs text-zinc-100 focus:border-violet-500 focus:outline-none disabled:opacity-50";
+    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none disabled:opacity-50";
 </script>
 
 <SettingsSection
@@ -248,22 +248,22 @@
   enabled={cfg.enabled}
   onEnabledChange={(v) => updateSchedulesSettings({ enabled: v })}
 >
-  <div class="mb-3 flex gap-2 rounded-xl border border-sky-500/25 bg-sky-500/10 p-2.5 text-xs text-sky-200">
-    <Icon name="help" class="size-4 shrink-0 text-sky-400" />
+  <div class="mb-3 flex gap-2 rounded-xl border border-info/25 bg-info/10 p-2.5 text-xs text-info-fg-stronger">
+    <Icon name="help" class="size-4 shrink-0 text-info-fg" />
     <div class="space-y-1">
       <p>{t("schedules.requirementNote")}</p>
-      <p class="text-sky-300/80">{t("schedules.sequenceHint")}</p>
+      <p class="text-info-fg-strong/80">{t("schedules.sequenceHint")}</p>
       {#if !macroCfg.enabled}
-        <p class="text-sky-300/80">{t("schedules.macrosDisabled")}</p>
+        <p class="text-info-fg-strong/80">{t("schedules.macrosDisabled")}</p>
       {/if}
     </div>
   </div>
 
   <!-- Rules -->
   <div class="flex items-center justify-between">
-    <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("schedules.rulesTitle")}</h4>
+    <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("schedules.rulesTitle")}</h4>
     <button
-      class="flex items-center gap-1 rounded-lg bg-zinc-800 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-violet-600 hover:text-white disabled:opacity-50"
+      class="flex items-center gap-1 rounded-lg bg-surface-2 px-2.5 py-1.5 text-xs font-medium text-fg-soft hover:bg-accent-strong hover:text-on-accent disabled:opacity-50"
       disabled={cfg.rules.length >= SCHEDULES_MAX_RULES}
       title={cfg.rules.length >= SCHEDULES_MAX_RULES ? t("schedules.maxRules", { max: SCHEDULES_MAX_RULES }) : t("schedules.add")}
       onclick={addRule}
@@ -273,7 +273,7 @@
   </div>
 
   {#if cfg.rules.length === 0}
-    <p class="mt-2 text-xs text-zinc-500">{t("schedules.noRules")}</p>
+    <p class="mt-2 text-xs text-fg-subtle">{t("schedules.noRules")}</p>
   {:else}
     <ul class="mt-2 space-y-2">
       {#each cfg.rules as rule (rule.id)}
@@ -282,7 +282,7 @@
         {@const channels = channelsFor(rule.serial)}
         {@const preset = matchingPreset(rule.days)}
         {@const testing = schedules.running.includes(rule.id)}
-        <li class="space-y-2 rounded-xl bg-zinc-800/50 p-3 {rule.enabled ? '' : 'opacity-60'}">
+        <li class="space-y-2 rounded-xl bg-surface-2/50 p-3 {rule.enabled ? '' : 'opacity-60'}">
           <div class="flex items-center gap-2">
             <input
               type="text"
@@ -291,10 +291,10 @@
               placeholder={t("schedules.namePlaceholder")}
               aria-label={t("schedules.name")}
               onchange={(e) => onName(rule, e.currentTarget)}
-              class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-zinc-100 placeholder:text-zinc-500 hover:border-zinc-700 focus:border-violet-500 focus:bg-zinc-950 focus:outline-none"
+              class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-fg placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface-0 focus:outline-none"
             />
             <button
-              class="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-zinc-300 hover:bg-zinc-700 hover:text-white disabled:opacity-60"
+              class="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-secondary hover:bg-surface-3 hover:text-fg-strong disabled:opacity-60"
               disabled={testing}
               title={t("schedules.test")}
               onclick={() => schedules.runNow(rule)}
@@ -304,7 +304,7 @@
             </button>
             <Toggle checked={rule.enabled} label={t("schedules.ruleEnabled")} onchange={(v) => patchRule(rule.id, { enabled: v })} />
             <button
-              class="flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-500 hover:bg-red-500/15 hover:text-red-300"
+              class="flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-danger/15 hover:text-danger-fg"
               title={t("schedules.delete")}
               aria-label={t("schedules.delete")}
               onclick={() => void saveRules(cfg.rules.filter((r) => r.id !== rule.id))}
@@ -315,7 +315,7 @@
 
           <div class="grid grid-cols-[minmax(0,1fr)_5.5rem_minmax(0,1fr)_minmax(0,1fr)] gap-2">
             <label class="block min-w-0">
-              <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.tv")}</span>
+              <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.tv")}</span>
               <select class={field} value={rule.serial} onchange={(e) => onSerial(rule, e.currentTarget.value)}>
                 <option value={ALL_DEVICES}>{t("schedules.allTvs")}</option>
                 {#each pickerList(known, rule.serial) as k (k.serial)}
@@ -327,7 +327,7 @@
               </select>
             </label>
             <label class="block">
-              <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.time")}</span>
+              <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.time")}</span>
               <input
                 type="time"
                 value={rule.time}
@@ -337,7 +337,7 @@
               />
             </label>
             <label class="block min-w-0">
-              <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.action")}</span>
+              <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.action")}</span>
               <select class={field} value={rule.action.kind} onchange={(e) => onActionKind(rule, e.currentTarget)}>
                 {#each ACTION_KINDS.filter((k) => (k !== "tuneChannel" || tv) && (k !== "runMacro" || macroCfg.enabled || rule.action.kind === "runMacro")) as kind (kind)}
                   <option value={kind}>{t(`schedules.actions.${kind}`)}</option>
@@ -347,7 +347,7 @@
             {#if rule.action.kind === "launchApp"}
               {@const action = rule.action}
               <label class="block min-w-0">
-                <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.app")}</span>
+                <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.app")}</span>
                 <select class={field} value={action.appId} onchange={(e) => onApp(rule, e.currentTarget.value)}>
                   {#if !apps.some((a) => a.id === action.appId)}
                     <option value={action.appId}>{action.appName || action.appId}</option>
@@ -360,7 +360,7 @@
             {:else if rule.action.kind === "tuneChannel"}
               {@const action = rule.action}
               <label class="block min-w-0">
-                <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.channel")}</span>
+                <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.channel")}</span>
                 {#if channels.length > 0}
                   <select
                     class={field}
@@ -389,7 +389,7 @@
             {:else if rule.action.kind === "runMacro"}
               {@const action = rule.action}
               <label class="block min-w-0">
-                <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.macro")}</span>
+                <span class="mb-1 block text-[11px] text-fg-subtle">{t("schedules.macro")}</span>
                 <select class={field} value={action.macroId} onchange={(e) => onMacro(rule, e.currentTarget.value)}>
                   {#if !macroCfg.items.some((m) => m.id === action.macroId)}
                     <option value={action.macroId}>{action.macroName || action.macroId}</option>
@@ -413,37 +413,37 @@
                 title={t(`schedules.dayNames.${DAY_KEYS[day]}`)}
                 aria-label={t(`schedules.dayNames.${DAY_KEYS[day]}`)}
                 class="h-7 min-w-9 rounded-lg px-1 text-[11px] font-medium transition-colors {on
-                  ? 'bg-violet-600 text-white hover:bg-violet-500'
-                  : 'bg-zinc-900 text-zinc-400 hover:bg-zinc-700 hover:text-zinc-200'}"
+                  ? 'bg-accent-strong text-on-accent hover:bg-accent'
+                  : 'bg-surface-1 text-fg-muted hover:bg-surface-3 hover:text-fg-soft'}"
                 onclick={() => toggleDay(rule, day)}>{t(`schedules.daysShort.${DAY_KEYS[day]}`)}</button
               >
             {/each}
-            <span class="mx-0.5 h-4 w-px bg-zinc-700"></span>
+            <span class="mx-0.5 h-4 w-px bg-surface-3"></span>
             {#each Object.keys(DAY_PRESETS) as DayPreset[] as p (p)}
               <button
                 type="button"
                 aria-pressed={preset === p}
                 class="rounded-md px-1 py-1 text-[11px] whitespace-nowrap transition-colors {preset === p
-                  ? 'text-violet-300'
-                  : 'text-zinc-500 hover:bg-zinc-700 hover:text-zinc-200'}"
+                  ? 'text-accent-fg'
+                  : 'text-fg-subtle hover:bg-surface-3 hover:text-fg-soft'}"
                 onclick={() => setPreset(rule, p)}>{t(`schedules.presets.${p}`)}</button
               >
             {/each}
           </div>
           {#if rule.serial === ALL_DEVICES}
-            <p class="text-[11px] text-zinc-500">{t("schedules.allTvsHint")}</p>
+            <p class="text-[11px] text-fg-subtle">{t("schedules.allTvsHint")}</p>
           {/if}
           {#if rule.action.kind === "launchApp" && apps.length === 0}
-            <p class="text-[11px] text-amber-300">{t("schedules.appsUnavailable")}</p>
+            <p class="text-[11px] text-warn-fg">{t("schedules.appsUnavailable")}</p>
           {/if}
           {#if rule.action.kind === "runMacro"}
             {@const action = rule.action}
             {#if !macroCfg.items.some((m) => m.id === action.macroId)}
-              <p class="text-[11px] text-amber-300" role="alert">
+              <p class="text-[11px] text-warn-fg" role="alert">
                 {t("schedules.macroMissing", { name: action.macroName || action.macroId })}
               </p>
             {:else if !macroCfg.enabled}
-              <p class="text-[11px] text-amber-300" role="alert">{t("schedules.macroOff")}</p>
+              <p class="text-[11px] text-warn-fg" role="alert">{t("schedules.macroOff")}</p>
             {/if}
           {/if}
         </li>
@@ -454,17 +454,17 @@
   <div class="mt-4 grid grid-cols-2 gap-4">
     <!-- Next runs -->
     <div class="min-w-0">
-      <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("schedules.nextTitle")}</h4>
+      <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("schedules.nextTitle")}</h4>
       {#if schedules.nextRuns.length === 0}
-        <p class="mt-2 text-xs text-zinc-500">{t("schedules.nextEmpty")}</p>
+        <p class="mt-2 text-xs text-fg-subtle">{t("schedules.nextEmpty")}</p>
       {:else}
         <ul class="mt-2 space-y-1">
           {#each schedules.nextRuns as n (`${n.ruleId}|${n.at}`)}
             {@const rule = cfg.rules.find((r) => r.id === n.ruleId)}
             <li class="flex items-baseline gap-2 text-xs">
-              <span class="shrink-0 text-zinc-300 tabular-nums">{nextFormat.format(n.at)}</span>
-              <span class="min-w-0 truncate text-zinc-400" title={rule ? `${actionLabel(rule.action)} · ${deviceName(rule.serial)}` : ""}>
-                {ruleName(n.ruleId, n.ruleName)}{#if rule}<span class="text-zinc-500">{` · ${deviceName(rule.serial)}`}</span>{/if}
+              <span class="shrink-0 text-fg-secondary tabular-nums">{nextFormat.format(n.at)}</span>
+              <span class="min-w-0 truncate text-fg-muted" title={rule ? `${actionLabel(rule.action)} · ${deviceName(rule.serial)}` : ""}>
+                {ruleName(n.ruleId, n.ruleName)}{#if rule}<span class="text-fg-subtle">{` · ${deviceName(rule.serial)}`}</span>{/if}
               </span>
             </li>
           {/each}
@@ -474,22 +474,22 @@
 
     <!-- History -->
     <div class="min-w-0">
-      <h4 class="text-xs font-semibold tracking-wide text-zinc-400 uppercase">{t("schedules.historyTitle")}</h4>
+      <h4 class="text-xs font-semibold tracking-wide text-fg-muted uppercase">{t("schedules.historyTitle")}</h4>
       {#if schedules.history.length === 0}
-        <p class="mt-2 text-xs text-zinc-500">{t("schedules.historyEmpty")}</p>
+        <p class="mt-2 text-xs text-fg-subtle">{t("schedules.historyEmpty")}</p>
       {:else}
         <ul class="mt-2 max-h-48 space-y-1 overflow-y-auto pr-1">
           {#each schedules.history as h, i (`${h.at}|${h.ruleId}|${h.serial}|${i}`)}
             <li class="flex items-start gap-1.5 text-xs" title={h.error ?? actionLabel(h.action)}>
               <Icon
                 name={h.ok ? "play" : "warn"}
-                class="mt-0.5 size-3 shrink-0 {h.ok ? 'text-emerald-400' : 'text-red-400'}"
+                class="mt-0.5 size-3 shrink-0 {h.ok ? 'text-success-fg' : 'text-danger-fg-muted'}"
               />
               <div class="min-w-0 flex-1">
-                <p class="truncate text-zinc-300">
-                  {h.ruleName}<span class="text-zinc-500">{` · ${displayNameFor(h.serial, h.deviceName)}`}</span>
+                <p class="truncate text-fg-secondary">
+                  {h.ruleName}<span class="text-fg-subtle">{` · ${displayNameFor(h.serial, h.deviceName)}`}</span>
                 </p>
-                <p class="truncate text-[11px] {h.ok ? 'text-zinc-500' : 'text-red-300'}">
+                <p class="truncate text-[11px] {h.ok ? 'text-fg-subtle' : 'text-danger-fg'}">
                   <span class="tabular-nums">{historyFormat.format(h.at)}</span>
                   {h.manual ? ` (${t("schedules.historyTest")})` : ""} · {h.ok ? t("schedules.ok") : (h.error ?? t("schedules.failed"))}
                 </p>

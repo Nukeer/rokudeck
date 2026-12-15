@@ -43,13 +43,13 @@
 >
   <div class="space-y-3 text-sm">
     <div>
-      <span class="mb-1.5 block text-xs text-zinc-400">{t("notifications.kindsTitle")}</span>
+      <span class="mb-1.5 block text-xs text-fg-muted">{t("notifications.kindsTitle")}</span>
       <ul class="space-y-2.5">
         {#each NOTIFICATION_KINDS as kind (kind)}
           <li class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <span class="text-zinc-200">{label(kind)}</span>
-              <p class="text-xs text-zinc-500">{hint(kind)}</p>
+              <span class="text-fg-soft">{label(kind)}</span>
+              <p class="text-xs text-fg-subtle">{hint(kind)}</p>
             </div>
             <Toggle
               checked={cfg.kinds[kind]}
@@ -58,8 +58,8 @@
             />
           </li>
           {#if kind === "scheduleRan" && cfg.kinds.scheduleRan}
-            <li class="flex items-center justify-between gap-3 border-l border-zinc-800 pl-3">
-              <span class="text-xs text-zinc-300">{t("notifications.scheduleRanSuccess")}</span>
+            <li class="flex items-center justify-between gap-3 border-l border-line pl-3">
+              <span class="text-xs text-fg-secondary">{t("notifications.scheduleRanSuccess")}</span>
               <Toggle
                 checked={cfg.scheduleRanSuccess}
                 label={t("notifications.scheduleRanSuccess")}
@@ -73,7 +73,7 @@
 
     <div class="flex flex-wrap items-center gap-3">
       <button
-        class="inline-flex items-center gap-2 rounded-xl border border-zinc-700 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800 disabled:opacity-50"
+        class="inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50"
         disabled={sending}
         onclick={sendTest}
       >
@@ -81,13 +81,13 @@
       </button>
       <p aria-live="polite" class="text-xs">
         {#if result?.ok}
-          <span class="text-emerald-400">{t("notifications.testSent")}</span>
+          <span class="text-success-fg">{t("notifications.testSent")}</span>
         {:else if result}
-          <span class="text-red-300">{t("notifications.testFailed", { error: result.error })}</span>
+          <span class="text-danger-fg">{t("notifications.testFailed", { error: result.error })}</span>
         {/if}
       </p>
     </div>
-    <p class="text-xs text-zinc-500">{t("notifications.clickHint")}</p>
-    <p class="text-xs text-zinc-500">{t("notifications.devIdentityNote")}</p>
+    <p class="text-xs text-fg-subtle">{t("notifications.clickHint")}</p>
+    <p class="text-xs text-fg-subtle">{t("notifications.devIdentityNote")}</p>
   </div>
 </SettingsSection>

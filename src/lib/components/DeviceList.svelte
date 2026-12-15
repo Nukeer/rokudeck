@@ -104,7 +104,7 @@
   }
 
   const actionBtn =
-    "flex size-6 items-center justify-center rounded-md text-zinc-400 hover:bg-zinc-700 hover:text-zinc-100 focus-visible:outline-2 focus-visible:outline-violet-500";
+    "flex size-6 items-center justify-center rounded-md text-fg-muted hover:bg-surface-3 hover:text-fg focus-visible:outline-2 focus-visible:outline-accent";
 </script>
 
 {#snippet actions(serial: string, group: Group)}
@@ -136,24 +136,24 @@
 
 {#snippet dropLine(serial: string)}
   {#if drag?.over === serial}
-    <div class="pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-violet-500 {drag.after ? '-bottom-1' : '-top-1'}"></div>
+    <div class="pointer-events-none absolute inset-x-2 h-0.5 rounded-full bg-accent {drag.after ? '-bottom-1' : '-top-1'}"></div>
   {/if}
 {/snippet}
 
-<aside class="flex h-full min-h-0 flex-col border-r border-zinc-800 bg-zinc-900/60">
+<aside class="flex h-full min-h-0 flex-col border-r border-line bg-surface-1/60">
   <div class="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
     <div class="flex min-w-0 items-center gap-2.5">
       <img src="/favicon.svg" alt="" class="size-8 shrink-0" />
       <div class="min-w-0">
-        <h1 class="text-sm font-semibold tracking-wide text-zinc-100">RokuDeck</h1>
-        <p class="text-xs text-zinc-500">
+        <h1 class="text-sm font-semibold tracking-wide text-fg">RokuDeck</h1>
+        <p class="text-xs text-fg-subtle">
           {#if remote.scanning}{t("devices.scanning")}{:else}{tn("devices.count", remote.devices.length)}{/if}
         </p>
       </div>
     </div>
     <div class="flex shrink-0 items-center">
       <button
-        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100 disabled:opacity-50"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:opacity-50"
         title={t("common.rescan")}
         aria-label={t("common.rescan")}
         disabled={remote.scanning}
@@ -162,7 +162,7 @@
         <Icon name="refresh" class="size-4 {remote.scanning ? 'animate-spin' : ''}" />
       </button>
       <button
-        class="flex size-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-zinc-800 hover:text-zinc-100"
+        class="flex size-8 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg"
         title={t("devices.settings")}
         aria-label={t("devices.settings")}
         aria-haspopup="dialog"
@@ -176,11 +176,11 @@
   <div bind:this={listEl} class="min-h-0 flex-1 space-y-1.5 overflow-y-auto px-2 pb-3 {drag ? 'select-none' : ''}">
     {#if remote.scanning && remote.devices.length === 0}
       {#each [0, 1] as i (i)}
-        <div class="animate-pulse rounded-xl bg-zinc-800/50 p-3">
-          <div class="mb-2 h-3 w-24 rounded bg-zinc-700/60"></div>
+        <div class="animate-pulse rounded-xl bg-surface-2/50 p-3">
+          <div class="mb-2 h-3 w-24 rounded bg-surface-3/60"></div>
           <div class="flex gap-2">
-            <div class="h-8 w-11 rounded bg-zinc-700/60"></div>
-            <div class="h-3 flex-1 rounded bg-zinc-700/40"></div>
+            <div class="h-8 w-11 rounded bg-surface-3/60"></div>
+            <div class="h-3 flex-1 rounded bg-surface-3/40"></div>
           </div>
         </div>
       {/each}
@@ -201,59 +201,59 @@
       >
         {@render dropLine(device.serial)}
         {#if editing === device.serial}
-          <div class="rounded-xl border border-violet-500/60 bg-violet-500/10 p-3">
+          <div class="rounded-xl border border-accent/60 bg-accent/10 p-3">
             <DeviceAliasEditor serial={device.serial} original={device.name} onclose={() => ((editing = null), void focusCard(device.serial))} />
           </div>
         {:else}
           <button
             data-card={device.serial}
             class="w-full rounded-xl border p-3 text-left transition-colors {active
-              ? 'border-violet-500/60 bg-violet-500/10'
-              : 'border-transparent hover:bg-zinc-800/70'} {hidden ? 'opacity-60' : ''}"
+              ? 'border-accent/60 bg-accent/10'
+              : 'border-transparent hover:bg-surface-2/70'} {hidden ? 'opacity-60' : ''}"
             title={t("deviceNames.reorderHint")}
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown F2"
             onclick={() => remote.select(device.serial)}
             onkeydown={(e) => onCardKeydown(e, device.serial, name, "online")}
           >
             <div class="mb-2 flex items-center gap-2">
-              <Icon name={device.isTv ? "tv" : "box"} class="size-4 shrink-0 {active ? 'text-violet-400' : 'text-zinc-500'}" />
-              <span class="truncate text-sm font-medium text-zinc-100">{name}</span>
-              {#if hidden}<span class="shrink-0 text-[10px] text-zinc-500">({t("deviceNames.hiddenTag")})</span>{/if}
+              <Icon name={device.isTv ? "tv" : "box"} class="size-4 shrink-0 {active ? 'text-accent-icon' : 'text-fg-subtle'}" />
+              <span class="truncate text-sm font-medium text-fg">{name}</span>
+              {#if hidden}<span class="shrink-0 text-[10px] text-fg-subtle">({t("deviceNames.hiddenTag")})</span>{/if}
               <SleepTimerBadge serial={device.serial} /><!-- [sleepTimer] -->
               <RealtimeBadge serial={device.serial} /><!-- [realtime] -->
               {#if entry?.error}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-red-500" title={entry.error}></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-danger" title={entry.error}></span>
               {:else if status?.limited}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-amber-400" title={t("devices.limited")}></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-warn-solid" title={t("devices.limited")}></span>
               {:else if status}
-                <span class="ml-auto size-2 shrink-0 rounded-full bg-emerald-500"></span>
+                <span class="ml-auto size-2 shrink-0 rounded-full bg-success"></span>
               {/if}
             </div>
             <div class="flex items-center gap-2.5">
               <AppIcon ip={device.ip} appId={status?.activeApp?.id} name={appLabel(status?.activeApp) ?? "?"} class="h-8 w-11" />
               <div class="min-w-0 flex-1">
-                <div class="truncate text-xs text-zinc-300">
+                <div class="truncate text-xs text-fg-secondary">
                   {appLabel(status?.activeApp) ?? (entry?.error ? t("devices.noResponse") : "…")}
                 </div>
                 {#if player && st !== "stop"}
                   <div class="mt-1 flex items-center gap-1.5">
-                    <span class="text-[10px] {st === 'play' ? 'text-violet-300' : 'text-zinc-500'}">
+                    <span class="text-[10px] {st === 'play' ? 'text-accent-fg' : 'text-fg-subtle'}">
                       {st === "play" ? "▶" : st === "pause" ? "❚❚" : "…"}
                     </span>
                     {#if player.isLive}
-                      <span class="rounded bg-red-500/20 px-1 text-[9px] font-bold text-red-300">{t("common.live")}</span>
+                      <span class="rounded bg-danger/20 px-1 text-[9px] font-bold text-danger-fg">{t("common.live")}</span>
                     {:else}
                       <ProgressBar value={remote.positionOf(entry)} max={player.durationMs} class="h-1" />
                     {/if}
                   </div>
                 {:else}
-                  <div class="mt-0.5 truncate text-[11px] text-zinc-500">{player ? stateLabel(player.state) : device.model}</div>
+                  <div class="mt-0.5 truncate text-[11px] text-fg-subtle">{player ? stateLabel(player.state) : device.model}</div>
                 {/if}
               </div>
             </div>
           </button>
           <div
-            class="absolute top-1.5 right-1.5 flex items-center gap-0.5 rounded-lg bg-zinc-900/95 p-0.5 opacity-0 shadow transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 {drag?.serial === device.serial ? 'opacity-100' : ''}"
+            class="absolute top-1.5 right-1.5 flex items-center gap-0.5 rounded-lg bg-surface-1/95 p-0.5 opacity-0 shadow transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 {drag?.serial === device.serial ? 'opacity-100' : ''}"
           >
             {@render actions(device.serial, "online")}
           </div>
@@ -262,7 +262,7 @@
     {/each}
 
     {#if offline.length > 0}
-      <h2 class="px-2 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-zinc-500 uppercase">{t("devices.offlineHeader")}</h2>
+      <h2 class="px-2 pt-3 pb-1 text-[10px] font-semibold tracking-wider text-fg-subtle uppercase">{t("devices.offlineHeader")}</h2>
       {#each offline as known (known.serial)}
         {@const active = known.serial === remote.selectedSerial}
         {@const waking = remote.waking.has(known.serial)}
@@ -275,14 +275,14 @@
         >
           {@render dropLine(known.serial)}
           {#if editing === known.serial}
-            <div class="rounded-xl border border-zinc-600 bg-zinc-800/60 p-2 pl-3">
+            <div class="rounded-xl border border-line-stronger bg-surface-2/60 p-2 pl-3">
               <DeviceAliasEditor serial={known.serial} original={known.name} onclose={() => ((editing = null), void focusCard(known.serial))} />
             </div>
           {:else}
             <div
               class="flex items-center gap-2 rounded-xl border p-2 pl-3 transition-colors {active
-                ? 'border-zinc-600 bg-zinc-800/60'
-                : 'border-transparent hover:bg-zinc-800/50'}"
+                ? 'border-line-stronger bg-surface-2/60'
+                : 'border-transparent hover:bg-surface-2/50'}"
             >
               <button
                 data-card={known.serial}
@@ -292,10 +292,10 @@
                 onclick={() => remote.select(known.serial)}
                 onkeydown={(e) => onCardKeydown(e, known.serial, name, "offline")}
               >
-                <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-zinc-500" />
+                <Icon name={known.isTv ? "tv" : "box"} class="size-4 shrink-0 text-fg-subtle" />
                 <span class="min-w-0">
-                  <span class="block truncate text-sm text-zinc-300">{name}</span>
-                  <span class="block truncate text-[11px] text-zinc-500"
+                  <span class="block truncate text-sm text-fg-secondary">{name}</span>
+                  <span class="block truncate text-[11px] text-fg-subtle"
                     >{waking ? t("devices.waiting") : t("devices.off")}{#if hidden}{` · ${t("deviceNames.hiddenTag")}`}{/if}</span
                   >
                 </span>
@@ -306,7 +306,7 @@
                 {@render actions(known.serial, "offline")}
               </div>
               <button
-                class="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-zinc-800 px-2 text-[11px] font-medium text-zinc-200 hover:bg-violet-600 hover:text-white disabled:pointer-events-none disabled:opacity-70"
+                class="flex h-7 shrink-0 items-center gap-1 rounded-lg bg-surface-2 px-2 text-[11px] font-medium text-fg-soft hover:bg-accent-strong hover:text-on-accent disabled:pointer-events-none disabled:opacity-70"
                 title={t("devices.wakeTitle")}
                 aria-label={t("devices.wakeTitle")}
                 disabled={waking}
@@ -323,7 +323,7 @@
 
     {#if hiddenCount > 0}
       <button
-        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] text-zinc-500 hover:bg-zinc-800/70 hover:text-zinc-300"
+        class="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] text-fg-subtle hover:bg-surface-2/70 hover:text-fg-secondary"
         aria-pressed={showHidden}
         onclick={() => (showHidden = !showHidden)}
       >

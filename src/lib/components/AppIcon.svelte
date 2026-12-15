@@ -16,10 +16,10 @@
 </script>
 
 {#if src}
-  <img {src} alt={name} class="{klass} shrink-0 rounded-md bg-zinc-800 object-cover" draggable="false" />
+  <img {src} alt={name} class="{klass} shrink-0 rounded-md bg-surface-2 object-cover" draggable="false" />
 {:else}
   <div
-    class="{klass} flex shrink-0 items-center justify-center rounded-md bg-zinc-800 text-sm font-semibold text-zinc-400"
+    class="{klass} flex shrink-0 items-center justify-center rounded-md bg-surface-2 text-sm font-semibold text-fg-muted"
     aria-label={name}
   >
     {#if !appId}
