@@ -19,6 +19,8 @@ mod notifications; // [notifications]
 
 mod parental; // [parental]
 
+mod ecp2; // [realtime]
+
 mod schedules; // [schedules]
 
 mod shortcuts; // [shortcuts]
@@ -35,6 +37,8 @@ use tauri::{AppHandle, Manager, RunEvent, WindowEvent};
 /// "Sair" na bandeja.
 pub(crate) fn persist_on_exit(app: &AppHandle) {
   parental::flush(app); // [parental]
+
+  ecp2::shutdown(app); // [realtime] fecha as conexões ECP-2
 
   sleep_timer::persist(app); // [sleepTimer]
 }
@@ -73,6 +77,8 @@ pub fn run() {
       notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
 
       parental::init(app.handle()); // [parental]
+
+      ecp2::init(app.handle()); // [realtime] (só conecta se ativado)
 
       schedules::init(app.handle()); // [schedules]
 
@@ -118,6 +124,8 @@ pub fn run() {
       // [parental]
       parental::get_parental_usage,
       parental::reset_parental_usage,
+      // [realtime]
+      ecp2::get_realtime_status,
       // [schedules]
       schedules::run_schedule_now,
       schedules::get_schedule_history,
