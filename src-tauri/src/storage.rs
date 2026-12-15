@@ -10,7 +10,11 @@ use tauri::{AppHandle, Manager};
 use crate::i18n::Msg;
 
 /// Caminho de `name` dentro da pasta de dados do app.
+/// No modo E2E, `ROKUDECK_E2E_DATA_DIR` substitui a pasta (ver `e2e.rs`).
 pub fn data_file(app: &AppHandle, name: &str) -> Result<PathBuf, Msg> {
+  if let Some(dir) = crate::e2e::data_dir() {
+    return Ok(dir.join(name));
+  }
   app
     .path()
     .app_data_dir()
