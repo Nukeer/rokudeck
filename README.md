@@ -154,6 +154,8 @@ Compilar os build scripts com informação de depuração evita o problema e nã
    npm run version:bump -- 0.2.0
    ```
 
+   O mesmo comando regenera o [`CHANGELOG.md`](CHANGELOG.md) com o [git-cliff](https://git-cliff.org) (config em `cliff.toml`), agrupando os commits desde a última tag sob a versão nova. Por isso os commits seguem o [Conventional Commits](https://www.conventionalcommits.org/pt-br/) (`feat:`, `fix:`, `docs:`… com `(#N)` da issue). Para só atualizar o changelog: `npm run changelog`.
+
 2. Faça o commit e crie a tag `vX.Y.Z` (a mesma versão):
 
    ```sh
@@ -162,7 +164,7 @@ Compilar os build scripts com informação de depuração evita o problema e nã
    git push origin main v0.2.0
    ```
 
-3. O workflow **Release** (`.github/workflows/release.yml`) compila, assina os artefatos do atualizador e cria um release em **rascunho** com o instalador (`RokuDeck_X.Y.Z_x64-setup.exe`), a assinatura (`.sig`), o executável avulso e o `latest.json`.
+3. O workflow **Release** (`.github/workflows/release.yml`) compila, assina os artefatos do atualizador e cria um release em **rascunho**, com as notas da versão geradas pelo git-cliff a partir dos commits, e com o instalador (`RokuDeck_X.Y.Z_x64-setup.exe`), a assinatura (`.sig`), o executável avulso e o `latest.json`.
 4. Revise o rascunho e clique em **Publish release**. **Só então** os usuários recebem a atualização: o app consulta `https://github.com/Nukeer/rokudeck/releases/latest/download/latest.json`, que sempre aponta para o último release **publicado** (rascunhos e pré-releases são ignorados).
 
 **Chave de assinatura das atualizações.** O app só instala atualizações assinadas com a chave privada do projeto; a chave pública correspondente está em `src-tauri/tauri.conf.json` (`plugins.updater.pubkey`). A chave privada fica **fora do repositório**: no computador do mantenedor (`~/.tauri/rokudeck.key`) e no secret `TAURI_SIGNING_PRIVATE_KEY` do GitHub (sem senha, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` vazio). **Guarde uma cópia de segurança dela**: se ela for perdida, as versões já instaladas não conseguem mais se atualizar (será preciso gerar outra chave e reinstalar manualmente). Nunca faça commit da chave privada. Para um build assinado local, defina `TAURI_SIGNING_PRIVATE_KEY` (caminho ou conteúdo da chave) e `TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""` só no comando do build.
