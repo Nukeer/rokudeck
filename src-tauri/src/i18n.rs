@@ -110,6 +110,17 @@ pub enum Msg {
   DiagnosticsDownloadDirUnavailable,
   DiagnosticsOpenFailed(String),
   DiagnosticsExportFailed(String),
+
+  // --- [schedules] agendamentos: variantes aqui ---
+  ScheduleTooManyRules(usize),
+  /// Nome (ou id) do agendamento.
+  ScheduleInvalidRule(String),
+  ScheduleInvalidTime(String),
+  ScheduleNoDays(String),
+  /// Nome do dispositivo que não é TV (sintonizar canal).
+  ScheduleNotTv(String),
+  ScheduleNoDevices,
+  ScheduleUnknownRule,
 }
 
 /// Escolhe o texto do idioma.
@@ -365,6 +376,34 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         PtBr => format!("Falha ao exportar os logs: {e}"),
         En => format!("Failed to export logs: {e}"),
       },
+
+      // --- [schedules]: braços aqui ---
+      Msg::ScheduleTooManyRules(max) => match lang {
+        PtBr => format!("Agendamentos: no máximo {max}"),
+        En => format!("Schedules: at most {max}"),
+      },
+      Msg::ScheduleInvalidRule(name) => match lang {
+        PtBr => format!("Agendamento inválido: {name}"),
+        En => format!("Invalid schedule: {name}"),
+      },
+      Msg::ScheduleInvalidTime(time) => match lang {
+        PtBr => format!("Horário inválido no agendamento (use HH:MM): {time}"),
+        En => format!("Invalid schedule time (use HH:MM): {time}"),
+      },
+      Msg::ScheduleNoDays(name) => match lang {
+        PtBr => format!("Escolha ao menos um dia da semana no agendamento \"{name}\""),
+        En => format!("Choose at least one weekday for the schedule \"{name}\""),
+      },
+      Msg::ScheduleNotTv(name) => match lang {
+        PtBr => format!("\"{name}\" não é uma TV: não dá para sintonizar canais"),
+        En => format!("\"{name}\" is not a TV: it cannot tune channels"),
+      },
+      Msg::ScheduleNoDevices => pick(
+        lang,
+        "Nenhum dispositivo conhecido para este agendamento",
+        "No known device for this schedule",
+      ),
+      Msg::ScheduleUnknownRule => pick(lang, "Agendamento não encontrado", "Schedule not found"),
     }
   }
 }

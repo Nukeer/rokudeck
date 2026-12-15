@@ -4,6 +4,7 @@
 //! de `SettingsState` e converte com `tr_err(lang)` (ver `i18n.rs`).
 
 use std::collections::HashMap;
+use std::net::Ipv4Addr;
 use std::sync::Mutex;
 
 use base64::Engine;
@@ -264,27 +265,18 @@ pub fn get_known_devices(
   known.list(&app).tr_err(settings.lang())
 }
 
-/// Acorda a TV: magic packets para cada MAC conhecido e, em seguida, tenta
-/// `PowerOn` via ECP (TVs em modo de espera com inicialização rápida).
-#[tauri::command]
-pub async fn wake_device(
-  app: AppHandle,
-  known: State<'_, KnownDevices>,
-  settings: State<'_, SettingsState>,
-  serial: String,
-) -> Result<(), String> {
-  let lang = settings.lang();
-  let device = known
-    .get(&app, &serial)
-    .tr_err(lang)?
-    .ok_or_else(|| Msg::UnknownDevice(serial.clone()).tr(lang))?;
+/// Envia os magic packets de Wake-on-LAN para cada MAC conhecido do
+/// dispositivo. Devolve o último IP conhecido (válido), para quem chama
+/// tentar `PowerOn` via ECP em seguida. Usado por [`wake_device`] e pelos
+/// agendamentos (`schedules.rs`).
+pub(crate) async fn send_wake_packets(device: &KnownDevice) -> Result<Option<Ipv4Addr>, Msg> {
   let macs: Vec<[u8; 6]> = device
     .macs
     .iter()
     .filter_map(|m| wol::parse_mac(m))
     .collect();
   if macs.is_empty() {
-    return Err(Msg::NoKnownMac(device.name).tr(lang));
+    return Err(Msg::NoKnownMac(device.name.clone()));
   }
   let last_ip = ecp::validate_ip(&device.last_ip).ok();
   let locals = discovery::local_ipv4s();
@@ -300,9 +292,26 @@ pub async fn wake_device(
   );
   if wol::send_magic_packets(&macs, last_ip, &locals).await == 0 {
     log::warn!("Wake-on-LAN: nenhum pacote enviado");
-    return Err(Msg::WolSendFailed.tr(lang));
+    return Err(Msg::WolSendFailed);
   }
-  if let Some(ip) = last_ip {
+  Ok(last_ip)
+}
+
+/// Acorda a TV: magic packets para cada MAC conhecido e, em seguida, tenta
+/// `PowerOn` via ECP (TVs em modo de espera com inicialização rápida).
+#[tauri::command]
+pub async fn wake_device(
+  app: AppHandle,
+  known: State<'_, KnownDevices>,
+  settings: State<'_, SettingsState>,
+  serial: String,
+) -> Result<(), String> {
+  let lang = settings.lang();
+  let device = known
+    .get(&app, &serial)
+    .tr_err(lang)?
+    .ok_or_else(|| Msg::UnknownDevice(serial.clone()).tr(lang))?;
+  if let Some(ip) = send_wake_packets(&device).await.tr_err(lang)? {
     let _ = ecp::keypress(ip, "PowerOn").await;
   }
   Ok(())

@@ -75,6 +75,9 @@ pub struct Settings {
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
 
+  // [schedules] agendamentos.
+  pub schedules: crate::schedules::ScheduleSettings,
+
   // [shortcuts] atalhos globais.
   pub shortcuts: crate::shortcuts::ShortcutsSettings,
   /// [sleepTimer] timer de desligamento.
@@ -91,6 +94,8 @@ impl Settings {
     self.autostart.validate()?; // [autostart]
 
     self.parental.validate()?; // [parental]
+
+    self.schedules.validate()?; // [schedules]
 
     self.shortcuts.validate()?; // [shortcuts]
 
@@ -217,6 +222,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
+
+  crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 
   crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
 
