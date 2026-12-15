@@ -32,6 +32,8 @@ export interface Settings {
 
   parental?: import("./parental.svelte").ParentalSettings; // [parental]
 
+  realtime?: import("./realtime.svelte").RealtimeSettings; // [realtime]
+
   schedules?: import("./schedules.svelte").ScheduleSettings; // [schedules]
 
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]

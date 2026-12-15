@@ -87,6 +87,9 @@ pub struct Settings {
   /// [parental] limites de tempo por app.
   pub parental: crate::parental::ParentalSettings,
 
+  // [realtime] eventos em tempo real via ECP-2 (experimental).
+  pub realtime: crate::ecp2::RealtimeSettings,
+
   // [schedules] agendamentos.
   pub schedules: crate::schedules::ScheduleSettings,
 
@@ -245,6 +248,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]
+
+  crate::ecp2::on_settings_changed(app, &old.realtime, &new.realtime); // [realtime]
 
   crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 

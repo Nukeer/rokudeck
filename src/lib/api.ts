@@ -223,6 +223,24 @@ export interface RunningMacro {
 export const MACRO_PROGRESS_EVENT = "macro-progress";
 export const MACRO_FINISHED_EVENT = "macro-finished";
 
+// [realtime] eventos em tempo real via ECP-2 (src-tauri/src/ecp2.rs)
+/** Connection to one device (mirrors `RealtimeStatus` in ecp2.rs). */
+export interface RealtimeStatus {
+  serial: string;
+  name: string;
+  state: import("./realtime-policy").RealtimeConnState;
+  /** Consecutive failed attempts (0 while connected). */
+  failures: number;
+}
+/** Payload of `device-status-changed`: same `DeviceStatus` as `get_status`, pushed by the TV. */
+export interface DeviceStatusPush {
+  serial: string;
+  status: DeviceStatus;
+}
+/** Full list of `RealtimeStatus` (empty when the option is off). */
+export const REALTIME_STATUS_EVENT = "realtime-status-changed";
+export const DEVICE_STATUS_EVENT = "device-status-changed";
+
 export const UPDATE_AVAILABLE_EVENT = "update-available";
 export const UPDATE_PROGRESS_EVENT = "update-progress";
 
@@ -619,6 +637,56 @@ async function mockInstallUpdate(): Promise<void> {
   location.reload();
 }
 
+function mockBoxStatus(): DeviceStatus {
+  const durationMs = 2 * 3600_000 + 1000;
+  return {
+    activeApp: mockApps[0],
+    player: {
+      state: mockPlayState.playing ? "play" : "pause",
+      positionMs: Math.min(mockPosition(), durationMs),
+      durationMs,
+      isLive: false,
+      title: null,
+    },
+    powerMode: "PowerOn",
+    limited: false,
+  };
+}
+
+// [realtime] mock: with real time on, "Quarto" connects (after ~1 s) and pushes a play/pause change every
+// 12 s, as if someone used the physical remote; "Sala" and the offline TV never connect (fallback).
+const MOCK_REALTIME_PUSH_MS = 12_000;
+const mockRealtime = { on: false, connectedAt: 0, timer: null as ReturnType<typeof setInterval> | null };
+
+function mockRealtimeList(): RealtimeStatus[] {
+  if (!mockRealtime.on) return [];
+  return mockKnown.map((d) => {
+    const box = d.lastIp === mockBoxIp;
+    const state = !box ? "fallback" : Date.now() >= mockRealtime.connectedAt ? "connected" : "connecting";
+    return { serial: d.serial, name: d.name, state, failures: box ? 0 : 3 };
+  });
+}
+
+function mockRealtimeSync() {
+  const on = ((mockSettings().realtime ?? {}) as { enabled?: boolean }).enabled === true;
+  if (on === mockRealtime.on) return;
+  mockRealtime.on = on;
+  if (mockRealtime.timer) clearInterval(mockRealtime.timer);
+  mockRealtime.timer = null;
+  if (on) {
+    mockRealtime.connectedAt = Date.now() + 1000;
+    setTimeout(() => mockEmit(REALTIME_STATUS_EVENT, mockRealtimeList()), 1000);
+    mockRealtime.timer = setInterval(() => {
+      mockPlayState.offsetMs = mockPosition();
+      mockPlayState.since = Date.now();
+      mockPlayState.playing = !mockPlayState.playing;
+      console.info("[mock] realtime push: play/pause on", mockDevices[1].name);
+      mockEmit(DEVICE_STATUS_EVENT, { serial: mockDevices[1].serial, status: mockBoxStatus() } satisfies DeviceStatusPush);
+    }, MOCK_REALTIME_PUSH_MS);
+  }
+  mockEmit(REALTIME_STATUS_EVENT, mockRealtimeList());
+}
+
 async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   await sleep(cmd === "discover_devices" ? 1200 : 60);
   switch (cmd) {
@@ -633,22 +701,7 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
           state: "play", positionMs: null, durationMs: null, isLive: true, title: null,
         }, powerMode: "PowerOn", limited: false } as T;
       }
-      if (args.ip === mockBoxIp) {
-        const durationMs = 2 * 3600_000 + 1000;
-        const status: DeviceStatus = {
-          activeApp: mockApps[0],
-          player: {
-            state: mockPlayState.playing ? "play" : "pause",
-            positionMs: Math.min(mockPosition(), durationMs),
-            durationMs,
-            isLive: false,
-            title: null,
-          },
-          powerMode: "PowerOn",
-          limited: false,
-        };
-        return status as T;
-      }
+      if (args.ip === mockBoxIp) return mockBoxStatus() as T;
       return { activeApp: mockHome, player: null, powerMode: "PowerOn", limited: false } as T;
     }
     case "get_apps":
@@ -699,6 +752,7 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       next.language ??= "auto";
       if (!MOCK_LANGUAGES.includes(next.language as string)) throw new Error(`Configuração inválida: ${next.language}`);
       localStorage.setItem(MOCK_SETTINGS_KEY, JSON.stringify(next));
+      setTimeout(mockRealtimeSync); // [realtime]
       return next as T;
     }
     // [shortcuts] global shortcuts + start with Windows. Mock: "Ctrl+Alt+Delete" fails to register.
@@ -810,6 +864,10 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
       return `C:\\Users\\demo\\Downloads\\RokuDeck-logs-${stamp}.zip` as T;
     }
+    // [realtime]
+    case "get_realtime_status":
+      mockRealtimeSync();
+      return mockRealtimeList() as T;
     // [devices] forget: drops it from the known devices and its nickname/order/hidden entries.
     case "forget_device": {
       const serial = String(args.serial);
@@ -939,6 +997,9 @@ export const exportUsageHistoryCsv = () => run<string>("export_usage_history_csv
 
 // [notifications]
 export const sendTestNotification = () => run<void>("send_test_notification");
+
+// [realtime]
+export const getRealtimeStatus = () => run<RealtimeStatus[]>("get_realtime_status");
 
 /** Subscribes to a backend event (or to the dev mock's fake events). Returns an unlisten function. */
 export async function listenEvent<T>(event: string, cb: (payload: T) => void): Promise<() => void> {

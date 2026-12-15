@@ -9,6 +9,7 @@
   import AppIcon from "./AppIcon.svelte";
   import ProgressBar from "./ProgressBar.svelte";
   import SleepTimerBadge from "./SleepTimerBadge.svelte"; // [sleepTimer]
+  import RealtimeBadge from "./RealtimeBadge.svelte"; // [realtime]
   import DeviceAliasEditor from "./DeviceAliasEditor.svelte"; // [devices]
 
   // [devices] Custom order, hidden devices ("Mostrar ocultas"), inline rename and reordering by
@@ -219,6 +220,7 @@
               <span class="truncate text-sm font-medium text-zinc-100">{name}</span>
               {#if hidden}<span class="shrink-0 text-[10px] text-zinc-500">({t("deviceNames.hiddenTag")})</span>{/if}
               <SleepTimerBadge serial={device.serial} /><!-- [sleepTimer] -->
+              <RealtimeBadge serial={device.serial} /><!-- [realtime] -->
               {#if entry?.error}
                 <span class="ml-auto size-2 shrink-0 rounded-full bg-red-500" title={entry.error}></span>
               {:else if status?.limited}

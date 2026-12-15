@@ -681,6 +681,27 @@ export const en: Dict = {
     devIdentityNote:
       "Only works while RokuDeck is open (it can stay in the tray). In development (npm run tauri dev), Windows shows the notifications as “Windows PowerShell”, without the icon; in the installed app they show as RokuDeck.",
   },
+  // [realtime]
+  realtime: {
+    title: "Real time (ECP-2)",
+    experimental: "experimental",
+    description: "Gets app, playback and power changes from the TV instantly, instead of only asking every second.",
+    explanation:
+      "Uses ECP-2, the WebSocket protocol of Roku's official app, which Roku does not document: it may stop working after a TV update. While connected, the selected device is polled only every 5 seconds as a safety net; without a connection, RokuDeck goes back to normal polling by itself. No commands are sent over this connection: read-only.",
+    devicesTitle: "Connections",
+    noDevices: "No known devices yet.",
+    state: {
+      connecting: "Connecting…",
+      connected: "Connected",
+      fallback: "Not connected (normal polling)",
+    },
+    failures_one: "{count} attempt failed; retrying.",
+    failures_other: "{count} attempts failed; retrying.",
+    badge: "real time",
+    badgeConnected: "Real time: receiving events from the TV",
+    badgeFallback: "Real time unavailable: using normal polling",
+    docsHint: "Protocol details and sources in docs/ecp2.md.",
+  },
 
   // [history]
   history: {

@@ -18,6 +18,8 @@
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
 
+  import RealtimeSection from "./RealtimeSection.svelte"; // [realtime]
+
   import SchedulesSection from "./SchedulesSection.svelte"; // [schedules]
 
   import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
@@ -68,6 +70,7 @@
 
       <ParentalSection /><!-- [parental] -->
 
+      <RealtimeSection /><!-- [realtime] -->
       <HistorySection /><!-- [history] -->
 
       <SchedulesSection /><!-- [schedules] -->

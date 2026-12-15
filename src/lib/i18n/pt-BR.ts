@@ -691,6 +691,28 @@ export const ptBR = {
     devIdentityNote:
       "Só funciona com o RokuDeck aberto (pode ficar na bandeja). Rodando em desenvolvimento (npm run tauri dev), o Windows mostra as notificações como “Windows PowerShell”, sem o ícone; no app instalado elas aparecem como RokuDeck.",
   },
+  // [realtime]
+  realtime: {
+    title: "Tempo real (ECP-2)",
+    experimental: "experimental",
+    description:
+      "Recebe da TV, na hora, as mudanças de app, de reprodução e de energia, em vez de só perguntar a cada segundo.",
+    explanation:
+      "Usa o ECP-2, o protocolo WebSocket do app oficial da Roku, que não é documentado pela Roku: pode parar de funcionar após uma atualização da TV. Enquanto conectado, o dispositivo selecionado é consultado só a cada 5 segundos, como garantia; sem conexão, o RokuDeck volta sozinho ao modo normal. Nenhum comando é enviado por essa conexão: só leitura.",
+    devicesTitle: "Conexões",
+    noDevices: "Nenhum dispositivo conhecido ainda.",
+    state: {
+      connecting: "Conectando…",
+      connected: "Conectado",
+      fallback: "Sem conexão (consulta normal)",
+    },
+    failures_one: "{count} tentativa falhou; tentando de novo.",
+    failures_other: "{count} tentativas falharam; tentando de novo.",
+    badge: "tempo real",
+    badgeConnected: "Tempo real: recebendo eventos da TV",
+    badgeFallback: "Tempo real indisponível: usando a consulta normal",
+    docsHint: "Detalhes e fontes do protocolo em docs/ecp2.md.",
+  },
 
   // [history]
   history: {
