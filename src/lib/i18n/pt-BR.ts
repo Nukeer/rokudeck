@@ -552,7 +552,7 @@ export const ptBR = {
     exporting: "Exportando…",
     exported: "Logs exportados para {path}",
     exportHint:
-      "Gera um .zip na pasta Downloads com os logs, as configurações e os dispositivos conhecidos (MACs mascarados). Anexe-o ao relatar um problema.",
+      "Gera um .zip na pasta Downloads com os logs, as configurações e os dispositivos conhecidos (endereços MAC e segredos, como o token da API local e as credenciais do MQTT, mascarados). Anexe-o ao relatar um problema.",
     failed: "Erro: {error}",
   },
 

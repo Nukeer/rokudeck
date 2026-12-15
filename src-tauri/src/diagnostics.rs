@@ -156,6 +156,76 @@ pub fn mask_known_devices(json: &str) -> String {
   serde_json::to_string_pretty(&value).unwrap_or_default()
 }
 
+/// Valor que substitui um segredo em `settings.json` exportado.
+const SECRET_MASK: &str = "***";
+
+/// Nome de chave que parece guardar um segredo (`token`, `password`, `secret`,
+/// `apiKey`/`api_key`...), sem diferenciar maiúsculas.
+fn is_secret_key(key: &str) -> bool {
+  let k: String = key
+    .chars()
+    .filter(|c| *c != '_' && *c != '-')
+    .flat_map(char::to_lowercase)
+    .collect();
+  ["token", "password", "secret", "apikey"]
+    .iter()
+    .any(|s| k.contains(s))
+}
+
+/// Troca o valor por `***`, preservando "vazio" (string vazia ou `null`) para
+/// que o relato ainda mostre se o segredo estava definido.
+fn mask_secret_value(value: &mut Value) {
+  match value {
+    Value::Null => {}
+    Value::String(s) if s.is_empty() => {}
+    _ => *value = Value::String(SECRET_MASK.into()),
+  }
+}
+
+fn mask_secret_keys(value: &mut Value) {
+  match value {
+    Value::Object(map) => {
+      for (key, v) in map.iter_mut() {
+        if is_secret_key(key) {
+          mask_secret_value(v);
+        } else {
+          mask_secret_keys(v);
+        }
+      }
+    }
+    Value::Array(items) => items.iter_mut().for_each(mask_secret_keys),
+    _ => {}
+  }
+}
+
+/// Mascara os segredos de um `settings.json` (ou de um patch dele) antes de
+/// exportá-lo ou registrá-lo: `localApi.token`, `mqtt.password`,
+/// `mqtt.username` e, por precaução, qualquer chave (em qualquer nível) cujo
+/// nome contenha `token`, `password`, `secret` ou `apikey`. Valores vazios
+/// continuam vazios. JSON inválido não é copiado (pode conter segredos).
+pub fn mask_settings(json: &str) -> String {
+  let Ok(mut value) = serde_json::from_str::<Value>(json) else {
+    return "\"(settings.json inválido: omitido)\"".into();
+  };
+  mask_settings_value(&mut value);
+  serde_json::to_string_pretty(&value).unwrap_or_default()
+}
+
+/// Versão de [`mask_settings`] sobre um [`Value`] já carregado.
+pub fn mask_settings_value(value: &mut Value) {
+  if let Some(token) = value.pointer_mut("/localApi/token") {
+    mask_secret_value(token);
+  }
+  if let Some(mqtt) = value.get_mut("mqtt") {
+    for key in ["password", "username"] {
+      if let Some(v) = mqtt.get_mut(key) {
+        mask_secret_value(v);
+      }
+    }
+  }
+  mask_secret_keys(value);
+}
+
 // ---------------------------------------------------------------------------
 // Log do frontend
 // ---------------------------------------------------------------------------
@@ -309,8 +379,8 @@ fn log_files(dir: &Path) -> Vec<PathBuf> {
   files
 }
 
-/// Monta o `.zip` em `out`: `logs/*.log`, `settings.json`,
-/// `known_devices.json` (MACs mascarados) e `info.txt`. Retorna os nomes das
+/// Monta o `.zip` em `out`: `logs/*.log`, `settings.json` (segredos
+/// mascarados, ver [`mask_settings`]), `known_devices.json` (MACs mascarados) e `info.txt`. Retorna os nomes das
 /// entradas, na ordem.
 pub fn build_zip(
   out: &Path,
@@ -340,7 +410,11 @@ pub fn build_zip(
     }
   }
   if let Ok(text) = std::fs::read_to_string(data_dir.join("settings.json")) {
-    add(&mut zip, "settings.json".into(), text.as_bytes())?;
+    add(
+      &mut zip,
+      "settings.json".into(),
+      mask_settings(&text).as_bytes(),
+    )?;
   }
   if let Ok(text) = std::fs::read_to_string(data_dir.join("known_devices.json")) {
     add(
@@ -446,6 +520,46 @@ mod tests {
   }
 
   #[test]
+  fn masks_settings_secrets() {
+    let json = r#"{
+      "language": "en",
+      "localApi": { "enabled": true, "port": 8765, "token": "tok-abcdef" },
+      "mqtt": { "host": "broker.lan", "username": "joao", "password": "hunter2" },
+      "future": { "nested": [ { "clientSecret": "s3cr3t", "API_KEY": "k3y", "refreshToken": 42 } ] }
+    }"#;
+    let masked = mask_settings(json);
+    for secret in ["tok-abcdef", "joao", "hunter2", "s3cr3t", "k3y", "42"] {
+      assert!(!masked.contains(secret), "{secret} vazou: {masked}");
+    }
+    let v: Value = serde_json::from_str(&masked).unwrap();
+    assert_eq!(v["localApi"]["token"], "***");
+    assert_eq!(v["localApi"]["port"], 8765);
+    assert_eq!(v["mqtt"]["password"], "***");
+    assert_eq!(v["mqtt"]["username"], "***");
+    assert_eq!(v["mqtt"]["host"], "broker.lan");
+    assert_eq!(v["future"]["nested"][0]["clientSecret"], "***");
+    assert_eq!(v["future"]["nested"][0]["API_KEY"], "***");
+    assert_eq!(v["future"]["nested"][0]["refreshToken"], "***");
+    assert_eq!(v["language"], "en");
+  }
+
+  #[test]
+  fn masks_settings_keeps_empty_and_rejects_invalid() {
+    let masked = mask_settings(
+      r#"{"localApi":{"token":""},"mqtt":{"password":"","username":""},"x":{"secret":null}}"#,
+    );
+    let v: Value = serde_json::from_str(&masked).unwrap();
+    assert_eq!(v["localApi"]["token"], "");
+    assert_eq!(v["mqtt"]["password"], "");
+    assert_eq!(v["mqtt"]["username"], "");
+    assert!(v["x"]["secret"].is_null());
+
+    let invalid = mask_settings(r#"{"mqtt":{"password":"hunter2""#);
+    assert!(!invalid.contains("hunter2"));
+    assert!(invalid.contains("omitido"));
+  }
+
+  #[test]
   fn export_file_name_format() {
     let dt = chrono::NaiveDate::from_ymd_opt(2026, 3, 7)
       .unwrap()
@@ -505,7 +619,11 @@ mod tests {
     .unwrap();
     std::fs::write(logs.join("outro.log"), "ignorar").unwrap();
     std::fs::write(logs.join("rokudeck.txt"), "ignorar").unwrap();
-    std::fs::write(data.join("settings.json"), r#"{"language":"en"}"#).unwrap();
+    std::fs::write(
+      data.join("settings.json"),
+      r#"{"language":"en","localApi":{"token":"PLANTED-TOKEN-0123456789abcdefghijklmnop"},"mqtt":{"username":"PLANTED-USER","password":"PLANTED-PASS"}}"#,
+    )
+    .unwrap();
     std::fs::write(
       data.join("known_devices.json"),
       r#"[{"serial":"X1","macs":["aa:bb:cc:dd:ee:ff"]}]"#,
@@ -542,7 +660,10 @@ mod tests {
       s
     };
     assert_eq!(read("logs/rokudeck.log"), "linha atual");
-    assert_eq!(read("settings.json"), r#"{"language":"en"}"#);
+    let settings = read("settings.json");
+    assert!(settings.contains("\"language\": \"en\""));
+    assert!(settings.contains("***"));
+    assert!(!settings.contains("PLANTED"), "{settings}");
     let known = read("known_devices.json");
     assert!(known.contains("aa:bb:cc:**:**:**"));
     assert!(!known.contains("dd:ee:ff"));

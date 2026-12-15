@@ -542,7 +542,7 @@ export const en: Dict = {
     exporting: "Exporting…",
     exported: "Logs exported to {path}",
     exportHint:
-      "Creates a .zip in your Downloads folder with the logs, settings and known devices (MACs masked). Attach it when reporting a problem.",
+      "Creates a .zip in your Downloads folder with the logs, settings and known devices (MAC addresses and secrets such as the local API token and MQTT credentials are masked). Attach it when reporting a problem.",
     failed: "Error: {error}",
   },
 
