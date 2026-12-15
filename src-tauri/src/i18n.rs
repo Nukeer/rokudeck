@@ -118,6 +118,14 @@ pub enum Msg {
   DiagnosticsOpenFailed(String),
   DiagnosticsExportFailed(String),
 
+  // --- [history] histórico de uso: variantes aqui ---
+  /// (mínimo, máximo) de dias.
+  HistoryInvalidRetention(u32, u32),
+  HistoryInvalidDate(String),
+  HistorySaveFailed(String),
+  HistoryExportFailed(String),
+  HistoryUnavailable,
+
   // --- [macros] macros de teclas: variantes aqui ---
   MacrosDisabled,
   MacrosUnavailable,
@@ -152,6 +160,8 @@ pub enum Msg {
   ScheduleNotTv(String),
   ScheduleNoDevices,
   ScheduleUnknownRule,
+  /// Nome (salvo na regra) da macro que não existe mais.
+  ScheduleMacroMissing(String),
 
   // --- [notifications] notificações do Windows: variantes aqui ---
   NotificationFailed(String),
@@ -174,6 +184,21 @@ pub enum Msg {
   NotifySleepTimerFailed(String),
   /// (programa, canal)
   NotifyProgramStarted(String, String),
+  /// (nome do agendamento)
+  NotifyScheduleOkTitle(String),
+  /// (nome do agendamento)
+  NotifyScheduleFailedTitle(String),
+  /// (dispositivo)
+  NotifyScheduleOkBody(String),
+  /// (dispositivo, erro)
+  NotifyScheduleFailedBody(String, String),
+  NotifyMacroOkTitle,
+  NotifyMacroCancelledTitle,
+  NotifyMacroFailedTitle,
+  /// (macro, dispositivo)
+  NotifyMacroBody(String, String),
+  /// (macro, dispositivo, erro)
+  NotifyMacroFailedBody(String, String, String),
 }
 
 /// Escolhe o texto do idioma.
@@ -446,6 +471,29 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         En => format!("Failed to export logs: {e}"),
       },
 
+      // --- [history]: braços aqui ---
+      Msg::HistoryInvalidRetention(min, max) => match lang {
+        PtBr => format!("Histórico de uso: guarde de {min} a {max} dias"),
+        En => format!("Usage history: keep {min} to {max} days"),
+      },
+      Msg::HistoryInvalidDate(d) => match lang {
+        PtBr => format!("Histórico de uso: data inválida: {d}"),
+        En => format!("Usage history: invalid date: {d}"),
+      },
+      Msg::HistorySaveFailed(e) => match lang {
+        PtBr => format!("Falha ao salvar o histórico de uso: {e}"),
+        En => format!("Failed to save the usage history: {e}"),
+      },
+      Msg::HistoryExportFailed(e) => match lang {
+        PtBr => format!("Falha ao exportar o histórico de uso: {e}"),
+        En => format!("Failed to export the usage history: {e}"),
+      },
+      Msg::HistoryUnavailable => pick(
+        lang,
+        "Histórico de uso indisponível",
+        "Usage history unavailable",
+      ),
+
       // --- [macros]: braços aqui ---
       Msg::MacrosDisabled => pick(
         lang,
@@ -537,6 +585,10 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         "No known device for this schedule",
       ),
       Msg::ScheduleUnknownRule => pick(lang, "Agendamento não encontrado", "Schedule not found"),
+      Msg::ScheduleMacroMissing(name) => match lang {
+        PtBr => format!("A macro \"{name}\" não existe mais (foi excluída?); edite o agendamento"),
+        En => format!("The macro \"{name}\" no longer exists (was it deleted?); edit the schedule"),
+      },
 
       // --- [notifications]: braços aqui ---
       Msg::NotificationFailed(e) => match lang {
@@ -584,6 +636,30 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
       Msg::NotifyProgramStarted(title, ch) => match lang {
         PtBr => format!("Começou: {title} ({ch})"),
         En => format!("Started: {title} ({ch})"),
+      },
+      Msg::NotifyScheduleOkTitle(name) => match lang {
+        PtBr => format!("Agendamento executado: {name}"),
+        En => format!("Schedule ran: {name}"),
+      },
+      Msg::NotifyScheduleFailedTitle(name) => match lang {
+        PtBr => format!("Agendamento falhou: {name}"),
+        En => format!("Schedule failed: {name}"),
+      },
+      Msg::NotifyScheduleOkBody(d) => match lang {
+        PtBr => format!("{d}: concluído."),
+        En => format!("{d}: done."),
+      },
+      Msg::NotifyScheduleFailedBody(d, e) => format!("{d}: {e}"),
+      Msg::NotifyMacroOkTitle => pick(lang, "Macro concluída", "Macro finished"),
+      Msg::NotifyMacroCancelledTitle => pick(lang, "Macro cancelada", "Macro cancelled"),
+      Msg::NotifyMacroFailedTitle => pick(lang, "Macro falhou", "Macro failed"),
+      Msg::NotifyMacroBody(m, d) => match lang {
+        PtBr => format!("{m} em {d}."),
+        En => format!("{m} on {d}."),
+      },
+      Msg::NotifyMacroFailedBody(m, d, e) => match lang {
+        PtBr => format!("{m} em {d}: {e}"),
+        En => format!("{m} on {d}: {e}"),
       },
     }
   }

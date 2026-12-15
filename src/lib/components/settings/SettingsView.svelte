@@ -9,6 +9,8 @@
   import LanguageSection from "./LanguageSection.svelte";
   import DevicesSection from "./DevicesSection.svelte"; // [devices]
 
+  import HistorySection from "./HistorySection.svelte"; // [history]
+
   import MacrosSection from "./MacrosSection.svelte"; // [macros]
   import NotificationsSection from "./NotificationsSection.svelte"; // [notifications]
 
@@ -65,6 +67,8 @@
       <SleepTimerSection /><!-- [sleepTimer] -->
 
       <ParentalSection /><!-- [parental] -->
+
+      <HistorySection /><!-- [history] -->
 
       <SchedulesSection /><!-- [schedules] -->
 

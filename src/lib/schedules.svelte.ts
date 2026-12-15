@@ -19,7 +19,9 @@ export type ScheduleAction =
   | { kind: "powerOff" }
   | { kind: "home" }
   | { kind: "launchApp"; appId: string; appName: string }
-  | { kind: "tuneChannel"; channel: string };
+  | { kind: "tuneChannel"; channel: string }
+  /** [macros] `macroName` is only for display (and the error when the macro was deleted). */
+  | { kind: "runMacro"; macroId: string; macroName: string };
 export type ScheduleActionKind = ScheduleAction["kind"];
 
 /** Mirrors `ScheduleRule` in schedules.rs. */

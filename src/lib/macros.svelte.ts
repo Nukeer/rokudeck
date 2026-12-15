@@ -139,8 +139,15 @@ class MacroStore {
     return ok;
   }
 
+  /** Deletes the macro and, in the same update, its global shortcut (if any). */
   async remove(id: string) {
-    await updateMacrosSettings({ items: this.items.filter((m) => m.id !== id) });
+    const items = this.items.filter((m) => m.id !== id);
+    const bound = settings.value.shortcuts?.macroBindings?.[id] !== undefined;
+    if (!bound) {
+      await updateMacrosSettings({ items });
+      return;
+    }
+    await updateSettings({ macros: { items }, shortcuts: { macroBindings: { [id]: null } } } as unknown as SettingsPatch);
   }
 
   startRecording() {

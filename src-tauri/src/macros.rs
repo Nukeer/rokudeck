@@ -16,7 +16,10 @@
 //!   substitui esse intervalo (não soma). Um passo que falha encerra a macro.
 //! - Eventos: `macro-progress` (`{ macroId, serial, step, total }`, antes de
 //!   cada passo, `step` começa em 1) e `macro-finished`
-//!   (`{ macroId, macroName, serial, deviceName, ok, cancelled, error? }`).
+//!   (`{ macroId, macroName, serial, deviceName, ok, cancelled, error?, origin }`;
+//!   `origin` = `"ui"` | `"schedule"` | `"shortcut"`, ver [`MacroOrigin`]).
+//! - Notificação do Windows ao terminar: só nas execuções por atalho global
+//!   (ver `notifications::macro_finished`).
 //! - A execução recebe um [`StepExecutor`], para os testes não usarem a rede.
 
 use std::collections::{HashMap, HashSet};
@@ -148,7 +151,8 @@ impl Default for Macro {
   }
 }
 
-fn valid_id(id: &str) -> bool {
+/// Identificador de macro válido (também usado por agendamentos e atalhos).
+pub fn valid_id(id: &str) -> bool {
   !id.is_empty()
     && id.len() <= MAX_ID_LEN
     && id
@@ -457,6 +461,18 @@ struct ProgressPayload<'a> {
   total: usize,
 }
 
+/// Quem iniciou a execução (decide a notificação do Windows ao terminar).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MacroOrigin {
+  /// Botão "Executar" na janela.
+  Ui,
+  /// Agendamento com a ação "Executar macro".
+  Schedule,
+  /// Atalho global ligado à macro.
+  Shortcut,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct FinishedPayload {
@@ -469,6 +485,7 @@ struct FinishedPayload {
   /// Texto no idioma do usuário quando falhou.
   #[serde(skip_serializing_if = "Option::is_none")]
   error: Option<String>,
+  origin: MacroOrigin,
 }
 
 fn emit<S: Serialize + Clone>(app: &AppHandle, event: &str, payload: S) {
@@ -483,6 +500,7 @@ fn start(
   app: &AppHandle,
   macro_id: &str,
   serial: &str,
+  origin: MacroOrigin,
 ) -> Result<oneshot::Receiver<Result<(), Msg>>, Msg> {
   let cfg = app.state::<SettingsState>().get().macros;
   if !cfg.enabled {
@@ -550,7 +568,17 @@ fn start(
       ok: result.is_ok(),
       cancelled: matches!(result, Err(Msg::MacroCancelled)),
       error: result.as_ref().err().map(|e| e.tr(lang)),
+      origin,
     };
+    // [notifications]
+    crate::notifications::macro_finished(
+      &app,
+      origin,
+      &payload.macro_name,
+      &payload.device_name,
+      payload.cancelled,
+      payload.error.as_deref(),
+    );
     emit(&app, FINISHED_EVENT, payload);
     let _ = tx.send(result);
   });
@@ -559,15 +587,31 @@ fn start(
 
 /// Executa a macro `macro_id` na TV `target_serial` e espera o fim.
 ///
-/// API para outros módulos (agendamentos, atalhos globais). Emite os mesmos
-/// eventos que a execução pela interface. Erros: funcionalidade desligada,
+/// API para outros módulos (agendamentos, atalhos globais; `origin` diz
+/// qual). Emite os mesmos eventos que a execução pela interface. Erros:
+/// funcionalidade desligada,
 /// macro/TV desconhecida, TV já executando uma macro
 /// ([`Msg::MacroAlreadyRunning`]), cancelamento ([`Msg::MacroCancelled`]) ou
 /// falha de um passo ([`Msg::MacroStepFailed`]).
-#[allow(dead_code)] // usada pela integração com agendamentos/atalhos globais
-pub async fn run_macro(app: &AppHandle, macro_id: &str, target_serial: &str) -> Result<(), Msg> {
-  let rx = start(app, macro_id, target_serial)?;
+pub async fn run_macro(
+  app: &AppHandle,
+  macro_id: &str,
+  target_serial: &str,
+  origin: MacroOrigin,
+) -> Result<(), Msg> {
+  let rx = start(app, macro_id, target_serial, origin)?;
   rx.await.unwrap_or(Err(Msg::MacroCancelled))
+}
+
+/// Inicia a macro e retorna na hora (sem esperar o fim). Erro só se ela não
+/// pôde começar (mesmos casos de [`run_macro`], menos os do andamento).
+pub fn spawn_macro(
+  app: &AppHandle,
+  macro_id: &str,
+  target_serial: &str,
+  origin: MacroOrigin,
+) -> Result<(), Msg> {
+  start(app, macro_id, target_serial, origin).map(|_| ())
 }
 
 /// Pede o cancelamento da macro em execução na TV; `true` se havia uma.
@@ -606,9 +650,7 @@ pub mod commands {
     macro_id: String,
     serial: String,
   ) -> Result<(), String> {
-    super::start(&app, &macro_id, &serial)
-      .map(|_| ())
-      .tr_err(settings.lang())
+    super::spawn_macro(&app, &macro_id, &serial, super::MacroOrigin::Ui).tr_err(settings.lang())
   }
 
   /// Execuções em andamento (para a interface se situar ao abrir).

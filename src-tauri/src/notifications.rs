@@ -42,6 +42,7 @@ use tauri_plugin_notification::NotificationExt;
 use crate::ecp::{self, ActiveTvChannel, EcpError};
 use crate::i18n::{Lang, Msg, TrResult};
 use crate::known::KnownDevices;
+use crate::macros::MacroOrigin;
 use crate::settings::SettingsState;
 use crate::sleep_timer::KeyAction;
 
@@ -69,6 +70,11 @@ pub enum NotificationKind {
   SleepTimer,
   /// TV ao vivo: começou outro programa no canal sintonizado.
   ProgramStart,
+  /// Agendamento executado automaticamente (por padrão, só as falhas; ver
+  /// [`NotificationsSettings::schedule_ran_success`]).
+  ScheduleRan,
+  /// Macro iniciada por um atalho global terminou (ver [`MacroOrigin`]).
+  MacroFinished,
 }
 
 /// Interruptor de cada [`NotificationKind`] (só valem com `enabled`).
@@ -79,6 +85,8 @@ pub struct NotificationKinds {
   pub parental_limit: bool,
   pub sleep_timer: bool,
   pub program_start: bool,
+  pub schedule_ran: bool,
+  pub macro_finished: bool,
 }
 
 impl Default for NotificationKinds {
@@ -88,6 +96,8 @@ impl Default for NotificationKinds {
       parental_limit: true,
       sleep_timer: true,
       program_start: false,
+      schedule_ran: true,
+      macro_finished: false,
     }
   }
 }
@@ -99,6 +109,8 @@ impl NotificationKinds {
       NotificationKind::ParentalLimit => self.parental_limit,
       NotificationKind::SleepTimer => self.sleep_timer,
       NotificationKind::ProgramStart => self.program_start,
+      NotificationKind::ScheduleRan => self.schedule_ran,
+      NotificationKind::MacroFinished => self.macro_finished,
     }
   }
 }
@@ -109,12 +121,29 @@ pub struct NotificationsSettings {
   /// Liga a funcionalidade (padrão: desligada).
   pub enabled: bool,
   pub kinds: NotificationKinds,
+  /// [`NotificationKind::ScheduleRan`] também quando a execução dá certo
+  /// (padrão: só as falhas).
+  pub schedule_ran_success: bool,
 }
 
 impl NotificationsSettings {
   /// Decide se uma notificação do tipo `kind` deve ser mostrada.
   pub fn allows(&self, kind: NotificationKind) -> bool {
     self.enabled && self.kinds.get(kind)
+  }
+
+  /// Execução de agendamento: só as automáticas (o "Testar agora" já mostra o
+  /// resultado na janela) e, se deu certo, só com `schedule_ran_success`.
+  pub fn wants_schedule_run(&self, manual: bool, ok: bool) -> bool {
+    !manual && self.allows(NotificationKind::ScheduleRan) && (!ok || self.schedule_ran_success)
+  }
+
+  /// Fim de macro: só as iniciadas por atalho global (a janela pode estar
+  /// escondida). As da interface já mostram um aviso na janela; as de
+  /// agendamentos são avisadas por [`NotificationKind::ScheduleRan`] (sem
+  /// notificação dupla).
+  pub fn wants_macro_finished(&self, origin: MacroOrigin) -> bool {
+    origin == MacroOrigin::Shortcut && self.allows(NotificationKind::MacroFinished)
   }
 
   /// O monitor em segundo plano só roda se algum tipo dele estiver ligado.
@@ -195,6 +224,72 @@ pub fn sleep_timer_fired(app: &AppHandle, device_name: &str, action: KeyAction, 
     app,
     NotificationKind::SleepTimer,
     Msg::NotifySleepTimerTitle.tr(lang),
+    body.tr(lang),
+  );
+}
+
+/// [schedules] resultado de uma execução (chamado em `schedules::report_run`).
+pub fn schedule_ran(app: &AppHandle, run: &crate::schedules::ScheduleRun) {
+  let Some(state) = app.try_state::<SettingsState>() else {
+    return;
+  };
+  if !state
+    .get()
+    .notifications
+    .wants_schedule_run(run.manual, run.ok)
+  {
+    return;
+  }
+  let lang = lang(app);
+  let device = run.device_name.clone();
+  let (title, body) = match &run.error {
+    None => (
+      Msg::NotifyScheduleOkTitle(run.rule_name.clone()),
+      Msg::NotifyScheduleOkBody(device),
+    ),
+    Some(e) => (
+      Msg::NotifyScheduleFailedTitle(run.rule_name.clone()),
+      Msg::NotifyScheduleFailedBody(device, e.clone()),
+    ),
+  };
+  notify(
+    app,
+    NotificationKind::ScheduleRan,
+    title.tr(lang),
+    body.tr(lang),
+  );
+}
+
+/// [macros] fim de uma macro (chamado onde `macro-finished` é emitido).
+/// `error`: texto já traduzido, quando falhou.
+pub fn macro_finished(
+  app: &AppHandle,
+  origin: MacroOrigin,
+  macro_name: &str,
+  device_name: &str,
+  cancelled: bool,
+  error: Option<&str>,
+) {
+  let Some(state) = app.try_state::<SettingsState>() else {
+    return;
+  };
+  if !state.get().notifications.wants_macro_finished(origin) {
+    return;
+  }
+  let lang = lang(app);
+  let (m, d) = (macro_name.to_string(), device_name.to_string());
+  let (title, body) = match (cancelled, error) {
+    (true, _) => (Msg::NotifyMacroCancelledTitle, Msg::NotifyMacroBody(m, d)),
+    (false, Some(e)) => (
+      Msg::NotifyMacroFailedTitle,
+      Msg::NotifyMacroFailedBody(m, d, e.to_string()),
+    ),
+    (false, None) => (Msg::NotifyMacroOkTitle, Msg::NotifyMacroBody(m, d)),
+  };
+  notify(
+    app,
+    NotificationKind::MacroFinished,
+    title.tr(lang),
     body.tr(lang),
   );
 }
@@ -512,7 +607,11 @@ mod tests {
       v,
       json!({
         "enabled": false,
-        "kinds": { "tvPower": true, "parentalLimit": true, "sleepTimer": true, "programStart": false }
+        "kinds": {
+          "tvPower": true, "parentalLimit": true, "sleepTimer": true, "programStart": false,
+          "scheduleRan": true, "macroFinished": false
+        },
+        "scheduleRanSuccess": false
       })
     );
   }
@@ -559,6 +658,8 @@ mod tests {
       NotificationKind::ParentalLimit,
       NotificationKind::SleepTimer,
       NotificationKind::ProgramStart,
+      NotificationKind::ScheduleRan,
+      NotificationKind::MacroFinished,
     ];
     // Desligada: nada passa, nem o monitor roda.
     assert!(all.iter().all(|k| !s.allows(*k)));
@@ -574,6 +675,76 @@ mod tests {
     assert!(!s.wants_monitor());
     s.kinds.program_start = true;
     assert!(s.wants_monitor());
+  }
+
+  #[test]
+  fn older_settings_get_the_new_kinds() {
+    // settings.json de antes dos tipos de agendamento/macro.
+    let s: NotificationsSettings = serde_json::from_value(json!({
+      "enabled": true,
+      "kinds": { "tvPower": false, "parentalLimit": true, "sleepTimer": true, "programStart": false }
+    }))
+    .unwrap();
+    assert!(s.kinds.schedule_ran);
+    assert!(!s.kinds.macro_finished);
+    assert!(!s.schedule_ran_success);
+  }
+
+  #[test]
+  fn schedule_run_gating() {
+    let mut s = NotificationsSettings::default();
+    // Funcionalidade desligada: nada.
+    assert!(!s.wants_schedule_run(false, false));
+    s.enabled = true;
+    // Padrão: só falhas automáticas.
+    assert!(s.wants_schedule_run(false, false));
+    assert!(!s.wants_schedule_run(false, true));
+    // "Testar agora" nunca notifica.
+    assert!(!s.wants_schedule_run(true, false));
+    assert!(!s.wants_schedule_run(true, true));
+    // "Também quando der certo".
+    s.schedule_ran_success = true;
+    assert!(s.wants_schedule_run(false, true));
+    assert!(!s.wants_schedule_run(true, true));
+    // Tipo desligado.
+    s.kinds.schedule_ran = false;
+    assert!(!s.wants_schedule_run(false, false));
+    assert!(!s.wants_schedule_run(false, true));
+  }
+
+  #[test]
+  fn macro_finished_gating() {
+    let mut s = NotificationsSettings {
+      enabled: true,
+      ..Default::default()
+    };
+    // Tipo desligado por padrão.
+    assert!(!s.wants_macro_finished(MacroOrigin::Shortcut));
+    s.kinds.macro_finished = true;
+    assert!(s.wants_macro_finished(MacroOrigin::Shortcut));
+    // Interface e agendamentos não notificam por aqui.
+    assert!(!s.wants_macro_finished(MacroOrigin::Ui));
+    assert!(!s.wants_macro_finished(MacroOrigin::Schedule));
+    s.enabled = false;
+    assert!(!s.wants_macro_finished(MacroOrigin::Shortcut));
+  }
+
+  #[test]
+  fn schedule_and_macro_messages() {
+    assert_eq!(
+      Msg::NotifyScheduleFailedTitle("Manhã".into()).tr(Lang::PtBr),
+      "Agendamento falhou: Manhã"
+    );
+    assert_eq!(
+      Msg::NotifyScheduleOkBody("Sala".into()).tr(Lang::En),
+      "Sala: done."
+    );
+    assert_eq!(
+      Msg::NotifyMacroFailedBody("Netflix".into(), "Sala".into(), "Passo 2: x".into())
+        .tr(Lang::PtBr),
+      "Netflix em Sala: Passo 2: x"
+    );
+    assert_eq!(Msg::NotifyMacroOkTitle.tr(Lang::En), "Macro finished");
   }
 
   #[test]

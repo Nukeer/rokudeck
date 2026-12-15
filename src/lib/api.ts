@@ -3,6 +3,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { Settings, SettingsPatch } from "./settings.svelte";
 import type { ScheduleAction, ScheduleRule } from "./schedules.svelte"; // [schedules]
 import { DEFAULT_BINDINGS } from "./shortcut-defaults";
+import { mockClearUsageHistory, mockUsageCsvPath, mockUsageHistory } from "./history-mock"; // [history]
 
 export interface RokuDevice {
   ip: string;
@@ -129,6 +130,20 @@ export interface ParentalLimitReached {
 export const PARENTAL_USAGE_CHANGED_EVENT = "parental-usage-changed";
 export const PARENTAL_LIMIT_REACHED_EVENT = "parental-limit-reached";
 
+// [history] histórico de uso (src-tauri/src/history.rs)
+/** Time one app was open on one TV on one local day. */
+export interface UsageRow {
+  /** Local "YYYY-MM-DD". */
+  day: string;
+  serial: string;
+  deviceName: string;
+  appId: string;
+  appName: string;
+  seconds: number;
+  /** Part of `seconds` with the player playing. */
+  playingSeconds: number;
+}
+
 // [schedules] agendamentos (src-tauri/src/schedules.rs)
 /** One execution of a schedule on one device (history + `schedule-ran` event). */
 export interface ScheduleRun {
@@ -198,6 +213,8 @@ export interface MacroFinished {
   cancelled: boolean;
   /** Translated message when it failed or was cancelled. */
   error?: string;
+  /** Who started the run (Windows notification only for "shortcut"). */
+  origin: "ui" | "schedule" | "shortcut";
 }
 export interface RunningMacro {
   serial: string;
@@ -459,7 +476,7 @@ function mockParentalUsage(): ParentalUsage[] {
 // [macros] mock: runs the steps with timers (logged to the console), one run per device.
 const mockMacroRuns = new Map<string, { macroId: string; cancel: () => void }>();
 
-function mockRunMacro(macroId: string, serial: string) {
+function mockRunMacro(macroId: string, serial: string, origin: MacroFinished["origin"] = "ui"): Promise<void> {
   const cfg = (mockSettings().macros ?? {}) as { enabled?: boolean; items?: Macro[] };
   const en = !navigator.language.toLowerCase().startsWith("pt");
   if (!cfg.enabled) throw new Error(en ? "Macros are turned off in Settings" : "As macros estão desativadas nas Configurações");
@@ -487,7 +504,7 @@ function mockRunMacro(macroId: string, serial: string) {
         r();
       };
     });
-  void (async () => {
+  return (async () => {
     const total = mac.steps.length;
     for (let i = 0; i < total && !cancelled; i++) {
       const step = mac.steps[i];
@@ -500,10 +517,11 @@ function mockRunMacro(macroId: string, serial: string) {
     }
     mockMacroRuns.delete(serial);
     const finished: MacroFinished = {
-      macroId, macroName: mac.name, serial, deviceName: device.name, ok: !cancelled, cancelled,
+      macroId, macroName: mac.name, serial, deviceName: device.name, ok: !cancelled, cancelled, origin,
       ...(cancelled ? { error: en ? "Macro cancelled" : "Macro cancelada" } : {}),
     };
     mockEmit(MACRO_FINISHED_EVENT, finished);
+    if (cancelled) throw new Error(finished.error);
   })();
 }
 
@@ -526,9 +544,23 @@ async function mockRunSchedule(ruleId: string): Promise<ScheduleRun[]> {
       : mockKnown.filter((d) => d.serial === rule.serial);
   const at = Date.now();
   const name = rule.name.trim() || rule.id;
+  // [macros] "runMacro" waits for the mock macro (same rules as `run_macro`; deleted macro → clear error).
+  const runMacroOn = async (serial: string): Promise<string | undefined> => {
+    if (rule.action.kind !== "runMacro") return undefined;
+    const { macroId, macroName } = rule.action;
+    const exists = ((mockSettings().macros as { items?: Macro[] } | undefined)?.items ?? []).some((m) => m.id === macroId);
+    if (!exists) return `A macro "${macroName.trim() || macroId}" não existe mais (foi excluída?); edite o agendamento`;
+    try {
+      await mockRunMacro(macroId, serial, "schedule");
+      return undefined;
+    } catch (e) {
+      return e instanceof Error ? e.message : String(e);
+    }
+  };
+  const macroErrors = await Promise.all(targets.map((d) => runMacroOn(d.serial)));
   const runs: ScheduleRun[] = targets.length
-    ? targets.map((d) => {
-        let error: string | undefined;
+    ? targets.map((d, i) => {
+        let error: string | undefined = macroErrors[i];
         if (rule.action.kind === "tuneChannel" && !d.isTv) error = `"${d.name}" não é uma TV: não dá para sintonizar canais`;
         else if (d.serial === mockOffline.serial && rule.action.kind !== "powerOn") error = "TV não respondeu";
         return { ruleId: rule.id, ruleName: name, serial: d.serial, deviceName: d.name, action: rule.action, ok: !error, error, at, manual: true };
@@ -677,10 +709,17 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       return undefined as T;
     }
     case "get_shortcut_status": {
-      const sc = (mockSettings().shortcuts ?? {}) as { enabled?: boolean; bindings?: Record<string, string> };
+      const s = mockSettings();
+      const sc = (s.shortcuts ?? {}) as { enabled?: boolean; bindings?: Record<string, string>; macroBindings?: Record<string, string> };
       if (!sc.enabled) return [] as T;
+      // [macros] bindings of existing macros, only with macros enabled (status id `macro:<id>`).
+      const mc = (s.macros ?? {}) as { enabled?: boolean; items?: Macro[] };
+      const macroEntries = mc.enabled
+        ? (mc.items ?? []).map((m) => ({ action: `macro:${m.id}`, accelerator: sc.macroBindings?.[m.id] ?? "" }))
+        : [];
       const list: ShortcutStatus[] = Object.entries(DEFAULT_BINDINGS)
         .map(([action, def]) => ({ action, accelerator: sc.bindings?.[action] ?? def }))
+        .concat(macroEntries)
         .filter((s) => s.accelerator !== "")
         .map((s) => {
           const fail = s.accelerator.toLowerCase() === "ctrl+alt+delete";
@@ -725,7 +764,7 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
     }
     // [macros]
     case "run_macro":
-      mockRunMacro(String(args.macroId), String(args.serial));
+      void mockRunMacro(String(args.macroId), String(args.serial)).catch(() => {});
       return undefined as T;
     case "cancel_macro": {
       const run = mockMacroRuns.get(String(args.serial));
@@ -789,6 +828,16 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       console.info("[mock] forget_device", args);
       return next as T;
     }
+    // [history]
+    case "get_usage_history":
+      await sleep(150);
+      return mockUsageHistory(String(args.from), String(args.to), (args.serial as string | null) ?? null) as T;
+    case "clear_usage_history":
+      mockClearUsageHistory((args.serial as string | null) ?? null);
+      return undefined as T;
+    case "export_usage_history_csv":
+      await sleep(400);
+      return mockUsageCsvPath() as T;
     // [notifications]
     case "send_test_notification":
       console.info("[mock] send_test_notification");
@@ -879,6 +928,14 @@ export const exportLogs = () => run<string>("export_logs");
 
 // [devices] nicknames / order / hidden live in settings.devices; this also forgets the device.
 export const forgetDevice = (serial: string) => run<Settings>("forget_device", { serial });
+// [history]
+/** Usage per day/TV/app from `from` to `to` (local "YYYY-MM-DD", inclusive). */
+export const getUsageHistory = (from: string, to: string, serial: string | null = null) =>
+  run<UsageRow[]>("get_usage_history", { from, to, serial });
+/** Deletes the history (all, or one TV's). */
+export const clearUsageHistory = (serial: string | null = null) => run<void>("clear_usage_history", { serial });
+/** Saves the whole history as CSV in Downloads, reveals it in Explorer and returns its path. */
+export const exportUsageHistoryCsv = () => run<string>("export_usage_history_csv");
 
 // [notifications]
 export const sendTestNotification = () => run<void>("send_test_notification");

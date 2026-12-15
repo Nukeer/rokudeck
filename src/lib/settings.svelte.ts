@@ -21,6 +21,8 @@ export interface Settings {
 
   diagnostics?: import("./diagnostics").DiagnosticsSettings; // [diagnostics]
 
+  history?: import("./history.svelte").HistorySettings; // [history]
+
   language: LanguagePref;
 
   macros?: import("./macros.svelte").MacrosSettings; // [macros]
