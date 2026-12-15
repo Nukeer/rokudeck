@@ -57,6 +57,7 @@
                 ? 'bg-accent/10 ring-1 ring-accent/50'
                 : ''}"
               title={t("apps.open", { name: app.name })}
+              data-app-id={app.id}
               aria-current={app.id === activeId ? "true" : undefined}
               onclick={() => remote.launch(app)}
             >

@@ -258,8 +258,13 @@ pub fn encode_char(c: char) -> String {
 // HTTP
 // ---------------------------------------------------------------------------
 
-fn url(ip: Ipv4Addr, path: &str) -> String {
-  format!("http://{ip}:{ECP_PORT}{path}")
+/// URL do ECP. A porta só difere de 8060 no modo E2E (ver `e2e.rs`), que
+/// também barra IPs fora do loopback.
+pub(crate) fn url(ip: Ipv4Addr, path: &str) -> Result<String, EcpError> {
+  if crate::e2e::blocks(ip) {
+    return Err(EcpError::Unreachable);
+  }
+  Ok(format!("http://{ip}:{}{path}", crate::e2e::ecp_port(ip)))
 }
 
 fn map_send_err(_e: reqwest::Error) -> EcpError {
@@ -279,7 +284,7 @@ fn check_status(resp: &reqwest::Response) -> Result<(), EcpError> {
 
 async fn get_text(ip: Ipv4Addr, path: &str) -> Result<String, EcpError> {
   let resp = client()
-    .get(url(ip, path))
+    .get(url(ip, path)?)
     .send()
     .await
     .map_err(map_send_err)?;
@@ -289,7 +294,7 @@ async fn get_text(ip: Ipv4Addr, path: &str) -> Result<String, EcpError> {
 
 async fn post(ip: Ipv4Addr, path: &str) -> Result<(), EcpError> {
   let resp = client()
-    .post(url(ip, path))
+    .post(url(ip, path)?)
     .header(reqwest::header::CONTENT_LENGTH, "0")
     .send()
     .await
@@ -320,7 +325,7 @@ pub async fn apps(ip: Ipv4Addr) -> Result<Vec<AppInfo>, EcpError> {
 /// Retorna (content-type, bytes) do ícone do app.
 pub async fn app_icon(ip: Ipv4Addr, app_id: &str) -> Result<(String, Vec<u8>), EcpError> {
   let resp = client()
-    .get(url(ip, &format!("/query/icon/{app_id}")))
+    .get(url(ip, &format!("/query/icon/{app_id}"))?)
     .send()
     .await
     .map_err(map_send_err)?;

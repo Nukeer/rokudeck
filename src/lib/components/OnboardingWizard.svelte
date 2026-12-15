@@ -95,6 +95,7 @@
     <div
       bind:this={dialog}
       role="dialog"
+      data-testid="onboarding"
       aria-modal="true"
       aria-labelledby="onboarding-title"
       class="relative flex max-h-full w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-line bg-surface-0 shadow-2xl"
@@ -110,7 +111,7 @@
           <h2 id="onboarding-title" class="truncate text-base font-semibold text-fg-strong">{current.title}</h2>
         </div>
         {#if onboarding.step < LAST_STEP}
-          <button class={secondary} onclick={() => (confirmingSkip = true)} inert={confirmingSkip}>
+          <button class={secondary} data-testid="onboarding-skip" onclick={() => (confirmingSkip = true)} inert={confirmingSkip}>
             {t("onboarding.skip")}
           </button>
         {/if}
@@ -270,11 +271,11 @@
         </div>
         <div class="flex flex-1 justify-end">
           {#if onboarding.step < LAST_STEP}
-            <button class={primary} data-autofocus={!confirmingSkip || undefined} onclick={() => go(onboarding.step + 1)}>
+            <button class={primary} data-testid="onboarding-next" data-autofocus={!confirmingSkip || undefined} onclick={() => go(onboarding.step + 1)}>
               {t("onboarding.next")}<Icon name="right" class="size-4" />
             </button>
           {:else}
-            <button class={primary} data-autofocus={!confirmingSkip || undefined} onclick={finish}>
+            <button class={primary} data-testid="onboarding-finish" data-autofocus={!confirmingSkip || undefined} onclick={finish}>
               {t("onboarding.start")}
             </button>
           {/if}
@@ -296,7 +297,7 @@
               <button class={secondary} data-autofocus onclick={() => (confirmingSkip = false)}>
                 {t("onboarding.skipConfirmNo")}
               </button>
-              <button class={primary} onclick={finish}>{t("onboarding.skipConfirmYes")}</button>
+              <button class={primary} data-testid="onboarding-skip-confirm" onclick={finish}>{t("onboarding.skipConfirmYes")}</button>
             </div>
           </div>
         </div>

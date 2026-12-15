@@ -49,9 +49,17 @@ pub struct DiagnosticsSettings {
 
 /// Plugin de log, para registrar no `Builder` antes dos demais.
 pub fn plugin() -> tauri::plugin::TauriPlugin<tauri::Wry> {
-  let mut targets = vec![Target::new(TargetKind::LogDir {
-    file_name: Some(LOG_FILE_NAME.into()),
-  })];
+  // [e2e] com ROKUDECK_E2E_DATA_DIR, o log fica em <pasta>/logs (fora dos dados reais).
+  let file_target = match crate::e2e::data_dir() {
+    Some(dir) => TargetKind::Folder {
+      path: dir.join("logs"),
+      file_name: Some(LOG_FILE_NAME.into()),
+    },
+    None => TargetKind::LogDir {
+      file_name: Some(LOG_FILE_NAME.into()),
+    },
+  };
+  let mut targets = vec![Target::new(file_target)];
   if cfg!(debug_assertions) {
     targets.push(Target::new(TargetKind::Stdout));
   }
