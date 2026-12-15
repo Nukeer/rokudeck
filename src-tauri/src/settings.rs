@@ -66,8 +66,14 @@ pub struct Settings {
   // [autostart] iniciar com o Windows.
   pub autostart: crate::autostart::AutostartSettings,
 
+  // [devices] apelidos, ordem e dispositivos ocultos.
+  pub devices: crate::devices::DevicesSettings,
+
   // [diagnostics] logs detalhados.
   pub diagnostics: crate::diagnostics::DiagnosticsSettings,
+
+  // [history] histórico de uso.
+  pub history: crate::history::HistorySettings,
 
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
@@ -102,6 +108,9 @@ impl Settings {
 
     self.autostart.validate()?; // [autostart]
 
+    self.devices.validate()?; // [devices]
+    self.history.validate()?; // [history]
+
     self.macros.validate()?; // [macros]
     // [notifications]: só booleanos, nada a validar além do serde.
 
@@ -109,7 +118,7 @@ impl Settings {
 
     self.schedules.validate()?; // [schedules]
 
-    self.shortcuts.validate()?; // [shortcuts]
+    self.shortcuts.validate(&self.macros)?; // [shortcuts] (atalhos de macros conferidos com as macros)
 
     self.sleep_timer.validate()?; // [sleepTimer]
 
@@ -233,6 +242,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
 
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
+  crate::history::on_settings_changed(app, &old.history, &new.history); // [history]
+
   crate::macros::on_settings_changed(app, &old.macros, &new.macros); // [macros]
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
@@ -242,7 +253,7 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
 
   crate::schedules::on_settings_changed(app, &old.schedules, &new.schedules); // [schedules]
 
-  crate::shortcuts::on_settings_changed(app, &old.shortcuts, &new.shortcuts); // [shortcuts]
+  crate::shortcuts::on_settings_changed(app, old, new); // [shortcuts] (também reage às macros)
 
   crate::sleep_timer::on_settings_changed(app, &old.sleep_timer, &new.sleep_timer); // [sleepTimer]
 

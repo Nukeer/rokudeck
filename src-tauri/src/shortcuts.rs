@@ -1,7 +1,9 @@
 //! Atalhos globais de teclado: funcionam com a janela minimizada ou escondida
 //! na bandeja. Cada ação manda uma tecla ECP para a TV selecionada na
 //! interface (`targetSerial`, atualizado pelo frontend com
-//! `set_shortcut_target`) ou traz a janela para frente.
+//! `set_shortcut_target`), traz a janela para frente ou executa uma macro
+//! nessa TV (`macroBindings`: id da macro → atalho; só com as macros ativadas
+//! e para macros que existem; no status, a ação aparece como `macro:<id>`).
 //!
 //! Os atalhos são registrados pelo lado Rust do `tauri-plugin-global-shortcut`
 //! (sem permissões no frontend). Falhas de registro (atalho em uso por outro
@@ -21,7 +23,8 @@ use tauri_plugin_global_shortcut::{GlobalShortcutExt, Modifiers, Shortcut, Short
 use crate::ecp;
 use crate::i18n::{Lang, Msg};
 use crate::known::KnownDevices;
-use crate::settings::SettingsState;
+use crate::macros::{MacroOrigin, MacrosSettings};
+use crate::settings::{Settings, SettingsState};
 
 /// Evento emitido (com a lista de [`ShortcutStatus`]) após cada (re)registro.
 pub const SHORTCUT_STATUS_EVENT: &str = "shortcut-status";
@@ -57,6 +60,27 @@ pub const ACTIONS: &[(&str, Action, &str)] = &[
 /// Tamanho máximo do texto de um atalho e do serial da TV alvo.
 const MAX_LEN: usize = 64;
 
+/// Prefixo do id (no status) de um atalho ligado a uma macro: `macro:<id>`.
+pub const MACRO_PREFIX: &str = "macro:";
+
+/// Destino de um atalho registrado.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Target {
+  Action(Action),
+  /// Id da macro.
+  Macro(String),
+}
+
+/// Um atalho efetivo: id (ação ou `macro:<id>`), destino, atalho ("" = sem
+/// atalho) e nome para mensagens (id da ação ou nome da macro).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Binding {
+  pub id: String,
+  pub target: Target,
+  pub accel: String,
+  pub label: String,
+}
+
 /// Configurações dos atalhos globais (`settings.shortcuts`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -66,6 +90,9 @@ pub struct ShortcutsSettings {
   /// Ação → atalho ("Ctrl+Alt+Space"). Texto vazio = ação sem atalho; ação
   /// ausente = atalho padrão. Ids desconhecidos são ignorados.
   pub bindings: BTreeMap<String, String>,
+  /// Id da macro → atalho. Ausente ou "" = sem atalho. Atalhos de macros
+  /// que não existem mais são ignorados (a interface os remove ao excluir).
+  pub macro_bindings: BTreeMap<String, String>,
   /// Serial da TV que recebe os comandos (a selecionada na interface).
   pub target_serial: Option<String>,
 }
@@ -75,6 +102,7 @@ impl Default for ShortcutsSettings {
     Self {
       enabled: false,
       bindings: default_bindings(),
+      macro_bindings: BTreeMap::new(),
       target_serial: None,
     }
   }
@@ -127,24 +155,69 @@ impl ShortcutsSettings {
       .collect()
   }
 
-  /// Atalhos válidos e sem repetição; serial com tamanho razoável.
-  pub fn validate(&self) -> Result<(), Msg> {
+  /// Todos os atalhos efetivos: as ações fixas (ordem de [`ACTIONS`]) e os
+  /// das macros que existem em `macros` (na ordem das macros), mesmo vazios.
+  pub fn all_bindings(&self, macros: &MacrosSettings) -> Vec<Binding> {
+    let fixed = self
+      .effective()
+      .into_iter()
+      .map(|(id, action, accel)| Binding {
+        id: id.to_string(),
+        target: Target::Action(action),
+        accel,
+        label: id.to_string(),
+      });
+    let macros = macros.items.iter().filter_map(|m| {
+      let accel = self.macro_bindings.get(&m.id)?.trim().to_string();
+      Some(Binding {
+        id: format!("{MACRO_PREFIX}{}", m.id),
+        target: Target::Macro(m.id.clone()),
+        accel,
+        label: m.name.trim().to_string(),
+      })
+    });
+    fixed.chain(macros).collect()
+  }
+
+  /// Atalhos a registrar: os não vazios; os de macros só com as macros ativadas.
+  pub fn registrations(&self, macros: &MacrosSettings) -> Vec<Binding> {
+    self
+      .all_bindings(macros)
+      .into_iter()
+      .filter(|b| !b.accel.is_empty())
+      .filter(|b| macros.enabled || matches!(b.target, Target::Action(_)))
+      .collect()
+  }
+
+  /// Atalhos válidos e sem repetição (entre ações e macros); serial com
+  /// tamanho razoável; ids de macro bem formados.
+  pub fn validate(&self, macros: &MacrosSettings) -> Result<(), Msg> {
     if let Some(serial) = &self.target_serial
       && (serial.len() > MAX_LEN || serial.chars().any(|c| c.is_control()))
     {
       return Err(Msg::ShortcutTargetInvalid);
     }
-    let mut seen: HashMap<u32, &'static str> = HashMap::new();
-    for (id, _, accel) in self.effective() {
-      if accel.is_empty() {
+    if self.macro_bindings.len() > crate::macros::MAX_MACROS {
+      return Err(Msg::MacrosTooMany(crate::macros::MAX_MACROS));
+    }
+    if let Some(id) = self
+      .macro_bindings
+      .keys()
+      .find(|id| !crate::macros::valid_id(id))
+    {
+      return Err(Msg::MacroInvalidId(id.chars().take(MAX_LEN).collect()));
+    }
+    let mut seen: HashMap<u32, String> = HashMap::new();
+    for b in self.all_bindings(macros) {
+      if b.accel.is_empty() {
         continue;
       }
-      let shortcut = parse_accelerator(&accel).map_err(|e| match e {
-        AccelError::Invalid => Msg::ShortcutInvalid(accel.clone()),
-        AccelError::NeedsModifier => Msg::ShortcutNeedsModifier(accel.clone()),
+      let shortcut = parse_accelerator(&b.accel).map_err(|e| match e {
+        AccelError::Invalid => Msg::ShortcutInvalid(b.accel.clone()),
+        AccelError::NeedsModifier => Msg::ShortcutNeedsModifier(b.accel.clone()),
       })?;
-      if let Some(other) = seen.insert(shortcut.id(), id) {
-        return Err(Msg::ShortcutDuplicate(accel, other.into(), id.into()));
+      if let Some(other) = seen.insert(shortcut.id(), b.label.clone()) {
+        return Err(Msg::ShortcutDuplicate(b.accel, other, b.label));
       }
     }
     Ok(())
@@ -165,7 +238,7 @@ pub struct ShortcutStatus {
 /// mensagem ainda não traduzida, para seguir o idioma atual).
 #[derive(Default)]
 pub struct ShortcutsState {
-  actions: Mutex<HashMap<u32, Action>>,
+  actions: Mutex<HashMap<u32, Target>>,
   status: Mutex<Vec<(String, String, Option<Msg>)>>,
 }
 
@@ -203,19 +276,22 @@ pub fn plugin() -> TauriPlugin<Wry> {
 /// Chamado no `setup`: registra os atalhos das configurações salvas.
 pub fn init(app: &AppHandle) {
   app.manage(ShortcutsState::default());
-  let settings = app.state::<SettingsState>().get().shortcuts;
-  apply(app, &settings);
+  let settings = app.state::<SettingsState>().get();
+  apply(app, &settings.shortcuts, &settings.macros);
 }
 
-/// Re-registra só quando algo que afeta o registro mudou (não o alvo).
-pub fn on_settings_changed(app: &AppHandle, old: &ShortcutsSettings, new: &ShortcutsSettings) {
-  if old.enabled != new.enabled || old.effective() != new.effective() {
-    apply(app, new);
+/// Re-registra só quando algo que afeta o registro mudou (não o alvo):
+/// atalhos, macros criadas/excluídas ou as macros ligadas/desligadas.
+pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
+  if old.shortcuts.enabled != new.shortcuts.enabled
+    || old.shortcuts.registrations(&old.macros) != new.shortcuts.registrations(&new.macros)
+  {
+    apply(app, &new.shortcuts, &new.macros);
   }
 }
 
 /// Remove os atalhos deste app e registra os configurados (se ativados).
-fn apply(app: &AppHandle, settings: &ShortcutsSettings) {
+fn apply(app: &AppHandle, settings: &ShortcutsSettings, macros: &MacrosSettings) {
   let Some(state) = app.try_state::<ShortcutsState>() else {
     return;
   };
@@ -224,25 +300,28 @@ fn apply(app: &AppHandle, settings: &ShortcutsSettings) {
     log::warn!("falha ao remover atalhos globais: {e}");
   }
   let mut actions = HashMap::new();
-  let mut owners: HashMap<u32, &'static str> = HashMap::new();
+  let mut owners: HashMap<u32, String> = HashMap::new();
   let mut status = Vec::new();
   if settings.enabled {
-    for (id, action, accel) in settings.effective() {
-      if accel.is_empty() {
-        continue;
-      }
+    for Binding {
+      id,
+      target,
+      accel,
+      label,
+    } in settings.registrations(macros)
+    {
       let err = match parse_accelerator(&accel) {
         Err(AccelError::Invalid) => Some(Msg::ShortcutInvalid(accel.clone())),
         Err(AccelError::NeedsModifier) => Some(Msg::ShortcutNeedsModifier(accel.clone())),
         Ok(shortcut) if owners.contains_key(&shortcut.id()) => Some(Msg::ShortcutDuplicate(
           accel.clone(),
-          owners[&shortcut.id()].into(),
-          id.into(),
+          owners[&shortcut.id()].clone(),
+          label,
         )),
         Ok(shortcut) => match gs.register(shortcut) {
           Ok(()) => {
-            actions.insert(shortcut.id(), action);
-            owners.insert(shortcut.id(), id);
+            actions.insert(shortcut.id(), target);
+            owners.insert(shortcut.id(), label);
             None
           }
           Err(e) => {
@@ -251,7 +330,7 @@ fn apply(app: &AppHandle, settings: &ShortcutsSettings) {
           }
         },
       };
-      status.push((id.to_string(), accel, err));
+      status.push((id, accel, err));
     }
   }
   if let Ok(mut guard) = state.actions.lock() {
@@ -271,15 +350,49 @@ fn on_shortcut(app: &AppHandle, shortcut: &Shortcut) {
   let Some(state) = app.try_state::<ShortcutsState>() else {
     return;
   };
-  let action = state
+  let target = state
     .actions
     .lock()
     .ok()
-    .and_then(|m| m.get(&shortcut.id()).copied());
-  match action {
-    Some(Action::ShowWindow) => crate::tray::show_main_window(app),
-    Some(Action::Key(key)) => send_to_target(app, key),
+    .and_then(|m| m.get(&shortcut.id()).cloned());
+  match target {
+    Some(Target::Action(Action::ShowWindow)) => crate::tray::show_main_window(app),
+    Some(Target::Action(Action::Key(key))) => send_to_target(app, key),
+    Some(Target::Macro(id)) => run_macro_on_target(app, &id),
     None => {}
+  }
+}
+
+/// Executa a macro `macro_id` na TV alvo. O fim (ok, falha, cancelada) é
+/// avisado por `macros` (evento e notificação); uma recusa ao iniciar (TV já
+/// executando uma macro, macros desligadas...) vira notificação aqui.
+fn run_macro_on_target(app: &AppHandle, macro_id: &str) {
+  let settings = app.state::<SettingsState>().get();
+  let Some(serial) = settings.shortcuts.target_serial.clone() else {
+    log::info!("atalho global de macro ignorado: nenhuma TV selecionada");
+    return;
+  };
+  if let Err(e) = crate::macros::spawn_macro(app, macro_id, &serial, MacroOrigin::Shortcut) {
+    let lang = settings.lang();
+    log::warn!("atalho global: macro {macro_id} não iniciada em {serial}: {e:?}");
+    let name = settings
+      .macros
+      .find(macro_id)
+      .map(|m| m.name.clone())
+      .unwrap_or_else(|| macro_id.to_string());
+    let device = match app.state::<KnownDevices>().get(app, &serial) {
+      Ok(Some(d)) => d.name,
+      _ => serial.clone(),
+    };
+    // [notifications]
+    crate::notifications::macro_finished(
+      app,
+      MacroOrigin::Shortcut,
+      &name,
+      &device,
+      false,
+      Some(&e.tr(lang)),
+    );
   }
 }
 
@@ -346,7 +459,8 @@ mod tests {
     let s = ShortcutsSettings::default();
     assert!(!s.enabled);
     assert_eq!(s.target_serial, None);
-    assert!(s.validate().is_ok());
+    assert!(s.macro_bindings.is_empty());
+    assert!(s.validate(&MacrosSettings::default()).is_ok());
     let eff = s.effective();
     assert_eq!(eff.len(), ACTIONS.len());
     for id in [
@@ -404,23 +518,32 @@ mod tests {
     // Mesmo atalho com grafia diferente também é repetição.
     s.bindings.insert("mute".into(), "control+alt+space".into());
     assert!(matches!(
-      s.validate(),
+      s.validate(&MacrosSettings::default()),
       Err(Msg::ShortcutDuplicate(_, a, b)) if a == "playPause" && b == "mute"
     ));
     // Desvincular resolve.
     s.bindings.insert("mute".into(), String::new());
-    assert!(s.validate().is_ok());
+    assert!(s.validate(&MacrosSettings::default()).is_ok());
     s.bindings.insert("home".into(), "Ctrl+Nope".into());
-    assert!(matches!(s.validate(), Err(Msg::ShortcutInvalid(_))));
+    assert!(matches!(
+      s.validate(&MacrosSettings::default()),
+      Err(Msg::ShortcutInvalid(_))
+    ));
     s.bindings.insert("home".into(), "H".into());
-    assert!(matches!(s.validate(), Err(Msg::ShortcutNeedsModifier(_))));
+    assert!(matches!(
+      s.validate(&MacrosSettings::default()),
+      Err(Msg::ShortcutNeedsModifier(_))
+    ));
     // Ids desconhecidos (de outra versão) são ignorados.
     let mut s = ShortcutsSettings::default();
     s.bindings.insert("futureAction".into(), "garbage".into());
-    assert!(s.validate().is_ok());
+    assert!(s.validate(&MacrosSettings::default()).is_ok());
     // Serial absurdo.
     s.target_serial = Some("x".repeat(100));
-    assert!(matches!(s.validate(), Err(Msg::ShortcutTargetInvalid)));
+    assert!(matches!(
+      s.validate(&MacrosSettings::default()),
+      Err(Msg::ShortcutTargetInvalid)
+    ));
   }
 
   #[test]
@@ -471,5 +594,127 @@ mod tests {
         .iter()
         .any(|(a, _, k)| *a == "volumeUp" && k == "Ctrl+Alt+PageUp")
     );
+  }
+
+  fn macros_with(ids: &[&str], enabled: bool) -> MacrosSettings {
+    MacrosSettings {
+      enabled,
+      items: ids
+        .iter()
+        .map(|id| crate::macros::Macro {
+          id: id.to_string(),
+          name: format!("Macro {id}"),
+          steps: vec![crate::macros::MacroStep::Key { key: "Home".into() }],
+          ..Default::default()
+        })
+        .collect(),
+    }
+  }
+
+  #[test]
+  fn macro_bindings_validation() {
+    let macros = macros_with(&["m1", "m2"], true);
+    let mut s = ShortcutsSettings::default();
+    s.macro_bindings.insert("m1".into(), "Ctrl+Shift+1".into());
+    s.macro_bindings.insert("m2".into(), String::new());
+    assert!(s.validate(&macros).is_ok());
+    // Precisa de modificador e de um atalho reconhecido.
+    s.macro_bindings.insert("m2".into(), "Shift+2".into());
+    assert!(matches!(
+      s.validate(&macros),
+      Err(Msg::ShortcutNeedsModifier(_))
+    ));
+    s.macro_bindings.insert("m2".into(), "Ctrl+Nope".into());
+    assert!(matches!(s.validate(&macros), Err(Msg::ShortcutInvalid(_))));
+    // Repetição entre duas macros (mostra os nomes)...
+    s.macro_bindings
+      .insert("m2".into(), "control+shift+1".into());
+    assert!(matches!(
+      s.validate(&macros),
+      Err(Msg::ShortcutDuplicate(_, a, b)) if a == "Macro m1" && b == "Macro m2"
+    ));
+    // ...e entre uma ação fixa e uma macro.
+    s.macro_bindings
+      .insert("m2".into(), "Ctrl+Alt+Space".into());
+    assert!(matches!(
+      s.validate(&macros),
+      Err(Msg::ShortcutDuplicate(_, a, b)) if a == "playPause" && b == "Macro m2"
+    ));
+    // Macro que não existe mais: ignorada (não conta como repetição).
+    let only_m1 = macros_with(&["m1"], true);
+    assert!(s.validate(&only_m1).is_ok());
+    // Id mal formado é recusado.
+    let mut bad = ShortcutsSettings::default();
+    bad
+      .macro_bindings
+      .insert("../x".into(), "Ctrl+Shift+9".into());
+    assert!(matches!(bad.validate(&macros), Err(Msg::MacroInvalidId(_))));
+  }
+
+  #[test]
+  fn macro_bindings_registration() {
+    let mut s = ShortcutsSettings::default();
+    s.macro_bindings.insert("m1".into(), "Ctrl+Shift+1".into());
+    s.macro_bindings.insert("m2".into(), String::new());
+    s.macro_bindings
+      .insert("gone".into(), "Ctrl+Shift+3".into());
+    let macros = macros_with(&["m1", "m2"], true);
+    let regs = s.registrations(&macros);
+    // Ações fixas com atalho (power não tem) + só a macro m1.
+    assert_eq!(regs.len(), ACTIONS.len() - 1 + 1);
+    let m1 = regs.iter().find(|b| b.id == "macro:m1").unwrap();
+    assert_eq!(m1.target, Target::Macro("m1".into()));
+    assert_eq!(m1.accel, "Ctrl+Shift+1");
+    assert!(
+      !regs
+        .iter()
+        .any(|b| b.id == "macro:m2" || b.id == "macro:gone")
+    );
+    // Macros desligadas: nenhum atalho de macro.
+    let off = macros_with(&["m1", "m2"], false);
+    assert!(
+      s.registrations(&off)
+        .iter()
+        .all(|b| matches!(b.target, Target::Action(_)))
+    );
+    // Excluir a macro muda o registro (re-registra).
+    assert_ne!(
+      s.registrations(&macros),
+      s.registrations(&macros_with(&["m2"], true))
+    );
+  }
+
+  #[test]
+  fn macro_bindings_json_and_patches() {
+    let cur = Settings {
+      macros: macros_with(&["m1"], true),
+      ..Default::default()
+    };
+    let v = serde_json::to_value(&cur).unwrap();
+    assert_eq!(v["shortcuts"]["macroBindings"], json!({}));
+    let next = apply_patch(
+      &cur,
+      json!({ "shortcuts": { "macroBindings": { "m1": "Ctrl+Shift+1" } } }),
+    )
+    .unwrap();
+    assert_eq!(next.shortcuts.macro_bindings["m1"], "Ctrl+Shift+1");
+    // Repetido com uma ação fixa: recusado pelo update.
+    assert!(
+      apply_patch(
+        &next,
+        json!({ "shortcuts": { "bindings": { "home": "Ctrl+Shift+1" } } })
+      )
+      .is_err()
+    );
+    // Excluir a macro e o atalho dela num patch só (como a interface faz).
+    let removed = apply_patch(
+      &next,
+      json!({ "macros": { "items": [] }, "shortcuts": { "macroBindings": { "m1": null } } }),
+    )
+    .unwrap();
+    assert!(removed.shortcuts.macro_bindings.is_empty());
+    // Arquivo antigo, sem o campo: vazio.
+    let old: ShortcutsSettings = serde_json::from_value(json!({ "enabled": true })).unwrap();
+    assert!(old.macro_bindings.is_empty());
   }
 }

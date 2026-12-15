@@ -1,11 +1,12 @@
 <script lang="ts">
-  // Schedules: turn on/off, go Home, open an app or tune a channel at set times, per TV or on all
-  // TVs. The scheduler runs in the backend (schedules.rs) while RokuDeck runs; this section edits
+  // Schedules: turn on/off, go Home, open an app, tune a channel or run a macro at set times, per
+  // TV or on all TVs. The scheduler runs in the backend (schedules.rs) while RokuDeck runs; this section edits
   // the rules (saved on every change) and shows the next runs and the run history.
   import { onMount } from "svelte";
   import * as api from "../../api";
   import type { AppInfo, KnownDevice, TvChannel } from "../../api";
   import { i18n, t } from "../../i18n/index.svelte";
+  import { macrosSettings } from "../../macros.svelte";
   import {
     ALL_DEVICES,
     DAY_PRESETS,
@@ -23,6 +24,7 @@
   } from "../../schedules.svelte";
   import { remote, toasts } from "../../stores.svelte";
   import Icon from "../Icon.svelte";
+  import { displayNameFor, pickerList } from "../../devices.svelte"; // [devices]
   import Toggle from "../Toggle.svelte";
   import SettingsSection from "./SettingsSection.svelte";
 
@@ -30,10 +32,12 @@
   const DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"] as const;
   // Week shown starting on Monday.
   const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-  const ACTION_KINDS: ScheduleActionKind[] = ["powerOn", "powerOff", "home", "launchApp", "tuneChannel"];
+  const ACTION_KINDS: ScheduleActionKind[] = ["powerOn", "powerOff", "home", "launchApp", "tuneChannel", "runMacro"];
   const CHANNEL_RE = /^\d+(\.\d+)*$/;
 
   const cfg = $derived(schedulesSettings());
+  // [macros] "Executar macro" is offered only with macros enabled (a rule that already uses it stays).
+  const macroCfg = $derived(macrosSettings());
   let known = $state<KnownDevice[]>([]);
   // Installed apps / channels per online device (serial -> list).
   let appsBySerial = $state<Record<string, AppInfo[]>>({});
@@ -95,9 +99,9 @@
   function deviceName(serial: string): string {
     if (serial === ALL_DEVICES) return t("schedules.allTvs");
     return (
-      known.find((k) => k.serial === serial)?.name ??
+      displayNameFor(serial, known.find((k) => k.serial === serial)?.name ??
       remote.devices.find((d) => d.serial === serial)?.name ??
-      t("schedules.unknownTv")
+      t("schedules.unknownTv"))
     );
   }
 
@@ -162,10 +166,28 @@
         return;
       }
       action = { kind, channel: ch.number };
+    } else if (kind === "runMacro") {
+      const first = macroCfg.items[0];
+      if (!macroCfg.enabled || !first) {
+        toasts.push(t(macroCfg.enabled ? "schedules.noMacros" : "schedules.macrosDisabled"), "info");
+        select.value = rule.action.kind;
+        return;
+      }
+      action = { kind, macroId: first.id, macroName: first.name };
     } else {
       action = { kind };
     }
     void patchRule(rule.id, { action });
+  }
+
+  function onMacro(rule: ScheduleRule, macroId: string) {
+    const m = macroCfg.items.find((x) => x.id === macroId);
+    if (m) void patchRule(rule.id, { action: { kind: "runMacro", macroId: m.id, macroName: m.name } });
+  }
+
+  /** Current name of the macro (it may have been renamed), else the name saved in the rule. */
+  function macroName(macroId: string, saved: string): string {
+    return macroCfg.items.find((m) => m.id === macroId)?.name ?? (saved || macroId);
   }
 
   function onApp(rule: ScheduleRule, appId: string) {
@@ -199,6 +221,7 @@
   function actionLabel(a: ScheduleAction): string {
     if (a.kind === "launchApp") return `${t("schedules.actions.launchApp")}: ${a.appName || a.appId}`;
     if (a.kind === "tuneChannel") return `${t("schedules.actions.tuneChannel")}: ${a.channel}`;
+    if (a.kind === "runMacro") return `${t("schedules.actions.runMacro")}: ${macroName(a.macroId, a.macroName)}`;
     return t(`schedules.actions.${a.kind}`);
   }
 
@@ -230,6 +253,9 @@
     <div class="space-y-1">
       <p>{t("schedules.requirementNote")}</p>
       <p class="text-sky-300/80">{t("schedules.sequenceHint")}</p>
+      {#if !macroCfg.enabled}
+        <p class="text-sky-300/80">{t("schedules.macrosDisabled")}</p>
+      {/if}
     </div>
   </div>
 
@@ -292,8 +318,8 @@
               <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.tv")}</span>
               <select class={field} value={rule.serial} onchange={(e) => onSerial(rule, e.currentTarget.value)}>
                 <option value={ALL_DEVICES}>{t("schedules.allTvs")}</option>
-                {#each known as k (k.serial)}
-                  <option value={k.serial}>{k.name}</option>
+                {#each pickerList(known, rule.serial) as k (k.serial)}
+                  <option value={k.serial}>{deviceName(k.serial)}</option>
                 {/each}
                 {#if rule.serial !== ALL_DEVICES && !known.some((k) => k.serial === rule.serial)}
                   <option value={rule.serial}>{deviceName(rule.serial)}</option>
@@ -313,7 +339,7 @@
             <label class="block min-w-0">
               <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.action")}</span>
               <select class={field} value={rule.action.kind} onchange={(e) => onActionKind(rule, e.currentTarget)}>
-                {#each ACTION_KINDS.filter((k) => k !== "tuneChannel" || tv) as kind (kind)}
+                {#each ACTION_KINDS.filter((k) => (k !== "tuneChannel" || tv) && (k !== "runMacro" || macroCfg.enabled || rule.action.kind === "runMacro")) as kind (kind)}
                   <option value={kind}>{t(`schedules.actions.${kind}`)}</option>
                 {/each}
               </select>
@@ -360,6 +386,19 @@
                   />
                 {/if}
               </label>
+            {:else if rule.action.kind === "runMacro"}
+              {@const action = rule.action}
+              <label class="block min-w-0">
+                <span class="mb-1 block text-[11px] text-zinc-500">{t("schedules.macro")}</span>
+                <select class={field} value={action.macroId} onchange={(e) => onMacro(rule, e.currentTarget.value)}>
+                  {#if !macroCfg.items.some((m) => m.id === action.macroId)}
+                    <option value={action.macroId}>{action.macroName || action.macroId}</option>
+                  {/if}
+                  {#each macroCfg.items as m (m.id)}
+                    <option value={m.id}>{m.name}</option>
+                  {/each}
+                </select>
+              </label>
             {:else}
               <div></div>
             {/if}
@@ -396,6 +435,16 @@
           {/if}
           {#if rule.action.kind === "launchApp" && apps.length === 0}
             <p class="text-[11px] text-amber-300">{t("schedules.appsUnavailable")}</p>
+          {/if}
+          {#if rule.action.kind === "runMacro"}
+            {@const action = rule.action}
+            {#if !macroCfg.items.some((m) => m.id === action.macroId)}
+              <p class="text-[11px] text-amber-300" role="alert">
+                {t("schedules.macroMissing", { name: action.macroName || action.macroId })}
+              </p>
+            {:else if !macroCfg.enabled}
+              <p class="text-[11px] text-amber-300" role="alert">{t("schedules.macroOff")}</p>
+            {/if}
           {/if}
         </li>
       {/each}
@@ -438,7 +487,7 @@
               />
               <div class="min-w-0 flex-1">
                 <p class="truncate text-zinc-300">
-                  {h.ruleName}<span class="text-zinc-500">{` · ${h.deviceName}`}</span>
+                  {h.ruleName}<span class="text-zinc-500">{` · ${displayNameFor(h.serial, h.deviceName)}`}</span>
                 </p>
                 <p class="truncate text-[11px] {h.ok ? 'text-zinc-500' : 'text-red-300'}">
                   <span class="tabular-nums">{historyFormat.format(h.at)}</span>

@@ -8,6 +8,7 @@
   import { remote } from "../stores.svelte";
   import { t, tn } from "../i18n/index.svelte";
   import Icon from "./Icon.svelte";
+  import { displayName } from "../devices.svelte"; // [devices]
   import MacroEditor from "./MacroEditor.svelte";
 
   const items = $derived(macros.items);
@@ -86,8 +87,8 @@
               {:else}
                 <button
                   class="{solidBtn} bg-violet-600 text-white hover:bg-violet-500"
-                  title={remote.selected ? t("macros.runOn", { device: remote.selected.name }) : t("macros.noDevice")}
-                  aria-label={remote.selected ? t("macros.runOn", { device: remote.selected.name }) : t("macros.noDevice")}
+                  title={remote.selected ? t("macros.runOn", { device: displayName(remote.selected) }) : t("macros.noDevice")}
+                  aria-label={remote.selected ? t("macros.runOn", { device: displayName(remote.selected) }) : t("macros.noDevice")}
                   disabled={!remote.selected || run != null || macroRecorder.recording}
                   onclick={() => macros.run(m.id)}
                 >

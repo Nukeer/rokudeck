@@ -6,6 +6,7 @@
   import ProgressBar from "./ProgressBar.svelte";
   import Icon from "./Icon.svelte";
   import SleepTimerButton from "./SleepTimerButton.svelte"; // [sleepTimer]
+  import DeviceNameHeading from "./DeviceNameHeading.svelte"; // [devices]
 
   const device = $derived(remote.selected);
   const entry = $derived(remote.selectedEntry);
@@ -32,8 +33,8 @@
 {#if device}
   <section class="rounded-2xl border border-zinc-800 bg-zinc-900/70 p-5">
     <div class="mb-4 flex items-start justify-between gap-3">
-      <div class="min-w-0">
-        <h2 class="truncate text-lg font-semibold text-zinc-50">{device.name}</h2>
+      <div class="min-w-0 flex-1">
+        <DeviceNameHeading {device} /><!-- [devices] -->
         <p class="truncate text-xs text-zinc-500">{device.model} · {device.ip}</p>
       </div>
       <SleepTimerButton serial={device.serial} /><!-- [sleepTimer] -->

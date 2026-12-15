@@ -469,7 +469,7 @@ fn resolve(app: &AppHandle, serial: &str) -> Result<(Ipv4Addr, String), Msg> {
     .get(app, serial)?
     .ok_or_else(|| Msg::UnknownDevice(serial.to_string()))?;
   let ip = ecp::validate_ip(&device.last_ip)?;
-  Ok((ip, device.name))
+  Ok((ip, crate::devices::display_name(app, serial, &device.name))) // [devices]
 }
 
 /// Envia a tecla, remove o timer e avisa o frontend.

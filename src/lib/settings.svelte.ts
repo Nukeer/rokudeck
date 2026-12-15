@@ -17,7 +17,11 @@ export type LanguagePref = "auto" | Lang;
 export interface Settings {
   autostart?: import("./shortcuts.svelte").AutostartSettings; // [autostart]
 
+  devices?: import("./devices").DevicesSettings; // [devices]
+
   diagnostics?: import("./diagnostics").DiagnosticsSettings; // [diagnostics]
+
+  history?: import("./history.svelte").HistorySettings; // [history]
 
   language: LanguagePref;
 

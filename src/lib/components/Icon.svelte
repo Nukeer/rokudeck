@@ -2,9 +2,13 @@
   // Minimal inline SVG icon set (stroke-based, 24x24 viewBox).
   const paths: Record<string, string> = {
     power: "M12 3v9 M6.3 6.3a8 8 0 1 0 11.4 0",
+    eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z", // [devices]
+    eyeOff: "M3 3l18 18 M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2 M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6 M9.9 9.9a3 3 0 0 0 4.2 4.2", // [devices]
+    grip: "M9 5h.01 M15 5h.01 M9 12h.01 M15 12h.01 M9 19h.01 M15 19h.01", // [devices]
     timer: "M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M12 9v4l2.5 2 M9 2h6", // [sleepTimer]
     shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z M9 12l2 2 4-4", // [parental]
     calendar: "M4 6h16v14H4z M4 10h16 M8 3v4 M16 3v4 M8 14h.01 M12 14h.01 M16 14h.01", // [schedules]
+    chart: "M4 4v16h16 M8 16v-4 M12 16V8 M16 16v-6", // [history]
     bell: "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9 M10.3 21a1.94 1.94 0 0 0 3.4 0", // [notifications]
     back: "M9 14 4 9l5-5 M4 9h11a5 5 0 0 1 0 10h-3",
     home: "M3 11 12 4l9 7 M5 10v10h5v-6h4v6h5V10",

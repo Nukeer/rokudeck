@@ -3,9 +3,14 @@
   import { t, tn, type TKey } from "../../i18n/index.svelte";
   import { realtime, realtimeSettings, updateRealtimeSettings } from "../../realtime.svelte";
   import SettingsSection from "./SettingsSection.svelte";
+  import { displayNameFor } from "../../devices.svelte"; // [devices]
 
   const cfg = $derived(realtimeSettings());
-  const list = $derived([...realtime.states.values()].sort((a, b) => a.name.localeCompare(b.name)));
+  const list = $derived(
+    [...realtime.states.values()]
+      .map((s) => ({ ...s, name: displayNameFor(s.serial, s.name) })) // [devices]
+      .sort((a, b) => a.name.localeCompare(b.name)),
+  );
 
   const dot: Record<string, string> = {
     connected: "bg-emerald-500",

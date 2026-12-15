@@ -232,7 +232,7 @@ fn log_dir(app: &AppHandle) -> Result<PathBuf, Msg> {
 }
 
 /// Abre `path` no Explorer; com `select`, abre a pasta com o arquivo selecionado.
-fn reveal(path: &Path, select: bool) -> Result<(), Msg> {
+pub(crate) fn reveal(path: &Path, select: bool) -> Result<(), Msg> {
   let mut cmd = if cfg!(windows) {
     let mut c = std::process::Command::new("explorer");
     if select {

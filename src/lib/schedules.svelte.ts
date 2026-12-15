@@ -6,6 +6,7 @@ import type { NextScheduleRun, ScheduleRun } from "./api";
 import { t } from "./i18n/index.svelte";
 import { settings, updateSettings, type SettingsPatch } from "./settings.svelte";
 import { toasts } from "./stores.svelte";
+import { displayNameFor } from "./devices.svelte"; // [devices]
 
 /** Rule that applies to every known device ("sintonizar canal": only TVs). */
 export const ALL_DEVICES = "*";
@@ -18,7 +19,9 @@ export type ScheduleAction =
   | { kind: "powerOff" }
   | { kind: "home" }
   | { kind: "launchApp"; appId: string; appName: string }
-  | { kind: "tuneChannel"; channel: string };
+  | { kind: "tuneChannel"; channel: string }
+  /** [macros] `macroName` is only for display (and the error when the macro was deleted). */
+  | { kind: "runMacro"; macroId: string; macroName: string };
 export type ScheduleActionKind = ScheduleAction["kind"];
 
 /** Mirrors `ScheduleRule` in schedules.rs. */
@@ -85,7 +88,7 @@ class SchedulesStore {
       this.history = [run, ...this.history].slice(0, 20);
       if (!run.ok) {
         toasts.push(
-          t("schedules.runFailed", { name: run.ruleName, device: run.deviceName, error: run.error ?? "" }),
+          t("schedules.runFailed", { name: run.ruleName, device: displayNameFor(run.serial, run.deviceName), error: run.error ?? "" }),
           "error",
           8000,
         );
