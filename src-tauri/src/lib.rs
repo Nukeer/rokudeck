@@ -14,6 +14,7 @@ mod autostart; // [autostart]
 mod diagnostics; // [diagnostics]
 mod onboarding; // [onboarding]
 
+mod macros; // [macros]
 mod notifications; // [notifications]
 
 mod parental; // [parental]
@@ -68,6 +69,7 @@ pub fn run() {
 
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
+      macros::init(app.handle()); // [macros]
       notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
 
       parental::init(app.handle()); // [parental]
@@ -137,6 +139,10 @@ pub fn run() {
       diagnostics::log_frontend,
       diagnostics::open_log_folder,
       diagnostics::export_logs,
+      // [macros]
+      macros::commands::run_macro,
+      macros::commands::cancel_macro,
+      macros::commands::get_running_macros,
       // [notifications]
       notifications::send_test_notification,
     ])

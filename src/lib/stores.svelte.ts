@@ -4,6 +4,7 @@ import type { ActiveTvChannel, AppInfo, DeviceStatus, KnownDevice, MediaType, Ro
 import { appLabel, formatTime, normalizeState, stateSymbol, truncate } from "./format";
 import { locale, t } from "./i18n/index.svelte";
 import { reportFrontend } from "./diagnostics";
+import { macroRecorder } from "./macroRecorder.svelte"; // [macros]
 
 const LAST_SERIAL_KEY = "rokudeck:lastSerial";
 const SELECTED_POLL_MS = 1000;
@@ -358,6 +359,7 @@ class RemoteStore {
     const d = this.selected;
     if (!d) return;
     this.pressed = { key, at: Date.now() };
+    macroRecorder.capture({ kind: "key", key }); // [macros]
     try {
       await api.sendKey(d.ip, key);
       if (key === "Play" || key === "Home" || key === "Back" || key === "Select") {
@@ -373,6 +375,8 @@ class RemoteStore {
     const d = this.selected;
     if (!d || this.#holds.has(key)) return;
     this.held.add(key);
+    // [macros] A held key is recorded as a single press (repeats while held are not replayed).
+    macroRecorder.capture({ kind: "key", key });
     const down = api.keyDown(d.ip, key).then(
       () => true,
       (e) => {
@@ -403,6 +407,7 @@ class RemoteStore {
   async sendText(text: string) {
     const d = this.selected;
     if (!d || !text) return;
+    macroRecorder.capture({ kind: "text", text }); // [macros]
     try {
       await api.sendText(d.ip, text);
     } catch (e) {
@@ -413,6 +418,7 @@ class RemoteStore {
   async launch(app: AppInfo) {
     const d = this.selected;
     if (!d) return;
+    macroRecorder.capture({ kind: "launchApp", appId: app.id, appName: app.name }); // [macros]
     try {
       await api.launchApp(d.ip, app.id);
       toasts.push(t("toast.opening", { name: app.name }), "info", 2000);
@@ -425,6 +431,7 @@ class RemoteStore {
   async search(keyword: string, providerId: string | null, launch: boolean) {
     const d = this.selected;
     if (!d || !keyword.trim()) return;
+    macroRecorder.capture({ kind: "searchKeyword", keyword: keyword.trim(), providerId, launch }); // [macros]
     try {
       await api.searchBrowse(d.ip, keyword.trim(), providerId, launch);
       toasts.push(t("toast.searching", { term: truncate(keyword.trim(), 40) }), "info", 2000);
@@ -471,6 +478,7 @@ class RemoteStore {
   async tuneChannel(channel: TvChannel) {
     const d = this.selected;
     if (!d) return;
+    macroRecorder.capture({ kind: "tuneChannel", channel: channel.number }); // [macros]
     try {
       await api.launchTvChannel(d.ip, channel.number);
       toasts.push(t("toast.tuning", { number: channel.number, name: channel.name }), "info", 2000);

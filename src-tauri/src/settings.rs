@@ -72,6 +72,8 @@ pub struct Settings {
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
 
+  // [macros] macros de teclas.
+  pub macros: crate::macros::MacrosSettings,
   // [notifications] notificações do Windows.
   pub notifications: crate::notifications::NotificationsSettings,
 
@@ -97,6 +99,7 @@ impl Settings {
 
     self.autostart.validate()?; // [autostart]
 
+    self.macros.validate()?; // [macros]
     // [notifications]: só booleanos, nada a validar além do serde.
 
     self.parental.validate()?; // [parental]
@@ -227,6 +230,7 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
 
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
 
+  crate::macros::on_settings_changed(app, &old.macros, &new.macros); // [macros]
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]
 
   crate::parental::on_settings_changed(app, &old.parental, &new.parental); // [parental]

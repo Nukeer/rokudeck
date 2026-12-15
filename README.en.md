@@ -60,6 +60,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **Remembers the last TV** used and selects it the next time the app opens.
 - **First-run setup guide**: on first launch, a short guide helps you pick the language, allow RokuDeck through Windows Firewall (private networks), set the TV to **Control by mobile apps › Permissive** and find the TVs on the network. You can see it again in **Settings › Setup guide**.
 - **Portuguese or English**: in **Settings** (gear icon in the sidebar), choose the language of the interface, messages and tray menu. In **Automatic** mode (the default), the app follows the Windows language: Portuguese for any Portuguese variant and English for everything else. The change applies immediately, no restart needed.
+- **Key macros** (off by default; turn on in **Settings › Key macros**): sequences of steps — keys, text, open app, tune channel, wait and search — run with one click on the selected TV, with a configurable delay between steps, progress and a cancel button. In the **Macros** tab, build a macro step by step, or click **Record** and use RokuDeck's remote, apps, channels and text as usual: each command goes to the TV and becomes a step (long pauses become "Wait" steps); when you stop, the editor opens so you can name and tweak it. One macro per TV at a time; RokuDeck must stay open until it ends.
 - **Windows notifications** (off by default): in **Settings › Windows notifications**, alerts when a TV turns on or off (checked every 30 s; "turned off" only after two readings in a row, to ignore Wi-Fi drops, and nothing is reported when the app starts), when a new program starts on the tuned live TV channel (every minute), for the sleep timer (warning and firing) and when parental control hits a limit. Each kind has its own switch, and there is a **Send test notification** button. Clicking the notification brings RokuDeck to the front (while the toast is on screen; not from the Action Center). Only works while the app is open (it can stay in the tray).
 - **Automatic updates**: on startup the app checks GitHub for a new version in the background and shows an unobtrusive notice with **Update** / **Later**. In **Settings › Updates** you can turn off the startup check, see the current version, **Check now** and **Download and install** with a progress bar. The package signature is verified before installing and the app restarts by itself.
 
@@ -123,6 +124,7 @@ npm run tauri build -- --config "{\"bundle\":{\"createUpdaterArtifacts\":false}}
 ```sh
 npm run check                      # svelte-check + TypeScript
 node --test src/lib/links.test.mjs # YouTube link parser
+node --test src/lib/macro-steps.test.mjs # macro recording and validation
 cd src-tauri && cargo test         # Rust backend (XML parsing, validation, SSDP, WOL, settings, i18n)
 ```
 
@@ -217,6 +219,7 @@ rokudeck/
 │   │   ├── ecp.rs          # ECP client, validation and XML parsing
 │   │   ├── discovery.rs    # SSDP + port 8060 scan
 │   │   ├── known.rs        # known devices (known_devices.json)
+│   │   ├── macros.rs       # key macros (validation and execution)
 │   │   ├── schedules.rs    # schedules (turn on/off, open an app/channel at set times)
 │   │   └── wol.rs          # Wake-on-LAN
 │   ├── icons/
