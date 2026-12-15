@@ -17,7 +17,7 @@
 //! - Eventos: `macro-progress` (`{ macroId, serial, step, total }`, antes de
 //!   cada passo, `step` começa em 1) e `macro-finished`
 //!   (`{ macroId, macroName, serial, deviceName, ok, cancelled, error?, origin }`;
-//!   `origin` = `"ui"` | `"schedule"` | `"shortcut"`, ver [`MacroOrigin`]).
+//!   `origin` = `"ui"` | `"schedule"` | `"shortcut"` | `"api"`, ver [`MacroOrigin`]).
 //! - Notificação do Windows ao terminar: só nas execuções por atalho global
 //!   (ver `notifications::macro_finished`).
 //! - A execução recebe um [`StepExecutor`], para os testes não usarem a rede.
@@ -471,6 +471,8 @@ pub enum MacroOrigin {
   Schedule,
   /// Atalho global ligado à macro.
   Shortcut,
+  /// [integrations] API local ou comando MQTT (automação residencial).
+  Api,
 }
 
 #[derive(Debug, Clone, Serialize)]

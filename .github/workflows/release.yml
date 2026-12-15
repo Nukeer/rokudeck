@@ -7,6 +7,15 @@ on:
 
 permissions:
   contents: write
+  # Leitura de artefatos do próprio run: o SignPath baixa por aqui os binários a assinar.
+  # Não afeta o release sem assinatura.
+  actions: read
+
+# Assinatura de código (issue #15) — veja docs/assinatura.md.
+# Fica DESLIGADA até o mantenedor criar a variável de repositório SIGNING_PROVIDER:
+#   (vazia/ausente) -> release exatamente como antes (tauri-action, sem assinatura Authenticode)
+#   azure           -> Azure Artifact Signing via bundle.windows.signCommand (mesmo tauri-action)
+#   signpath        -> SignPath Foundation: build, envio ao SignPath, .sig/latest.json refeitos
 
 concurrency:
   group: release-${{ github.ref }}
@@ -18,6 +27,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # Histórico completo e tags: o git-cliff precisa deles para montar as notas.
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -32,11 +44,81 @@ jobs:
 
       - run: npm ci
 
+      # Notas da versão a partir dos commits (Conventional Commits) com o git-cliff
+      # (devDependency, configurado em cliff.toml). Com a tag vX.Y.Z já existente (push
+      # da tag), pega os commits desde a tag anterior; sem ela (workflow_dispatch antes de
+      # criar a tag), pega os commits ainda sem tag como se fossem a vX.Y.Z.
+      - name: Gerar notas da versão
+        id: notes
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
+            PREV=$(git describe --tags --abbrev=0 --match 'v[0-9]*' "v$VERSION^" 2>/dev/null || true)
+            npx --no-install git-cliff --strip all "${PREV:+$PREV..}v$VERSION" > release-notes.md
+          else
+            npx --no-install git-cliff --strip all --unreleased --tag "v$VERSION" > release-notes.md
+          fi
+          # Remove o título "## [X.Y.Z](...) - data": o corpo do release já tem o seu.
+          sed -i '1{/^## /d}' release-notes.md
+          if ! grep -q '[^[:space:]]' release-notes.md; then
+            echo "Sem mudanças registradas nos commits desta versão." > release-notes.md
+          fi
+          cat release-notes.md
+          {
+            echo 'body<<RELEASE_NOTES_EOF'
+            cat release-notes.md
+            echo 'RELEASE_NOTES_EOF'
+          } >> "$GITHUB_OUTPUT"
+
+      # ---------------------------------------------------------------------------
+      # Azure Artifact Signing (só com SIGNING_PROVIDER=azure).
+      # Gera src-tauri/tauri.windows.conf.json, que o Tauri mescla sozinho no Windows,
+      # com um bundle.windows.signCommand. Assim o próprio `tauri build` assina o exe do
+      # app, o desinstalador e o instalador NSIS ANTES de gerar a assinatura do updater
+      # (.sig), e o passo do tauri-action abaixo continua igual.
+      # ---------------------------------------------------------------------------
+      - name: Preparar assinatura (Azure Artifact Signing)
+        if: vars.SIGNING_PROVIDER == 'azure'
+        shell: pwsh
+        env:
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $necessarias = 'AZURE_SIGNING_ENDPOINT', 'AZURE_SIGNING_ACCOUNT', 'AZURE_SIGNING_PROFILE',
+                         'AZURE_CLIENT_ID', 'AZURE_CLIENT_SECRET', 'AZURE_TENANT_ID'
+          $faltando = $necessarias | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
+          if ($faltando) { throw "SIGNING_PROVIDER=azure, mas faltam variáveis/secrets: $($faltando -join ', ')" }
+          if (Test-Path src-tauri/tauri.windows.conf.json) {
+            throw 'src-tauri/tauri.windows.conf.json já existe no repositório; mescle o signCommand nele à mão.'
+          }
+
+          cargo install artifact-signing-cli --locked
+
+          $cmd = "artifact-signing-cli -e $env:AZURE_SIGNING_ENDPOINT -a $env:AZURE_SIGNING_ACCOUNT -c $env:AZURE_SIGNING_PROFILE -d RokuDeck %1"
+          @{ bundle = @{ windows = @{ signCommand = $cmd } } } |
+            ConvertTo-Json -Depth 5 |
+            Set-Content -Encoding utf8NoBOM src-tauri/tauri.windows.conf.json
+          Get-Content src-tauri/tauri.windows.conf.json
+
+          # Credenciais lidas pelo artifact-signing-cli durante o `tauri build`
+          # (continuam mascaradas no log por virem de secrets).
+          "AZURE_CLIENT_ID=$env:AZURE_CLIENT_ID"         >> $env:GITHUB_ENV
+          "AZURE_CLIENT_SECRET=$env:AZURE_CLIENT_SECRET" >> $env:GITHUB_ENV
+          "AZURE_TENANT_ID=$env:AZURE_TENANT_ID"         >> $env:GITHUB_ENV
+
       # Assina os artefatos do updater (.sig) com a chave privada guardada no secret
       # TAURI_SIGNING_PRIVATE_KEY (chave sem senha) e publica o latest.json no release.
       # O app só recebe a atualização depois que o rascunho for PUBLICADO, porque o
       # endpoint é releases/latest/download/latest.json (último release publicado).
+      # Roda sempre, exceto no caminho SignPath (que monta o release por conta própria).
       - uses: tauri-apps/tauri-action@v1
+        if: vars.SIGNING_PROVIDER != 'signpath'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -55,7 +137,13 @@ jobs:
 
             Controle remoto para TVs Roku na sua rede local, para Windows.
 
-            ### Instalação
+            ## O que mudou
+
+            ${{ steps.notes.outputs.body }}
+
+            Histórico completo no [CHANGELOG.md](https://github.com/Nukeer/rokudeck/blob/main/CHANGELOG.md).
+
+            ## Instalação
 
             1. Baixe o instalador `RokuDeck___VERSION___x64-setup.exe` abaixo e execute-o.
                Se preferir não instalar, baixe o executável avulso (o `.exe` sem `-setup` no nome).
@@ -65,7 +153,7 @@ jobs:
             3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
                para que o RokuDeck consiga encontrar as TVs Roku.
 
-            ### Atualização automática
+            ## Atualização automática
 
             Quem já tem o RokuDeck instalado recebe esta versão pelo próprio app: ao abrir,
             ele verifica se há versão nova e mostra um aviso com **Atualizar**. Também dá para
@@ -73,3 +161,217 @@ jobs:
             conferida antes de instalar, e o app reinicia sozinho ao terminar.
 
             Requer Windows 10/11 (64 bits) com o WebView2 (já incluso no Windows 11).
+
+      # ---------------------------------------------------------------------------
+      # SignPath Foundation (só com SIGNING_PROVIDER=signpath).
+      # O SignPath assina fora do runner (com aprovação manual de cada pedido), então
+      # não dá para usar o signCommand. Ordem:
+      #   1. tauri build normal (gera o exe já "carimbado" como bundle NSIS)
+      #   2. exe do app -> SignPath -> exe assinado de volta em target/release
+      #   3. tauri bundle --no-binary-patching (empacota o exe assinado sem alterá-lo)
+      #   4. instalador -> SignPath -> instalador assinado
+      #   5. refaz o .sig do updater (minisign) sobre o instalador JÁ assinado
+      #   6. gera o latest.json e sobe tudo num release rascunho, como o tauri-action
+      # ---------------------------------------------------------------------------
+      - name: SignPath — conferir configuração
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        id: sp
+        shell: pwsh
+        env:
+          SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+          SIGNPATH_ORGANIZATION_ID: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SIGNPATH_PROJECT_SLUG: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SIGNPATH_SIGNING_POLICY_SLUG: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          SIGNPATH_ARTIFACT_CONFIG_EXE: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_EXE }}
+          SIGNPATH_ARTIFACT_CONFIG_INSTALLER: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_INSTALLER }}
+        run: |
+          $necessarias = 'SIGNPATH_API_TOKEN', 'SIGNPATH_ORGANIZATION_ID', 'SIGNPATH_PROJECT_SLUG',
+                         'SIGNPATH_SIGNING_POLICY_SLUG', 'SIGNPATH_ARTIFACT_CONFIG_EXE',
+                         'SIGNPATH_ARTIFACT_CONFIG_INSTALLER'
+          $faltando = $necessarias | Where-Object { -not [Environment]::GetEnvironmentVariable($_) }
+          if ($faltando) { throw "SIGNING_PROVIDER=signpath, mas faltam variáveis/secrets: $($faltando -join ', ')" }
+          $versao = node -p "require('./src-tauri/tauri.conf.json').version"
+          if (-not $versao) { throw 'Não consegui ler a versão de src-tauri/tauri.conf.json' }
+          "version=$versao" >> $env:GITHUB_OUTPUT
+          "Versão: $versao"
+
+      - name: SignPath — build sem assinatura Authenticode
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          npx tauri build --ci --bundles nsis
+          New-Item -ItemType Directory -Force signpath/exe-in | Out-Null
+          Copy-Item src-tauri/target/release/rokudeck.exe signpath/exe-in/rokudeck.exe
+
+      - name: SignPath — enviar exe do app
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        id: upload-exe
+        uses: actions/upload-artifact@v7
+        with:
+          name: rokudeck-exe-unsigned
+          path: signpath/exe-in/rokudeck.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: SignPath — assinar exe do app
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        # v3 (fixado por SHA)
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_EXE }}
+          # parâmetro usado nas restrições de product-version (.signpath/artifact-configurations)
+          parameters: |
+            version: ${{ toJSON(steps.sp.outputs.version) }}
+          github-artifact-id: ${{ steps.upload-exe.outputs.artifact-id }}
+          wait-for-completion: true
+          # pedido precisa de aprovação manual no SignPath: dá 1 h para aprovar
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signpath/exe-out
+
+      - name: SignPath — empacotar o exe assinado
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        shell: pwsh
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $assinado = 'signpath/exe-out/rokudeck.exe'
+          $sig = Get-AuthenticodeSignature $assinado
+          if ($sig.Status -ne 'Valid') { throw "exe devolvido pelo SignPath sem assinatura válida: $($sig.Status)" }
+          Copy-Item $assinado src-tauri/target/release/rokudeck.exe -Force
+          # --no-binary-patching: o exe já foi carimbado como NSIS no build acima;
+          # carimbar de novo reescreveria o arquivo e invalidaria a assinatura.
+          npx tauri bundle --ci --bundles nsis --no-binary-patching
+          New-Item -ItemType Directory -Force signpath/setup-in | Out-Null
+          Copy-Item "src-tauri/target/release/bundle/nsis/RokuDeck_${{ steps.sp.outputs.version }}_x64-setup.exe" signpath/setup-in/
+
+      - name: SignPath — enviar instalador
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        id: upload-setup
+        uses: actions/upload-artifact@v7
+        with:
+          name: rokudeck-setup-unsigned
+          path: signpath/setup-in/RokuDeck_${{ steps.sp.outputs.version }}_x64-setup.exe
+          retention-days: 1
+          if-no-files-found: error
+
+      - name: SignPath — assinar instalador
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        # v3 (fixado por SHA)
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: ${{ vars.SIGNPATH_ARTIFACT_CONFIG_INSTALLER }}
+          # parâmetro usado nas restrições de product-version (.signpath/artifact-configurations)
+          parameters: |
+            version: ${{ toJSON(steps.sp.outputs.version) }}
+          github-artifact-id: ${{ steps.upload-setup.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: signpath/setup-out
+
+      - name: SignPath — conferir instalador e preparar assets
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        shell: pwsh
+        run: |
+          $v = '${{ steps.sp.outputs.version }}'
+          $setup = "signpath/setup-out/RokuDeck_${v}_x64-setup.exe"
+          $sig = Get-AuthenticodeSignature $setup
+          if ($sig.Status -ne 'Valid') { throw "instalador devolvido pelo SignPath sem assinatura válida: $($sig.Status)" }
+          New-Item -ItemType Directory -Force release-assets | Out-Null
+          Copy-Item $setup release-assets/
+          # mesmo nome que o tauri-action usa para o executável avulso (uploadPlainBinary)
+          Copy-Item signpath/exe-out/rokudeck.exe release-assets/rokudeck_windows_x64.exe
+
+      # A assinatura minisign do updater tem de ser feita sobre os bytes FINAIS do
+      # instalador (já com Authenticode); a gerada pelo `tauri bundle` não vale mais.
+      # bash para passar a senha vazia (-p "") de forma confiável.
+      - name: SignPath — refazer assinatura do updater (.sig)
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          v='${{ steps.sp.outputs.version }}'
+          setup="release-assets/RokuDeck_${v}_x64-setup.exe"
+          rm -f "${setup}.sig"
+          npx tauri signer sign -p "" --app-version "$v" "$setup"
+          test -s "${setup}.sig"
+
+      - name: SignPath — criar release rascunho
+        if: vars.SIGNING_PROVIDER == 'signpath'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $v = '${{ steps.sp.outputs.version }}'
+          $tag = "v$v"
+          $setup = "RokuDeck_${v}_x64-setup.exe"
+
+          # Mesmo texto do releaseBody do tauri-action (com as notas do git-cliff geradas
+          # no passo "Gerar notas da versão"), mas sem o aviso de "não assinado".
+          $notas = @'
+          ## RokuDeck v__VERSION__
+
+          Controle remoto para TVs Roku na sua rede local, para Windows.
+
+          ## O que mudou
+
+          __NOTES__
+
+          Histórico completo no [CHANGELOG.md](https://github.com/Nukeer/rokudeck/blob/main/CHANGELOG.md).
+
+          ## Instalação
+
+          1. Baixe o instalador `RokuDeck___VERSION___x64-setup.exe` abaixo e execute-o.
+             Se preferir não instalar, baixe o executável avulso (o `.exe` sem `-setup` no nome).
+          2. O instalador e o executável são **assinados digitalmente** (assinatura gratuita
+             para código aberto fornecida pelo SignPath.io, certificado da SignPath Foundation).
+          3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
+             para que o RokuDeck consiga encontrar as TVs Roku.
+
+          ## Atualização automática
+
+          Quem já tem o RokuDeck instalado recebe esta versão pelo próprio app: ao abrir,
+          ele verifica se há versão nova e mostra um aviso com **Atualizar**. Também dá para
+          verificar em **Configurações › Atualizações**. O download tem a assinatura
+          conferida antes de instalar, e o app reinicia sozinho ao terminar.
+
+          Requer Windows 10/11 (64 bits) com o WebView2 (já incluso no Windows 11).
+          '@
+          $mudancas = (Get-Content -Raw -Encoding utf8 release-notes.md).Trim()
+          $notas = $notas.Replace('__VERSION__', $v).Replace('__NOTES__', $mudancas)
+          Set-Content -Encoding utf8NoBOM release-body.md $notas
+
+          # O updater só lê o latest.json do último release PUBLICADO, então a URL
+          # pública do asset já é válida quando alguém for consumi-la.
+          $url = "https://github.com/${{ github.repository }}/releases/download/$tag/$setup"
+          node scripts/updater-json.mjs $v "release-assets/$setup.sig" $url release-body.md release-assets/latest.json
+
+          # Re-execução do workflow: reaproveita o rascunho que já existir.
+          $PSNativeCommandUseErrorActionPreference = $false
+          gh release view $tag *> $null
+          $existe = $LASTEXITCODE -eq 0
+          $PSNativeCommandUseErrorActionPreference = $true
+          if (-not $existe) {
+            gh release create $tag --draft --target $env:GITHUB_SHA --title "RokuDeck $tag" --notes-file release-body.md
+          }
+          gh release upload $tag --clobber `
+            "release-assets/$setup" `
+            "release-assets/$setup.sig" `
+            release-assets/latest.json `
+            release-assets/rokudeck_windows_x64.exe

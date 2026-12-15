@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Configuração de artefato do SignPath para o instalador NSIS (issue #15).
+  Cole este conteúdo no SignPath (Project > Artifact Configurations > New) com o slug
+  que for gravado na variável SIGNPATH_ARTIFACT_CONFIG_INSTALLER do repositório.
+
+  Entrada: o artefato "rokudeck-setup-unsigned" do release.yml
+  (um zip com RokuDeck_<versão>_x64-setup.exe).
+-->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://signpath.io/artifact-configuration/v1 https://app.signpath.io/Web/artifact-configuration/v1.xsd">
+  <parameters>
+    <parameter name="version" required="true" />
+  </parameters>
+  <zip-file>
+    <pe-file path="RokuDeck_${version}_x64-setup.exe" product-name="RokuDeck" product-version="${version}">
+      <authenticode-sign />
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

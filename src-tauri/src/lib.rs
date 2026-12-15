@@ -19,6 +19,8 @@ mod diagnostics; // [diagnostics]
 mod history; // [history]
 mod onboarding; // [onboarding]
 
+mod integrations; // [integrations]
+
 mod macros; // [macros]
 mod notifications; // [notifications]
 
@@ -81,6 +83,8 @@ pub fn run() {
       autostart::init(app.handle()); // [autostart] (mostra a janela, exceto ao iniciar minimizado)
 
       history::init(app.handle()); // [history]
+
+      integrations::init(app.handle()); // [integrations] (API local + MQTT)
 
       macros::init(app.handle()); // [macros]
       notifications::init(app.handle()); // [notifications] (clique + monitor de TV ligou/programa)
@@ -162,6 +166,10 @@ pub fn run() {
       history::get_usage_history,
       history::clear_usage_history,
       history::export_usage_history_csv,
+      // [integrations]
+      integrations::get_integrations_status,
+      integrations::regenerate_local_api_token,
+      integrations::test_mqtt_connection,
       // [macros]
       macros::commands::run_macro,
       macros::commands::cancel_macro,

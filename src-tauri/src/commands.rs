@@ -23,7 +23,7 @@ use crate::wol;
 pub struct IconCache(pub Mutex<HashMap<(String, String), String>>);
 
 /// Atualiza `known_devices.json`; falhas de disco não devem quebrar o controle.
-fn remember(app: &AppHandle, known: &KnownDevices, devices: &[RokuDevice]) {
+pub(crate) fn remember(app: &AppHandle, known: &KnownDevices, devices: &[RokuDevice]) {
   if let Err(e) = known.upsert(app, devices) {
     log::warn!("{}", e.tr(Lang::PtBr));
   }
@@ -40,15 +40,10 @@ pub async fn discover_devices(
   Ok(devices)
 }
 
-#[tauri::command]
-pub async fn get_status(
-  handle: AppHandle,
-  known: State<'_, KnownDevices>,
-  settings: State<'_, SettingsState>,
-  ip: String,
-) -> Result<DeviceStatus, String> {
-  let lang = settings.lang();
-  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+/// Lê o estado da TV (device-info, app ativo e player em paralelo). Devolve
+/// também o device-info, quando respondeu, para atualizar os conhecidos.
+/// Usado por [`get_status`] e pelas integrações (`integrations::control`).
+pub(crate) async fn fetch_status(ip: Ipv4Addr) -> Result<(DeviceStatus, Option<RokuDevice>), Msg> {
   let (info, app, player) = tokio::join!(
     ecp::device_info(ip),
     ecp::active_app(ip),
@@ -64,21 +59,39 @@ pub async fn get_status(
     .iter()
     .all(|e| matches!(e, Some(EcpError::Unreachable)))
   {
-    return Err(Msg::TvUnreachable.tr(lang));
+    return Err(Msg::TvUnreachable);
   }
   let limited = errors
     .iter()
     .any(|e| matches!(e, Some(EcpError::Forbidden)));
-  if let Ok(d) = &info {
-    remember(&handle, &known, std::slice::from_ref(d));
-  }
+  let info = info.ok();
 
-  Ok(DeviceStatus {
-    power_mode: info.ok().map(|d| d.power_mode).filter(|p| !p.is_empty()),
+  let status = DeviceStatus {
+    power_mode: info
+      .as_ref()
+      .map(|d| d.power_mode.clone())
+      .filter(|p| !p.is_empty()),
     active_app: app.ok().flatten(),
     player: player.ok().flatten(),
     limited,
-  })
+  };
+  Ok((status, info))
+}
+
+#[tauri::command]
+pub async fn get_status(
+  handle: AppHandle,
+  known: State<'_, KnownDevices>,
+  settings: State<'_, SettingsState>,
+  ip: String,
+) -> Result<DeviceStatus, String> {
+  let lang = settings.lang();
+  let ip = ecp::validate_ip(&ip).tr_err(lang)?;
+  let (status, info) = fetch_status(ip).await.tr_err(lang)?;
+  if let Some(d) = &info {
+    remember(&handle, &known, std::slice::from_ref(d));
+  }
+  Ok(status)
 }
 
 #[tauri::command]
