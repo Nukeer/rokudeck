@@ -12,6 +12,8 @@
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
 
+  import SchedulesSection from "./SchedulesSection.svelte"; // [schedules]
+
   import ShortcutsSection from "./ShortcutsSection.svelte"; // [shortcuts] (global shortcuts + start with Windows)
 
   import SleepTimerSection from "./SleepTimerSection.svelte"; // [sleepTimer]
@@ -56,6 +58,8 @@
       <SleepTimerSection /><!-- [sleepTimer] -->
 
       <ParentalSection /><!-- [parental] -->
+
+      <SchedulesSection /><!-- [schedules] -->
 
       <ShortcutsSection /><!-- [shortcuts] -->
 
