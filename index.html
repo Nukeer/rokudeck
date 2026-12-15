@@ -5,8 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>RokuDeck</title>
+    <script>
+      // [theme] Applies the cached theme before the first paint (no flash). The source of truth is
+      // settings.theme; src/lib/theme.svelte.ts reconciles it and refreshes this cache.
+      (function () {
+        var pref = "system";
+        try {
+          pref = localStorage.getItem("rokudeck:theme") || "system";
+        } catch (e) {}
+        var dark = pref === "dark" || (pref !== "light" && !(window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches));
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      })();
+    </script>
   </head>
-  <body class="bg-zinc-950 text-zinc-100">
+  <body class="bg-surface-0 text-fg">
     <div id="app"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>

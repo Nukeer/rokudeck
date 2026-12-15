@@ -25,10 +25,10 @@ export const en: Dict = {
     scanningTitle: "Looking for Roku devices…",
     scanningSubtitle: "This only takes a few seconds.",
     notFound: "No Roku found",
-    tipNetworkHtml: 'Make sure the computer and the TV are on the <strong class="text-zinc-200">same network</strong> (Wi-Fi/cable).',
-    tipPowerHtml: 'Check that the TV or Roku player is <strong class="text-zinc-200">turned on</strong>.',
+    tipNetworkHtml: 'Make sure the computer and the TV are on the <strong class="text-fg-soft">same network</strong> (Wi-Fi/cable).',
+    tipPowerHtml: 'Check that the TV or Roku player is <strong class="text-fg-soft">turned on</strong>.',
     tipControlHtml:
-      'On the Roku, open <strong class="text-zinc-200">Settings › System › Advanced system settings › Control by mobile apps</strong> and keep it enabled (preferably “Permissive”).',
+      'On the Roku, open <strong class="text-fg-soft">Settings › System › Advanced system settings › Control by mobile apps</strong> and keep it enabled (preferably “Permissive”).',
   },
   devices: {
     scanning: "Searching the network…",
@@ -98,7 +98,7 @@ export const en: Dict = {
     boxOff: "This device is off or not on the network — it did not answer the network search.",
     lastSeen: "Last seen on {date}.",
     tipHtml:
-      '<strong class="text-zinc-200">Tip:</strong> turning on over the network (Wake-on-LAN) only works if the TV has <strong class="text-zinc-200">“Fast TV start”</strong> (or network standby) enabled in Settings › System › Power, and is on the same network segment. Over Wi-Fi it may not work on some models.',
+      '<strong class="text-fg-soft">Tip:</strong> turning on over the network (Wake-on-LAN) only works if the TV has <strong class="text-fg-soft">“Fast TV start”</strong> (or network standby) enabled in Settings › System › Power, and is on the same network segment. Over Wi-Fi it may not work on some models.',
   },
   keyboardHelp: {
     button: "Shortcuts",
@@ -244,6 +244,12 @@ export const en: Dict = {
   settings: {
     title: "Settings",
     close: "Close settings",
+    appearanceTitle: "Appearance",
+    appearanceDescription: "Light or dark theme, or follow the Windows setting.",
+    themeLabel: "Theme",
+    themeSystem: "System",
+    themeDark: "Dark",
+    themeLight: "Light",
     languageTitle: "Language",
     languageDescription: "Language of the interface, messages and tray menu.",
     languageAuto: "Automatic (system language: {lang})",
@@ -269,16 +275,16 @@ export const en: Dict = {
     welcomeLanguage: "Choose the language (you can change it later in Settings):",
     networkTitle: "Same network",
     networkTextHtml:
-      'RokuDeck talks to the TV directly over the local network. The computer and the TV must be on the <strong class="text-zinc-200">same network</strong> (the same router, Wi-Fi or cable).',
+      'RokuDeck talks to the TV directly over the local network. The computer and the TV must be on the <strong class="text-fg-soft">same network</strong> (the same router, Wi-Fi or cable).',
     firewallTitle: "Windows Firewall",
     firewallTextHtml:
-      'On the first search, Windows may ask whether RokuDeck can communicate on the network. Check <strong class="text-zinc-200">Private networks</strong> and click <strong class="text-zinc-200">Allow</strong>. Without it, the search will not find the TV.',
+      'On the first search, Windows may ask whether RokuDeck can communicate on the network. Check <strong class="text-fg-soft">Private networks</strong> and click <strong class="text-fg-soft">Allow</strong>. Without it, the search will not find the TV.',
     firewallHint:
       "If you declined by mistake, allow RokuDeck in Windows Security › Firewall & network protection › Allow an app through firewall.",
     tvTitle: "Set up the TV",
     tvText: "For RokuDeck to see what is playing and control the TV, allow control by apps on the Roku:",
     tvPathHtml:
-      'On the TV, open <strong class="text-zinc-200">Settings › System › Advanced system settings › Control by mobile apps</strong> and choose <strong class="text-zinc-200">Permissive</strong>.',
+      'On the TV, open <strong class="text-fg-soft">Settings › System › Advanced system settings › Control by mobile apps</strong> and choose <strong class="text-fg-soft">Permissive</strong>.',
     tvLimitedNote:
       "With “Limited”, the TV blocks status queries: RokuDeck cannot show what is playing and some commands may be refused.",
     tvDisabledNote: "With “Disabled”, the TV accepts no commands over the network.",
@@ -291,20 +297,20 @@ export const en: Dict = {
     deviceNoResponse: "Did not answer the status query.",
     deviceLimited: "Limited access: set “Control by mobile apps” to “Permissive” (previous step).",
     noneTitle: "No TV found",
-    tipVpnHtml: 'Turn off the computer\'s <strong class="text-zinc-200">VPN</strong>, if any.',
+    tipVpnHtml: 'Turn off the computer\'s <strong class="text-fg-soft">VPN</strong>, if any.',
     tipGuestHtml:
-      'Avoid the <strong class="text-zinc-200">guest network</strong>: many routers isolate its devices (client/AP isolation).',
+      'Avoid the <strong class="text-fg-soft">guest network</strong>: many routers isolate its devices (client/AP isolation).',
     tipFirewallHtml:
-      'Check that <strong class="text-zinc-200">Windows Firewall</strong> allows RokuDeck on private networks (step 2).',
+      'Check that <strong class="text-fg-soft">Windows Firewall</strong> allows RokuDeck on private networks (step 2).',
     findLater: "You can continue anyway and search again later with the refresh button in the sidebar.",
     doneTitle: "All set!",
     doneText: "A few tips to get the most out of RokuDeck:",
     tipShortcutsHtml:
-      'Use the keyboard as a remote. The <strong class="text-zinc-200">Shortcuts</strong> button, above the tabs, lists every key.',
+      'Use the keyboard as a remote. The <strong class="text-fg-soft">Shortcuts</strong> button, above the tabs, lists every key.',
     tipTrayHtml:
-      'Closing the window only hides RokuDeck in the <strong class="text-zinc-200">tray</strong>, near the clock. To exit, use “Quit” in the icon menu.',
+      'Closing the window only hides RokuDeck in the <strong class="text-fg-soft">tray</strong>, near the clock. To exit, use “Quit” in the icon menu.',
     tipSettingsHtml:
-      'In <strong class="text-zinc-200">Settings</strong> (gear in the sidebar): global shortcuts, start with Windows, sleep timer and parental controls.',
+      'In <strong class="text-fg-soft">Settings</strong> (gear in the sidebar): global shortcuts, start with Windows, sleep timer and parental controls.',
     reopenTitle: "Setup guide",
     reopenDescription: "Go through the steps to connect RokuDeck to the TV and the usage tips again.",
     reopenButton: "Show setup guide",

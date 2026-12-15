@@ -5,6 +5,7 @@ import { listen } from "@tauri-apps/api/event";
 import * as api from "./api";
 import { normalizeLang, setLanguage, t, type Lang } from "./i18n/index.svelte";
 import { toasts } from "./stores.svelte";
+import { applyThemePref } from "./theme.svelte"; // [theme]
 
 export type LanguagePref = "auto" | Lang;
 
@@ -42,6 +43,8 @@ export interface Settings {
   shortcuts?: import("./shortcuts.svelte").ShortcutsSettings; // [shortcuts]
 
   sleepTimer?: import("./sleepTimer.svelte").SleepTimerSettings; // [sleepTimer]
+
+  theme?: import("./theme.svelte").ThemePref; // [theme]
 
   updater?: UpdaterSettings;
 }
@@ -110,6 +113,7 @@ class SettingsStore {
   #apply(next: Settings) {
     this.value = next;
     setLanguage(this.effectiveLanguage);
+    applyThemePref(next.theme); // [theme]
   }
 }
 

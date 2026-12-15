@@ -55,6 +55,9 @@
     record: "M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12z", // [macros]
     pencil: "M4 20h4L19 9l-4-4L4 16z M14 6l4 4", // [macros]
     globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z M3 12h18 M12 3a14 14 0 0 1 0 18 M12 3a14 14 0 0 0 0 18",
+    sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M12 2v2 M12 20v2 M4.9 4.9l1.4 1.4 M17.7 17.7l1.4 1.4 M2 12h2 M20 12h2 M4.9 19.1l1.4-1.4 M17.7 6.3l1.4-1.4", // [theme]
+    moon: "M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z", // [theme]
+    monitor: "M3 4h18v12H3z M8 20h8 M12 16v4", // [theme]
   };
 
   let { name, class: klass = "size-5", strokeWidth = 2 }: { name: string; class?: string; strokeWidth?: number } =

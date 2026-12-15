@@ -33,10 +33,10 @@ export const ptBR = {
     scanningTitle: "Procurando dispositivos Roku…",
     scanningSubtitle: "Isso leva só alguns segundos.",
     notFound: "Nenhuma Roku encontrada",
-    tipNetworkHtml: 'Confirme que o computador e a TV estão na <strong class="text-zinc-200">mesma rede</strong> Wi-Fi/cabo.',
-    tipPowerHtml: 'Verifique se a TV ou o aparelho Roku está <strong class="text-zinc-200">ligado</strong>.',
+    tipNetworkHtml: 'Confirme que o computador e a TV estão na <strong class="text-fg-soft">mesma rede</strong> Wi-Fi/cabo.',
+    tipPowerHtml: 'Verifique se a TV ou o aparelho Roku está <strong class="text-fg-soft">ligado</strong>.',
     tipControlHtml:
-      'Na Roku, abra <strong class="text-zinc-200">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e deixe ativado (de preferência em “Permissivo”).',
+      'Na Roku, abra <strong class="text-fg-soft">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e deixe ativado (de preferência em “Permissivo”).',
   },
   devices: {
     scanning: "Procurando na rede…",
@@ -106,7 +106,7 @@ export const ptBR = {
     boxOff: "Este aparelho está desligado ou fora da rede — não respondeu à busca na rede.",
     lastSeen: "Visto pela última vez em {date}.",
     tipHtml:
-      '<strong class="text-zinc-200">Dica:</strong> ligar pela rede (Wake-on-LAN) só funciona se a TV estiver com <strong class="text-zinc-200">“Inicialização rápida da TV”</strong> (ou modo de espera em rede) ativada em Configurações › Sistema › Energia, e no mesmo segmento de rede. Por Wi-Fi pode não funcionar em alguns modelos.',
+      '<strong class="text-fg-soft">Dica:</strong> ligar pela rede (Wake-on-LAN) só funciona se a TV estiver com <strong class="text-fg-soft">“Inicialização rápida da TV”</strong> (ou modo de espera em rede) ativada em Configurações › Sistema › Energia, e no mesmo segmento de rede. Por Wi-Fi pode não funcionar em alguns modelos.',
   },
   keyboardHelp: {
     button: "Atalhos",
@@ -252,6 +252,12 @@ export const ptBR = {
   settings: {
     title: "Configurações",
     close: "Fechar configurações",
+    appearanceTitle: "Aparência",
+    appearanceDescription: "Tema claro ou escuro, ou seguir a configuração do Windows.",
+    themeLabel: "Tema",
+    themeSystem: "Sistema",
+    themeDark: "Escuro",
+    themeLight: "Claro",
     languageTitle: "Idioma",
     languageDescription: "Idioma da interface, das mensagens e do menu da bandeja.",
     languageAuto: "Automático (idioma do sistema: {lang})",
@@ -277,16 +283,16 @@ export const ptBR = {
     welcomeLanguage: "Escolha o idioma (dá para trocar depois em Configurações):",
     networkTitle: "Mesma rede",
     networkTextHtml:
-      'O RokuDeck conversa com a TV direto pela rede local. O computador e a TV precisam estar na <strong class="text-zinc-200">mesma rede</strong> (o mesmo roteador, por Wi-Fi ou cabo).',
+      'O RokuDeck conversa com a TV direto pela rede local. O computador e a TV precisam estar na <strong class="text-fg-soft">mesma rede</strong> (o mesmo roteador, por Wi-Fi ou cabo).',
     firewallTitle: "Firewall do Windows",
     firewallTextHtml:
-      'Na primeira busca, o Windows pode perguntar se o RokuDeck pode se comunicar pela rede. Marque <strong class="text-zinc-200">Redes privadas</strong> e clique em <strong class="text-zinc-200">Permitir</strong>. Sem isso, a busca não encontra a TV.',
+      'Na primeira busca, o Windows pode perguntar se o RokuDeck pode se comunicar pela rede. Marque <strong class="text-fg-soft">Redes privadas</strong> e clique em <strong class="text-fg-soft">Permitir</strong>. Sem isso, a busca não encontra a TV.',
     firewallHint:
       "Se você recusou sem querer, libere o RokuDeck em Segurança do Windows › Firewall e proteção de rede › Permitir um app pelo firewall.",
     tvTitle: "Configure a TV",
     tvText: "Para o RokuDeck ver o que está passando e controlar a TV, libere o controle por apps na Roku:",
     tvPathHtml:
-      'Na TV, abra <strong class="text-zinc-200">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e escolha <strong class="text-zinc-200">Permissivo</strong>.',
+      'Na TV, abra <strong class="text-fg-soft">Configurações › Sistema › Configurações avançadas › Controle por apps móveis</strong> e escolha <strong class="text-fg-soft">Permissivo</strong>.',
     tvLimitedNote:
       "Em “Limitado”, a TV bloqueia as consultas de status: o RokuDeck não consegue mostrar o que está passando e alguns comandos podem ser recusados.",
     tvDisabledNote: "Em “Desativado”, a TV não aceita nenhum comando pela rede.",
@@ -299,20 +305,20 @@ export const ptBR = {
     deviceNoResponse: "Não respondeu à consulta de status.",
     deviceLimited: "Acesso limitado: mude “Controle por apps móveis” para “Permissivo” (passo anterior).",
     noneTitle: "Nenhuma TV encontrada",
-    tipVpnHtml: 'Desligue a <strong class="text-zinc-200">VPN</strong> do computador, se houver.',
+    tipVpnHtml: 'Desligue a <strong class="text-fg-soft">VPN</strong> do computador, se houver.',
     tipGuestHtml:
-      'Evite a rede de <strong class="text-zinc-200">convidados</strong>: muitos roteadores isolam os aparelhos dela (isolamento de clientes/AP).',
+      'Evite a rede de <strong class="text-fg-soft">convidados</strong>: muitos roteadores isolam os aparelhos dela (isolamento de clientes/AP).',
     tipFirewallHtml:
-      'Confira se o <strong class="text-zinc-200">Firewall do Windows</strong> permite o RokuDeck em redes privadas (passo 2).',
+      'Confira se o <strong class="text-fg-soft">Firewall do Windows</strong> permite o RokuDeck em redes privadas (passo 2).',
     findLater: "Você pode avançar mesmo assim e procurar de novo depois pelo botão de atualizar na barra lateral.",
     doneTitle: "Tudo pronto!",
     doneText: "Algumas dicas para aproveitar o RokuDeck:",
     tipShortcutsHtml:
-      'Use o teclado como controle remoto. O botão <strong class="text-zinc-200">Atalhos</strong>, acima das abas, mostra todas as teclas.',
+      'Use o teclado como controle remoto. O botão <strong class="text-fg-soft">Atalhos</strong>, acima das abas, mostra todas as teclas.',
     tipTrayHtml:
-      'Fechar a janela só esconde o RokuDeck na <strong class="text-zinc-200">bandeja</strong>, perto do relógio. Para encerrar, use “Sair” no menu do ícone.',
+      'Fechar a janela só esconde o RokuDeck na <strong class="text-fg-soft">bandeja</strong>, perto do relógio. Para encerrar, use “Sair” no menu do ícone.',
     tipSettingsHtml:
-      'Em <strong class="text-zinc-200">Configurações</strong> (engrenagem na barra lateral): atalhos globais, iniciar com o Windows, timer de desligar e controle parental.',
+      'Em <strong class="text-fg-soft">Configurações</strong> (engrenagem na barra lateral): atalhos globais, iniciar com o Windows, timer de desligar e controle parental.',
     reopenTitle: "Assistente de configuração",
     reopenDescription: "Reveja os passos para conectar o RokuDeck à TV e as dicas de uso.",
     reopenButton: "Rever assistente",
