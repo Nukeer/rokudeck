@@ -21,6 +21,8 @@ export interface Settings {
 
   language: LanguagePref;
 
+  notifications?: import("./notifications").NotificationsSettings; // [notifications]
+
   onboarding?: import("./onboarding.svelte").OnboardingSettings; // [onboarding]
 
   parental?: import("./parental.svelte").ParentalSettings; // [parental]

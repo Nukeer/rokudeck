@@ -8,6 +8,8 @@
   import Icon from "../Icon.svelte";
   import LanguageSection from "./LanguageSection.svelte";
 
+  import NotificationsSection from "./NotificationsSection.svelte"; // [notifications]
+
   import OnboardingSection from "./OnboardingSection.svelte"; // [onboarding]
 
   import ParentalSection from "./ParentalSection.svelte"; // [parental]
@@ -52,6 +54,8 @@
 
     <div class="min-h-0 flex-1 space-y-3 overflow-y-auto p-5">
       <LanguageSection />
+
+      <NotificationsSection /><!-- [notifications] -->
 
       <SleepTimerSection /><!-- [sleepTimer] -->
 

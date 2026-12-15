@@ -581,6 +581,10 @@ async function mockInvoke<T>(cmd: string, args: Record<string, unknown> = {}): P
       const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
       return `C:\\Users\\demo\\Downloads\\RokuDeck-logs-${stamp}.zip` as T;
     }
+    // [notifications]
+    case "send_test_notification":
+      console.info("[mock] send_test_notification");
+      return undefined as T;
     case "search_browse":
     case "launch_content":
     case "key_down":
@@ -651,6 +655,9 @@ export const logFrontend = (level: FrontendLogLevel, message: string) => run<voi
 export const openLogFolder = () => run<void>("open_log_folder");
 /** Zips the logs into the Downloads folder, reveals it in Explorer and returns its path. */
 export const exportLogs = () => run<string>("export_logs");
+
+// [notifications]
+export const sendTestNotification = () => run<void>("send_test_notification");
 
 /** Subscribes to a backend event (or to the dev mock's fake events). Returns an unlisten function. */
 export async function listenEvent<T>(event: string, cb: (payload: T) => void): Promise<() => void> {
