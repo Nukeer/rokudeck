@@ -69,6 +69,9 @@ pub struct Settings {
   // [diagnostics] logs detalhados.
   pub diagnostics: crate::diagnostics::DiagnosticsSettings,
 
+  // [history] histórico de uso.
+  pub history: crate::history::HistorySettings,
+
   /// Idioma da interface: "auto" | "pt-BR" | "en".
   pub language: LanguagePref,
 
@@ -98,6 +101,8 @@ impl Settings {
     // `language` já é validado pelo serde (enum).
 
     self.autostart.validate()?; // [autostart]
+
+    self.history.validate()?; // [history]
 
     self.macros.validate()?; // [macros]
     // [notifications]: só booleanos, nada a validar além do serde.
@@ -229,6 +234,8 @@ pub fn on_settings_changed(app: &AppHandle, old: &Settings, new: &Settings) {
   crate::autostart::on_settings_changed(app, &old.autostart, &new.autostart); // [autostart]
 
   crate::diagnostics::on_settings_changed(app, &old.diagnostics, &new.diagnostics); // [diagnostics]
+
+  crate::history::on_settings_changed(app, &old.history, &new.history); // [history]
 
   crate::macros::on_settings_changed(app, &old.macros, &new.macros); // [macros]
   crate::notifications::on_settings_changed(app, &old.notifications, &new.notifications); // [notifications]

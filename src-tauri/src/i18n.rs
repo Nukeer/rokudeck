@@ -111,6 +111,14 @@ pub enum Msg {
   DiagnosticsOpenFailed(String),
   DiagnosticsExportFailed(String),
 
+  // --- [history] histórico de uso: variantes aqui ---
+  /// (mínimo, máximo) de dias.
+  HistoryInvalidRetention(u32, u32),
+  HistoryInvalidDate(String),
+  HistorySaveFailed(String),
+  HistoryExportFailed(String),
+  HistoryUnavailable,
+
   // --- [macros] macros de teclas: variantes aqui ---
   MacrosDisabled,
   MacrosUnavailable,
@@ -439,6 +447,29 @@ Settings > System > Advanced system settings > Control by mobile apps and choose
         PtBr => format!("Falha ao exportar os logs: {e}"),
         En => format!("Failed to export logs: {e}"),
       },
+
+      // --- [history]: braços aqui ---
+      Msg::HistoryInvalidRetention(min, max) => match lang {
+        PtBr => format!("Histórico de uso: guarde de {min} a {max} dias"),
+        En => format!("Usage history: keep {min} to {max} days"),
+      },
+      Msg::HistoryInvalidDate(d) => match lang {
+        PtBr => format!("Histórico de uso: data inválida: {d}"),
+        En => format!("Usage history: invalid date: {d}"),
+      },
+      Msg::HistorySaveFailed(e) => match lang {
+        PtBr => format!("Falha ao salvar o histórico de uso: {e}"),
+        En => format!("Failed to save the usage history: {e}"),
+      },
+      Msg::HistoryExportFailed(e) => match lang {
+        PtBr => format!("Falha ao exportar o histórico de uso: {e}"),
+        En => format!("Failed to export the usage history: {e}"),
+      },
+      Msg::HistoryUnavailable => pick(
+        lang,
+        "Histórico de uso indisponível",
+        "Usage history unavailable",
+      ),
 
       // --- [macros]: braços aqui ---
       Msg::MacrosDisabled => pick(

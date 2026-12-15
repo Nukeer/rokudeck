@@ -62,6 +62,7 @@ The screenshots show the interface in Portuguese; the app is also available in E
 - **Portuguese or English**: in **Settings** (gear icon in the sidebar), choose the language of the interface, messages and tray menu. In **Automatic** mode (the default), the app follows the Windows language: Portuguese for any Portuguese variant and English for everything else. The change applies immediately, no restart needed.
 - **Key macros** (off by default; turn on in **Settings › Key macros**): sequences of steps — keys, text, open app, tune channel, wait and search — run with one click on the selected TV, with a configurable delay between steps, progress and a cancel button. In the **Macros** tab, build a macro step by step, or click **Record** and use RokuDeck's remote, apps, channels and text as usual: each command goes to the TV and becomes a step (long pauses become "Wait" steps); when you stop, the editor opens so you can name and tweak it. One macro per TV at a time; RokuDeck must stay open until it ends. A macro can also be **scheduled** (the "Run macro" schedule action) and bound to a **global shortcut** (in **Settings › Global shortcuts**, "Macros" list; it runs on the selected TV; deleting the macro removes its shortcut).
 - **Windows notifications** (off by default): in **Settings › Windows notifications**, alerts when a TV turns on or off (checked every 30 s; "turned off" only after two readings in a row, to ignore Wi-Fi drops, and nothing is reported when the app starts), when a new program starts on the tuned live TV channel (every minute), for the sleep timer (warning and firing) when parental control hits a limit, when a **schedule** fails (automatic runs only; "Also when it succeeds" option) and when a **macro started by a global shortcut** finishes (off by default). Each kind has its own switch, and there is a **Send test notification** button. Clicking the notification brings RokuDeck to the front (while the toast is on screen; not from the Action Center). Only works while the app is open (it can stay in the tray).
+- **Usage history** (off by default; turn it on in **Settings › Usage history**): records how long each app is open on each TV (the home screen and the screensaver do not count, nor does a TV with its screen off) and how much of that time was playing. The **Usage** tab shows, for the last 7 or 30 days or a calendar month, total time, daily average, top app, a stacked bar chart per day (tooltip on hover or focus, plus **Show as table**) and the app ranking, filterable by TV. You can choose how many days to keep (30 to 365), **Export CSV** (saved to Downloads) and **Delete history**. The data stays on this PC only (`usage_history.json`) and is never sent to the internet; time is only recorded while RokuDeck is open (it can stay in the tray).
 - **Automatic updates**: on startup the app checks GitHub for a new version in the background and shows an unobtrusive notice with **Update** / **Later**. In **Settings › Updates** you can turn off the startup check, see the current version, **Check now** and **Download and install** with a progress bar. The package signature is verified before installing and the app restarts by itself.
 
 ## Limitations
@@ -189,6 +190,7 @@ flowchart LR
 - **Known devices** (name, model, last IP and MACs) are stored in `known_devices.json` in the app data folder, to show TVs that are off and wake them with Wake-on-LAN.
 - **Settings** (for now, the language) are stored in `settings.json` in the same folder. The backend is the source of truth: the frontend reads them with `get_settings`, changes them with `update_settings` (a JSON *patch* that is merged and validated) and follows the `settings-changed` event. The texts live in `src/lib/i18n/` (frontend) and `src-tauri/src/i18n.rs` (error messages and tray).
 - Active **sleep timers** are stored in `sleep_timers.json` and come back when the app reopens (a timer that runs out while the app is closed is not fired afterwards; the interface tells you once). **Parental control usage** is stored in `parental_usage.json`, also saved when the app exits (Quit, Windows shutdown or sign-out).
+- The **usage history** is stored in `usage_history.json` (day → TV → app → seconds and playing seconds), saved at most every ~60 s and when the app exits; days past the chosen retention are deleted.
 - Favorites and the last TV used are kept in the WebView `localStorage`.
 
 ### Project structure
@@ -221,6 +223,7 @@ rokudeck/
 │   │   ├── known.rs        # known devices (known_devices.json)
 │   │   ├── macros.rs       # key macros (validation and execution)
 │   │   ├── schedules.rs    # schedules (turn on/off, open an app/channel at set times)
+│   │   ├── history.rs      # usage history (time per day, TV and app; CSV)
 │   │   └── wol.rs          # Wake-on-LAN
 │   ├── icons/
 │   └── tauri.conf.json
@@ -232,6 +235,7 @@ rokudeck/
 - TV control stays entirely on the **local network**: the app has no account and no telemetry. The only external connection is the update check on GitHub (`latest.json` and, when updating, the installer), which can be turned off in **Settings › Updates**. The downloaded installer's signature is verified with the public key embedded in the app before installing.
 - The backend **validates everything that comes from the interface** before building a URL: the IP must be a valid IPv4, keys come from a closed list, app IDs, channels, media types and `contentId` have restricted format and length, and search terms are encoded. This way the interface cannot make the app access arbitrary addresses.
 - The MAC addresses used for Wake-on-LAN stay in the backend and in the local `known_devices.json` file.
+- The **usage history** (off by default) lives only in the local `usage_history.json` file and never leaves the PC; the CSV is only created when you click **Export CSV**.
 
 ## Legal notice
 

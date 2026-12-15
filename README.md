@@ -60,6 +60,7 @@ RokuDeck é um app de desktop para Windows que encontra sozinho os dispositivos 
 - **Português ou inglês**: em **Configurações** (ícone de engrenagem na barra lateral), escolha o idioma da interface, das mensagens e do menu da bandeja. No modo **Automático** (padrão), o app segue o idioma do Windows: português para qualquer variante de português e inglês para os demais. A troca vale na hora, sem reiniciar.
 - **Macros de teclas** (desligadas por padrão; ative em **Configurações › Macros de teclas**): sequências de passos — teclas, texto, abrir app, sintonizar canal, esperar e buscar — executadas com um clique na TV selecionada, com intervalo configurável entre os passos, progresso e botão de cancelar. Na aba **Macros**, crie uma macro passo a passo ou clique em **Gravar** e use o controle, os apps, os canais e o texto do RokuDeck normalmente: cada comando vai para a TV e vira um passo (as pausas longas viram passos "Esperar"); ao parar, o editor abre para dar nome e ajustar. Uma macro por TV de cada vez; o RokuDeck precisa ficar aberto até o fim. Também dá para **agendar** uma macro (ação "Executar macro" nos agendamentos) e ligá-la a um **atalho global** (em **Configurações › Atalhos globais**, lista "Macros"; roda na TV selecionada; excluir a macro remove o atalho).
 - **Notificações do Windows** (desligadas por padrão): em **Configurações › Notificações do Windows**, avisos quando uma TV liga ou desliga (conferido a cada 30 s; "desligou" só após duas leituras seguidas, para ignorar quedas do Wi-Fi, e nada é avisado na abertura do app), quando começa outro programa no canal sintonizado da TV ao vivo (a cada minuto), do timer de desligar (aviso e disparo) quando o controle parental atinge um limite, quando um **agendamento** falha (só as execuções automáticas; opção "Também quando der certo") e quando termina uma **macro iniciada por atalho global** (desligado por padrão). Cada tipo tem o seu interruptor, e há um botão **Enviar notificação de teste**. Clicar na notificação traz o RokuDeck para a frente (enquanto o aviso está na tela; não a partir da Central de Ações). Só funciona com o app aberto (pode ficar na bandeja).
+- **Histórico de uso** (desligado por padrão; ative em **Configurações › Histórico de uso**): registra quanto tempo cada app fica aberto em cada TV (a tela inicial e o protetor de tela não contam; TV com a tela apagada também não) e quanto desse tempo estava reproduzindo. A aba **Uso** mostra, para os últimos 7 ou 30 dias ou um mês, o tempo total, a média por dia, o app mais usado, um gráfico de barras empilhadas por dia (com dica ao passar o mouse ou focar e a opção **Ver como tabela**) e o ranking dos apps, filtrando por TV. Dá para escolher por quantos dias guardar (30 a 365), **Exportar CSV** (salvo em Downloads) e **Apagar histórico**. Os dados ficam só neste PC (`usage_history.json`) e nunca são enviados para a internet; o tempo só é registrado com o RokuDeck aberto (pode ficar na bandeja).
 - **Atualização automática**: ao abrir, o app verifica (em segundo plano) se há versão nova no GitHub e mostra um aviso discreto com **Atualizar** / **Depois**. Em **Configurações › Atualizações** dá para desligar a verificação ao abrir, ver a versão atual, **Verificar agora** e **Baixar e instalar** com barra de progresso. A assinatura do pacote é conferida antes de instalar e o app reinicia sozinho.
 
 ## Limitações
@@ -187,6 +188,7 @@ flowchart LR
 - Os **dispositivos conhecidos** (nome, modelo, último IP e MACs) ficam em `known_devices.json` na pasta de dados do app, para mostrar TVs desligadas e acordá-las por Wake-on-LAN.
 - As **configurações** (por enquanto, o idioma) ficam em `settings.json` na mesma pasta. O backend é a fonte da verdade: o frontend lê com `get_settings`, altera com `update_settings` (um *patch* JSON mesclado e validado) e acompanha o evento `settings-changed`. Os textos estão em `src/lib/i18n/` (frontend) e `src-tauri/src/i18n.rs` (mensagens de erro e bandeja).
 - Os **timers de desligar** ativos ficam em `sleep_timers.json` e voltam ao reabrir o app (um timer que vence com o app fechado não é disparado depois; a interface avisa uma vez). O **uso do controle parental** fica em `parental_usage.json`, gravado também ao encerrar o app (Sair, desligamento ou saída do Windows).
+- O **histórico de uso** fica em `usage_history.json` (dia → TV → app → segundos e segundos reproduzindo), gravado no máximo a cada ~60 s e ao encerrar o app; dias além do prazo escolhido são apagados.
 - Favoritos e a última TV usada ficam no `localStorage` do WebView.
 
 ### Estrutura do projeto
@@ -219,6 +221,7 @@ rokudeck/
 │   │   ├── known.rs        # dispositivos conhecidos (known_devices.json)
 │   │   ├── macros.rs       # macros de teclas (validação e execução)
 │   │   ├── schedules.rs    # agendamentos (ligar, desligar, abrir app/canal em horários)
+│   │   ├── history.rs      # histórico de uso (tempo por dia, TV e app; CSV)
 │   │   └── wol.rs          # Wake-on-LAN
 │   ├── icons/
 │   └── tauri.conf.json
@@ -230,6 +233,7 @@ rokudeck/
 - O controle das TVs fica todo na **rede local**: o app não tem conta nem telemetria. A única conexão externa é a verificação de atualizações no GitHub (`latest.json` e, ao atualizar, o instalador), que pode ser desligada em **Configurações › Atualizações**. A assinatura do instalador baixado é verificada com a chave pública embutida no app antes de instalar.
 - O backend **valida tudo que vem da interface** antes de montar uma URL: o IP precisa ser um IPv4 válido, as teclas vêm de uma lista fechada, IDs de app, canais, tipos de mídia e `contentId` têm formato e tamanho restritos, e textos de busca são codificados. Assim a interface não consegue fazer o app acessar endereços arbitrários.
 - Os endereços MAC usados no Wake-on-LAN ficam só no backend e no arquivo local `known_devices.json`.
+- O **histórico de uso** (desligado por padrão) fica só no arquivo local `usage_history.json` e nunca sai do PC; o CSV só é gerado quando você clica em **Exportar CSV**.
 
 ## Aviso legal
 
