@@ -72,7 +72,7 @@
       disabled={busy}
       aria-label={t("deviceNames.aliasLabel", { name: original })}
       placeholder={t("deviceNames.aliasPlaceholder")}
-      class="min-w-0 flex-1 rounded-lg border border-accent/60 bg-surface-0 px-2 text-fg focus:outline-none {size === 'lg'
+      class="min-w-0 flex-1 rounded-lg border border-accent/60 bg-surface-0 px-2 text-fg {size === 'lg'
         ? 'py-1 text-lg font-semibold'
         : 'py-0.5 text-sm'}"
     />

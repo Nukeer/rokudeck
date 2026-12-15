@@ -6,7 +6,8 @@
  * never the raw zinc/violet palette, so the light theme is just another set of values.
  *
  * The dark values are exactly the Tailwind colors the UI used before (zinc/violet/...),
- * so the dark theme looks identical. `data-theme` on <html> is set before the first paint
+ * so the dark theme looks identical; the only exception is --fg-subtle, made lighter for
+ * contrast (#17). `data-theme` on <html> is set before the first paint
  * by the inline script in index.html and kept in sync by src/lib/theme.svelte.ts.
  * Contrast of the main pairs: `node scripts/check-contrast.mjs`.
  */
@@ -26,6 +27,8 @@
   --line: var(--color-zinc-800);
   --line-strong: var(--color-zinc-700);
   --line-stronger: var(--color-zinc-600);
+  /* Off state of switches. */
+  --control-off: var(--color-zinc-700);
 
   /* Text, from the most to the least emphasized. */
   --fg-strong: var(--color-zinc-50);
@@ -33,7 +36,8 @@
   --fg-soft: var(--color-zinc-200);
   --fg-secondary: var(--color-zinc-300);
   --fg-muted: var(--color-zinc-400);
-  --fg-subtle: var(--color-zinc-500);
+  /* [a11y] Lighter than zinc-500 (#17): 4.5:1 on surface-0/1/2 (zinc-500 only reached 3.1-4.1). */
+  --fg-subtle: oklch(65% 0.016 286);
   --fg-faint: var(--color-zinc-600);
   --on-accent: var(--color-white);
 
@@ -106,6 +110,7 @@
   /* Input/button outlines: >= 3:1 against white and surface-0. */
   --line-strong: oklch(60% 0.016 286);
   --line-stronger: var(--color-zinc-500);
+  --control-off: oklch(60% 0.016 286);
 
   --fg-strong: var(--color-zinc-950);
   --fg: var(--color-zinc-900);
@@ -121,8 +126,8 @@
   --accent-strong: var(--color-violet-700);
   --accent-soft: var(--color-violet-500);
   --accent-deep: var(--color-violet-100);
-  --accent-fg: var(--color-violet-700);
-  --accent-fg-strong: var(--color-violet-800);
+  --accent-fg: var(--color-violet-800); /* 4.5:1 also on accent tints (bg-accent/20) */
+  --accent-fg-strong: var(--color-violet-900);
   --accent-icon: var(--color-violet-600);
   --focus: var(--color-violet-600);
 
@@ -131,9 +136,9 @@
   --danger-deep: var(--color-red-50);
   --danger-line: var(--color-red-200);
   --danger-line-strong: var(--color-red-300);
-  --danger-fg: var(--color-red-700);
-  --danger-fg-strong: var(--color-red-800);
-  --danger-fg-strongest: var(--color-red-900);
+  --danger-fg: var(--color-red-800); /* 4.5:1 also on danger tints (bg-danger/20) */
+  --danger-fg-strong: var(--color-red-900);
+  --danger-fg-strongest: var(--color-red-950);
   --danger-fg-muted: var(--color-red-700);
 
   --warn: var(--color-amber-500);
@@ -180,6 +185,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-line-stronger: var(--line-stronger);
+  --color-control-off: var(--control-off);
   --color-fg-strong: var(--fg-strong);
   --color-fg: var(--fg);
   --color-fg-soft: var(--fg-soft);
@@ -221,4 +227,27 @@
   --color-info-fg: var(--info-fg);
   --color-info-fg-strong: var(--info-fg-strong);
   --color-info-fg-stronger: var(--info-fg-stronger);
+}
+
+/*
+ * [a11y] (#17) Visible keyboard focus everywhere: a 2px ring in the focus token. Components may
+ * restyle it (e.g. an inset offset inside scrolling rows) but never remove it.
+ */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
+
+/* [a11y] Respect "reduce motion": no spinners, pings, pulses or slides; state stays readable. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

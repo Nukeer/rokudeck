@@ -85,7 +85,7 @@
   }
 
   const inputClass =
-    "w-full min-w-0 rounded-lg border border-line-strong bg-surface-0 px-2.5 py-1.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none";
+    "w-full min-w-0 rounded-lg border border-line-strong bg-surface-0 px-2.5 py-1.5 text-sm text-fg placeholder:text-fg-subtle focus:border-accent";
   const iconBtn =
     "flex size-7 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-2 hover:text-fg disabled:pointer-events-none disabled:opacity-30";
 </script>

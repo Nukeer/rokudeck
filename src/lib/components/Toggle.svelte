@@ -23,9 +23,9 @@
   aria-label={label}
   title={label}
   {disabled}
-  class="relative h-5 w-9 shrink-0 rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:outline-none disabled:opacity-40 {checked
+  class="relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-40 {checked
     ? 'bg-accent-strong'
-    : 'bg-surface-3'} {klass}"
+    : 'bg-control-off'} {klass}"
   onclick={() => onchange(!checked)}
 >
   <span class="absolute top-0.5 left-0.5 size-4 rounded-full bg-white transition-transform {checked ? 'translate-x-4' : ''}"></span>

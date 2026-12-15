@@ -238,7 +238,7 @@
   );
 
   const field =
-    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none disabled:opacity-50";
+    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent disabled:opacity-50";
 </script>
 
 <SettingsSection
@@ -291,7 +291,7 @@
               placeholder={t("schedules.namePlaceholder")}
               aria-label={t("schedules.name")}
               onchange={(e) => onName(rule, e.currentTarget)}
-              class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-fg placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface-0 focus:outline-none"
+              class="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-1.5 py-1 text-sm font-medium text-fg placeholder:text-fg-subtle hover:border-line-strong focus:border-accent focus:bg-surface-0"
             />
             <button
               class="flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-secondary hover:bg-surface-3 hover:text-fg-strong disabled:opacity-60"

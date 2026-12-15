@@ -27,7 +27,7 @@
         role="switch"
         aria-checked={remote.typingMode}
         aria-label={t("textInput.typingMode")}
-        class="relative h-5 w-9 rounded-full transition-colors {remote.typingMode ? 'bg-accent-strong' : 'bg-surface-3'}"
+        class="relative h-5 w-9 rounded-full transition-colors {remote.typingMode ? 'bg-accent-strong' : 'bg-control-off'}"
         onclick={(e) => {
           remote.typingMode = !remote.typingMode;
           (e.currentTarget as HTMLButtonElement).blur();
@@ -50,7 +50,7 @@
       <input
         bind:value={text}
         placeholder={t("textInput.placeholder")}
-        class="min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none"
+        class="min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent"
         disabled={!remote.selected}
       />
       <button

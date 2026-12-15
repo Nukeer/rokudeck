@@ -29,7 +29,7 @@
   $effect(() => integrationsStatus.init());
 
   const field =
-    "rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none";
+    "rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg placeholder:text-fg-subtle focus:border-accent";
   const input = `w-full ${field}`;
   const btn =
     "inline-flex items-center gap-2 rounded-xl border border-line-strong px-3 py-1.5 text-sm text-fg-soft hover:bg-surface-2 disabled:opacity-50";

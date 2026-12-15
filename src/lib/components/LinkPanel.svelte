@@ -77,7 +77,7 @@
   }
 
   const inputClass =
-    "min-w-0 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none";
+    "min-w-0 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent";
 </script>
 
 <section class="rounded-2xl border border-line bg-surface-1/70 p-4">
@@ -120,7 +120,7 @@
 <section class="rounded-2xl border border-line bg-surface-1/70 p-4">
   <div class="mb-3 flex items-center justify-between">
     <h3 class="text-xs font-semibold tracking-wider text-fg-muted uppercase">
-      {t("favorites.title")} {#if favorites.items.length}<span class="text-fg-faint">({favorites.items.length})</span>{/if}
+      {t("favorites.title")} {#if favorites.items.length}<span class="text-fg-subtle">({favorites.items.length})</span>{/if}
     </h3>
     <button
       class="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-fg-muted hover:bg-surface-2 hover:text-fg"

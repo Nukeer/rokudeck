@@ -100,7 +100,7 @@
   }
 
   const selectClass =
-    "rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg focus:border-accent focus:outline-none";
+    "rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg focus:border-accent";
   const color = (slot: number) => (slot < 0 ? "var(--usage-other)" : `var(--usage-series-${slot + 1})`);
 </script>
 

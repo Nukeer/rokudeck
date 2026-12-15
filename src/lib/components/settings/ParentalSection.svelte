@@ -147,9 +147,9 @@
 
   const hours = Array.from({ length: 24 }, (_, h) => h);
   const selectClass =
-    "w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
+    "w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent";
   const smallSelect =
-    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none disabled:opacity-50";
+    "w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent disabled:opacity-50";
 </script>
 
 <SettingsSection
@@ -242,7 +242,7 @@
             max={PARENTAL_MAX_MINUTES}
             step="1"
             bind:value={draftMinutes}
-            class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent focus:outline-none"
+            class="w-full rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg focus:border-accent"
           />
         </label>
       </div>
@@ -284,7 +284,7 @@
               value={rule.dailyMinutes}
               aria-label={t("parental.minutes")}
               onchange={(e) => onMinutes(rule, e.currentTarget)}
-              class="w-16 rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-right text-xs text-fg tabular-nums focus:border-accent focus:outline-none"
+              class="w-16 rounded-lg border border-line-strong bg-surface-0 px-2 py-1 text-right text-xs text-fg tabular-nums focus:border-accent"
             />
             {t("parental.perDay")}
           </label>

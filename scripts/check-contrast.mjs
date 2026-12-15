@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // [theme] WCAG contrast of the design tokens in src/app.css, for both themes (#18/#17).
-// Usage: node scripts/check-contrast.mjs   (exit code 1 if a required pair fails)
+// Usage: node scripts/check-contrast.mjs   (exit code 1 if a required pair fails in either theme)
 // Resolves var(--color-*) from Tailwind's theme.css, converts oklch/hex to sRGB and prints the
 // ratio of each text/UI pair against the surfaces it is used on.
 import { readFileSync } from "node:fs";
@@ -76,6 +76,7 @@ const pairs = [
   ["focus", "surface-1", UI],
   ["focus", "surface-2", UI],
   ["accent", "surface-1", UI],
+  ["control-off", "surface-1", 0],
   ["line-strong", "surface-0", 0],
   ["line-strong", "surface-1", 0],
   ["line", "surface-1", 0],
@@ -87,9 +88,8 @@ for (const [name, scope] of Object.entries(themes)) {
   for (const [fg, bg, min] of pairs) {
     const r = ratio(parseColor(`var(--${fg})`, scope), parseColor(`var(--${bg})`, scope));
     const ok = min === 0 || r >= min;
-    // The dark theme keeps the original look (#18): its failures are reported, not enforced.
-    if (!ok && name === "light") failed++;
-    const tag = min === 0 ? "info" : ok ? "ok" : name === "light" ? "FAIL" : "below";
+    if (!ok) failed++;
+    const tag = min === 0 ? "info" : ok ? "ok" : "FAIL";
     console.log(`  ${fg.padEnd(20)} on ${bg.padEnd(14)} ${r.toFixed(2).padStart(5)}:1  ${min ? `(>= ${min})` : ""} ${tag}`);
   }
 }

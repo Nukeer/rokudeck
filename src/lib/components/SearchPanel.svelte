@@ -39,7 +39,7 @@
       <input
         bind:value={keyword}
         placeholder={t("search.placeholder")}
-        class="min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none"
+        class="min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus:border-accent"
         disabled={!remote.selected}
       />
       <button
@@ -55,7 +55,7 @@
         {t("search.openIn")}
         <select
           bind:value={providerId}
-          class="max-w-48 min-w-0 rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg-soft focus:border-accent focus:outline-none"
+          class="max-w-48 min-w-0 rounded-lg border border-line-strong bg-surface-0 px-2 py-1.5 text-xs text-fg-soft focus:border-accent"
           disabled={!remote.selected}
         >
           <option value="">{t("search.allApps")}</option>

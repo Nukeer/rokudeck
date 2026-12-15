@@ -83,7 +83,7 @@
     }
   }
 
-  const btn = "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:outline-none";
+  const btn = "inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-medium";
   const primary = `${btn} bg-accent-strong text-on-accent hover:bg-accent`;
   const secondary = `${btn} text-fg-secondary hover:bg-surface-2 hover:text-fg`;
 </script>
@@ -253,7 +253,7 @@
         <div class="flex items-center gap-1.5">
           {#each steps as s, i (i)}
             <button
-              class="h-2 rounded-full transition-all focus-visible:ring-2 focus-visible:ring-focus/70 focus-visible:outline-none {i === onboarding.step
+              class="h-2 rounded-full transition-all {i === onboarding.step
                 ? 'w-5 bg-accent'
                 : 'w-2 bg-surface-3 hover:bg-surface-4'}"
               aria-label={t("onboarding.goToStep", { step: i + 1 })}

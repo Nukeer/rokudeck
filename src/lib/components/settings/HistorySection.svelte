@@ -76,7 +76,7 @@
     <label class="flex items-center justify-between gap-3">
       <span class="text-fg-soft">{t("history.retention")}</span>
       <select
-        class="rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg focus:border-accent focus:outline-none"
+        class="rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg focus:border-accent"
         value={cfg.retentionDays}
         onchange={(e) => void updateHistorySettings({ retentionDays: Number(e.currentTarget.value) })}
       >

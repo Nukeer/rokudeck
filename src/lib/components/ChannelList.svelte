@@ -33,7 +33,7 @@
 <section class="flex min-h-[220px] flex-1 flex-col rounded-2xl border border-line bg-surface-1/70">
   <div class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-3 pb-3">
     <h3 class="text-xs font-semibold tracking-wider text-fg-muted uppercase">
-      {t("channels.title")} {#if ready && remote.channels.length}<span class="text-fg-faint">({visible.length})</span>{/if}
+      {t("channels.title")} {#if ready && remote.channels.length}<span class="text-fg-subtle">({visible.length})</span>{/if}
     </h3>
     <div class="ml-auto flex items-center gap-3">
       {#if hiddenCount > 0}
@@ -55,7 +55,7 @@
     <input
       bind:value={filter}
       placeholder={t("channels.filter")}
-      class="w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg placeholder:text-fg-faint focus:border-accent focus:outline-none"
+      class="w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-1.5 text-sm text-fg placeholder:text-fg-subtle focus:border-accent"
     />
   </div>
 

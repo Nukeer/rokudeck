@@ -15,7 +15,7 @@
   ];
 
   const selectClass =
-    "w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none";
+    "w-full rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent";
 </script>
 
 <SettingsSection

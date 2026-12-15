@@ -13,7 +13,7 @@
     value={settings.value.language}
     {onchange}
     aria-label={t("settings.languageTitle")}
-    class="w-full max-w-sm rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent focus:outline-none"
+    class="w-full max-w-sm rounded-xl border border-line-strong bg-surface-0 px-3 py-2 text-sm text-fg focus:border-accent"
   >
     <option value="auto">{t("settings.languageAuto", { lang: LANGUAGE_NAMES[settings.systemLanguage] })}</option>
     {#each LANGS as lang (lang)}
