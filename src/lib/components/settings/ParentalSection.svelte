@@ -269,7 +269,7 @@
     <p class="mt-2 text-xs text-fg-subtle">{t("parental.noRules")}</p>
   {:else}
     <ul class="mt-2 space-y-1.5">
-      {#each cfg.rules as rule (rule.id)}
+      {#each cfg.rules as rule, i (rule.id || `idx-${i}`)}
         <li class="flex items-center gap-2 rounded-xl bg-surface-2/50 px-3 py-2 {rule.enabled ? '' : 'opacity-60'}">
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm text-fg">{rule.appName || rule.appId}</p>

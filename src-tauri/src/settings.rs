@@ -160,6 +160,25 @@ impl Settings {
     Ok(())
   }
 
+  /// Garante ids não vazios e únicos nas listas editadas pela interface
+  /// (regras de controle parental, agendamentos e macros). `settings.json`
+  /// antigos ou editados à mão podem ter itens sem `id`, o que quebraria as
+  /// listas da interface e faria toda alteração ser recusada pela validação.
+  /// O primeiro item com um id o mantém; os demais (vazios ou repetidos)
+  /// ganham um id novo. Retorna se algo mudou.
+  pub fn normalize_ids(&mut self) -> bool {
+    let parental = fill_ids(
+      self.parental.rules.iter_mut().map(|r| &mut r.id),
+      "parental-",
+    );
+    let schedules = fill_ids(
+      self.schedules.rules.iter_mut().map(|r| &mut r.id),
+      "schedule-",
+    );
+    let macros = fill_ids(self.macros.items.iter_mut().map(|m| &mut m.id), "macro-");
+    parental || schedules || macros
+  }
+
   /// Idioma efetivo: o escolhido, ou o do sistema quando "auto".
   pub fn lang(&self) -> Lang {
     match self.language {
@@ -175,6 +194,35 @@ pub fn system_lang() -> Lang {
   sys_locale::get_locale()
     .map(|l| Lang::from_code(&l))
     .unwrap_or(Lang::En)
+}
+
+/// Troca ids vazios ou repetidos por `<prefixo><n>` ainda não usados.
+fn fill_ids<'a>(ids: impl Iterator<Item = &'a mut String>, prefix: &str) -> bool {
+  let mut ids: Vec<&mut String> = ids.collect();
+  let taken: std::collections::HashSet<String> = ids
+    .iter()
+    .filter(|id| !id.is_empty())
+    .map(|id| id.to_string())
+    .collect();
+  let mut seen = std::collections::HashSet::new();
+  let mut next = 0u32;
+  let mut changed = false;
+  for id in ids.iter_mut() {
+    if !id.is_empty() && seen.insert(id.to_string()) {
+      continue;
+    }
+    let fresh = loop {
+      next += 1;
+      let candidate = format!("{prefix}{next}");
+      if !taken.contains(&candidate) && !seen.contains(&candidate) {
+        break candidate;
+      }
+    };
+    seen.insert(fresh.clone());
+    **id = fresh;
+    changed = true;
+  }
+  changed
 }
 
 /// Mescla `patch` em `base` (JSON Merge Patch, RFC 7396): objetos são
@@ -249,12 +297,17 @@ fn load(app: &AppHandle) -> Settings {
 }
 
 /// Lê `settings.json`. Campos desconhecidos são ignorados e faltantes usam o
-/// padrão; um arquivo inválido vira as configurações padrão.
+/// padrão; um arquivo inválido vira as configurações padrão. Ids faltantes ou
+/// repetidos são corrigidos ([`Settings::normalize_ids`]).
 fn parse(text: &str) -> Settings {
-  serde_json::from_str(text).unwrap_or_else(|e| {
+  let mut settings: Settings = serde_json::from_str(text).unwrap_or_else(|e| {
     log::warn!("settings.json inválido, usando o padrão: {e}");
     Settings::default()
-  })
+  });
+  if settings.normalize_ids() {
+    log::warn!("settings.json: itens sem id ou com id repetido receberam um id novo");
+  }
+  settings
 }
 
 fn save(app: &AppHandle, settings: &Settings) -> Result<(), Msg> {
@@ -366,6 +419,36 @@ mod tests {
     assert_eq!(parse(r#"{"language":"en"}"#).language, LanguagePref::En);
     // JSON quebrado não derruba o app.
     assert_eq!(parse("{not json"), Settings::default());
+  }
+
+  #[test]
+  fn assigns_missing_and_duplicate_ids_on_load() {
+    let s = parse(
+      r#"{
+        "parental": { "rules": [
+          { "appId": "12", "dailyMinutes": 30 },
+          { "id": "a", "appId": "13", "dailyMinutes": 30 },
+          { "appId": "14", "dailyMinutes": 30 }
+        ] },
+        "schedules": { "rules": [
+          { "id": "x", "time": "07:00" },
+          { "id": "x", "time": "08:00" },
+          { "id": "schedule-1", "time": "09:00" }
+        ] },
+        "macros": { "items": [ { "name": "Sem id", "steps": [] } ] }
+      }"#,
+    );
+    let parental: Vec<&str> = s.parental.rules.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(parental, ["parental-1", "a", "parental-2"]);
+    let schedules: Vec<&str> = s.schedules.rules.iter().map(|r| r.id.as_str()).collect();
+    assert_eq!(schedules, ["x", "schedule-2", "schedule-1"]);
+    assert_eq!(s.macros.items[0].id, "macro-1");
+    assert!(s.parental.validate().is_ok());
+    assert!(s.schedules.validate().is_ok());
+    // Já normalizado: nada muda.
+    let mut again = s.clone();
+    assert!(!again.normalize_ids());
+    assert_eq!(again, s);
   }
 
   #[test]

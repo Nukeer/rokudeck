@@ -276,7 +276,7 @@
     <p class="mt-2 text-xs text-fg-subtle">{t("schedules.noRules")}</p>
   {:else}
     <ul class="mt-2 space-y-2">
-      {#each cfg.rules as rule (rule.id)}
+      {#each cfg.rules as rule, i (rule.id || `idx-${i}`)}
         {@const tv = isTv(rule.serial)}
         {@const apps = appsFor(rule.serial)}
         {@const channels = channelsFor(rule.serial)}
@@ -394,7 +394,7 @@
                   {#if !macroCfg.items.some((m) => m.id === action.macroId)}
                     <option value={action.macroId}>{action.macroName || action.macroId}</option>
                   {/if}
-                  {#each macroCfg.items as m (m.id)}
+                  {#each macroCfg.items as m, mi (m.id || `idx-${mi}`)}
                     <option value={m.id}>{m.name}</option>
                   {/each}
                 </select>
