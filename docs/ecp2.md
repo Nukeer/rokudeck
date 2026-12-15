@@ -2,9 +2,11 @@
 
 O RokuDeck normalmente descobre o que a TV está fazendo **perguntando** (polling HTTP do ECP
 clássico: `query/active-app`, `query/media-player`, `query/device-info`), a cada segundo para o
-dispositivo selecionado. Com **Configurações → Tempo real (ECP-2)** ligado, ele também abre uma
+dispositivo selecionado. Com **Configurações › Tempo real (ECP-2)** ligado, ele também abre uma
 conexão WebSocket com cada dispositivo conhecido e **recebe** da TV, na hora, as mudanças de app,
 reprodução e energia. É experimental e vem desligado.
+
+Como ligar e o que aparece na interface: [guia de uso](guia.md#tempo-real-ecp-2) ([English](guide.md#real-time-ecp-2)).
 
 ## O que é o ECP-2
 

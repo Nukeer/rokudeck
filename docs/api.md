@@ -13,7 +13,8 @@ As duas só funcionam com o RokuDeck aberto (pode ficar na bandeja) e usam as
 mesmas regras do app: teclas de uma lista fechada, ids de app e de macro com
 formato restrito e só TVs que o RokuDeck já conhece (já encontradas na rede).
 
-English summary: [below](#english).
+Onde ficam as opções na interface: [guia de uso](guia.md#api-local-http-e-mqtt--home-assistant).
+English summary: [below](#english) (see also the [user guide](guide.md#local-api-http-and-mqtt--home-assistant)).
 
 ## API local
 
