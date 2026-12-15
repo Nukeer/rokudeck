@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.12.0.schema.json
+
+PackageIdentifier: Nukeer.RokuDeck
+PackageVersion: 0.5.0
+PackageLocale: en-US
+Publisher: Nukeer
+PublisherUrl: https://github.com/Nukeer
+PublisherSupportUrl: https://github.com/Nukeer/rokudeck/issues
+Author: Nukeer
+PackageName: RokuDeck
+PackageUrl: https://github.com/Nukeer/rokudeck
+License: MIT
+LicenseUrl: https://github.com/Nukeer/rokudeck/blob/main/LICENSE
+ShortDescription: Monitor and control the Roku TVs and players on your local network, right from your PC.
+Description: |-
+  RokuDeck is a Windows desktop app that finds the Roku devices on your network by itself,
+  shows what each one is playing and offers a full remote control with keyboard support,
+  search, YouTube links and over-the-air TV channels.
+Moniker: rokudeck
+Tags:
+- remote-control
+- roku
+- roku-tv
+- streaming
+- tv
+- wake-on-lan
+ReleaseNotesUrl: https://github.com/Nukeer/rokudeck/releases/tag/v0.5.0
+ManifestType: defaultLocale
+ManifestVersion: 1.12.0

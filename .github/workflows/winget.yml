@@ -1,0 +1,52 @@
+name: WinGet
+
+# Publica cada release no Windows Package Manager (issue #16) — veja docs/winget.md.
+# Fica DESLIGADO até o mantenedor criar o secret WINGET_TOKEN: sem ele o job só
+# registra um aviso e termina com sucesso.
+# Pré-requisito: o pacote Nukeer.RokuDeck já precisa existir no microsoft/winget-pkgs
+# (a primeira submissão é manual, com os manifestos de packaging/winget/).
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag do release a publicar (ex.: v0.4.0)'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: winget-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Enviar atualização ao winget-pkgs
+    runs-on: windows-latest
+    # Pré-releases não vão para o winget.
+    if: ${{ github.event_name == 'workflow_dispatch' || !github.event.release.prerelease }}
+    env:
+      WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+    steps:
+      - name: WINGET_TOKEN ausente — nada a fazer
+        if: env.WINGET_TOKEN == ''
+        shell: pwsh
+        run: |
+          "::notice title=WinGet::Secret WINGET_TOKEN não configurado; envio ao winget pulado. Veja docs/winget.md."
+
+      - name: Publicar no winget
+        if: env.WINGET_TOKEN != ''
+        # v2 (fixado por SHA)
+        uses: vedantmgoyal9/winget-releaser@b7370d4d152efdce803a26cc6ca9eee58cb2ad54
+        with:
+          identifier: Nukeer.RokuDeck
+          # Só o instalador NSIS; o executável avulso e o .sig ficam de fora.
+          installers-regex: '_x64-setup\.exe$'
+          release-tag: ${{ github.event.release.tag_name || inputs.tag }}
+          release-notes-url: https://github.com/${{ github.repository }}/releases/tag/${{ github.event.release.tag_name || inputs.tag }}
+          max-versions-to-keep: 0
+          # PAT clássico com escopo public_repo, do usuário dono do fork de winget-pkgs.
+          token: ${{ secrets.WINGET_TOKEN }}
