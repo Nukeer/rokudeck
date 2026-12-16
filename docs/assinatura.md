@@ -106,25 +106,14 @@ continuam mascaradas no log.
    - o app não envia dados a terceiros (só fala com as TVs na rede local e com o GitHub para
      verificar atualizações), o que deve constar na política de privacidade/assinatura;
    - desinstalação disponível (o instalador NSIS registra o desinstalador): ok.
-2. Adicionar ao README (e à página de download, que são os releases) uma seção
-   **"Code signing policy"** com: a frase de que a assinatura é fornecida pelo SignPath.io com
-   certificado da SignPath Foundation; os papéis da equipe (Authors, Reviewers, Approvers) e
-   quem ocupa cada um; e a política de privacidade. Sugestão de texto:
-
-   > ## Code signing policy
-   >
-   > Free code signing provided by [SignPath.io](https://about.signpath.io),
-   > certificate by [SignPath Foundation](https://signpath.org).
-   >
-   > - Committers and reviewers: [Nukeer](https://github.com/Nukeer)
-   > - Approvers: [Nukeer](https://github.com/Nukeer)
-   >
-   > Privacy policy: this program will not transfer any information to other networked
-   > systems unless specifically requested by the user or the person installing or operating
-   > it. (O RokuDeck só se comunica com as TVs Roku da rede local e com o GitHub para
-   > verificar atualizações.)
-
+2. ~~Adicionar ao README e à página de download uma seção "Code signing policy".~~ **Feito:**
+   a seção [Code signing policy](../README.md#code-signing-policy) está no `README.md` e no
+   `README.en.md` (frase do SignPath.io/SignPath Foundation, papéis da equipe, política de
+   privacidade e o build pelo GitHub Actions), e o aviso de "não assinado" do `releaseBody`
+   aponta para ela.
 3. Fazer o pedido em <https://signpath.org/apply>. Aguardar aceite.
+   As respostas prontas estão em
+   [Respostas para o formulário](#respostas-para-o-formulário-signpathorgapply).
 4. No SignPath, depois do aceite:
    - instalar o GitHub App do SignPath no repositório, se for pedido;
    - criar (ou conferir) o projeto e a política de assinatura `release-signing` com
@@ -150,6 +139,45 @@ continuam mascaradas no log.
 7. Atualizar o README (passo do SmartScreen) e a seção "Instalação" do `releaseBody`
    do tauri-action, se o caminho Azure for usado. No caminho SignPath o texto do release já
    sai sem o aviso de "não assinado".
+
+#### Respostas para o formulário (signpath.org/apply)
+
+Textos em inglês, prontos para colar. **Nome, e-mail e as caixas de seleção** (aceite dos
+termos, MFA etc.) são pessoais e ficam com o mantenedor.
+
+| Campo | Resposta |
+|---|---|
+| Project Name | `RokuDeck` |
+| Repository URL | `https://github.com/Nukeer/rokudeck` |
+| Homepage URL | `https://github.com/Nukeer/rokudeck` |
+| Download URL | `https://github.com/Nukeer/rokudeck/releases` |
+| Privacy Policy URL | `https://github.com/Nukeer/rokudeck/blob/main/README.en.md#privacy` |
+| Tagline | `Open-source Windows remote control for Roku TVs on your local network.` |
+| Category | `Utilities` (ou a opção mais próxima da lista) |
+| Maintainer Type | `Individual` |
+| Build System | `GitHub Actions` |
+
+**Description:**
+
+```text
+RokuDeck is a free, open-source (MIT) Windows desktop app for controlling Roku TVs on the
+local network. It discovers the TVs automatically and offers a remote control, app
+launcher, keyboard input and macros, with optional integrations for home automation
+(MQTT and a local HTTP API) that are off by default. It has no account, ads or telemetry:
+it only talks to the TVs on the local network and to GitHub releases to check for updates,
+which the user can turn off. It is built with Tauri 2 (Rust and TypeScript), and releases
+are built from source by GitHub Actions on GitHub-hosted runners.
+```
+
+**Reputation** (modelo: preencher com números e links reais, sem arredondar para cima; se
+algum item não existir, apagar a linha em vez de inventar):
+
+```text
+- GitHub: https://github.com/Nukeer/rokudeck - <N> stars, <N> forks, <N> watchers
+- Downloads: <N> total downloads across <N> releases (GitHub Releases, since <month/year>)
+- Releases: <N> releases since <month/year>, latest v<X.Y.Z>
+- Mentions: <link to forum post / article / community thread, if any>
+```
 
 ### Azure Artifact Signing (só se houver elegibilidade)
 
