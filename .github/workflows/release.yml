@@ -149,7 +149,8 @@ jobs:
                Se preferir não instalar, baixe o executável avulso (o `.exe` sem `-setup` no nome).
             2. O app ainda **não é assinado digitalmente**, então o Windows SmartScreen pode
                exibir o aviso "O Windows protegeu o computador". Clique em **Mais informações**
-               e depois em **Executar assim mesmo**.
+               e depois em **Executar assim mesmo**. A assinatura está sendo preparada: veja a
+               [Code signing policy](https://github.com/Nukeer/rokudeck#code-signing-policy).
             3. Na primeira execução, permita o acesso à **rede privada** no Firewall do Windows
                para que o RokuDeck consiga encontrar as TVs Roku.
 

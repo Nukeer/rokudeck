@@ -66,7 +66,7 @@ All of this is explained screen by screen in the **[user guide](docs/guide.md)**
 1. Download the `RokuDeck_x.y.z_x64-setup.exe` installer from the [Releases](https://github.com/Nukeer/rokudeck/releases/latest) page.
 2. Run it. On first launch, a setup guide gets everything ready.
 
-> **SmartScreen warning.** The installer is not digitally signed (Authenticode) yet, so Windows may show “Windows protected your PC”. Click **More info › Run anyway**. Signing is being prepared: see [docs/assinatura.md](docs/assinatura.md) (in Portuguese). You can also build it from source (see [Development](#development)).
+> **SmartScreen warning.** The installer is not digitally signed (Authenticode) yet, so Windows may show “Windows protected your PC”. Click **More info › Run anyway**. Signing is being prepared: see the [Code signing policy](#code-signing-policy) and [docs/assinatura.md](docs/assinatura.md) (in Portuguese). You can also build it from source (see [Development](#development)).
 
 Once installed, RokuDeck **updates itself**: new versions arrive through the app, and the package signature is checked before installing.
 
@@ -89,6 +89,19 @@ RokuDeck has no account, no ads and no telemetry. Settings, devices, history and
 - **Optional, off by default**: the MQTT broker you configure and the local API, which only listens on `127.0.0.1` unless you open it to the local network.
 
 The backend validates everything coming from the interface, the API and MQTT before talking to the TV. The logs never record the API token or the MQTT credentials, and the `.zip` from **Settings › Diagnostics › Export logs** has MAC addresses and those secrets masked. API security details in [docs/api.md](docs/api.md#english).
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+Signing is being set up: current releases are not signed yet.
+
+- Committers and reviewers: [Nukeer](https://github.com/Nukeer)
+- Approvers: [Nukeer](https://github.com/Nukeer)
+
+Binaries are built from source by GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)) on GitHub-hosted runners, and every signing request is approved manually.
+
+Privacy policy (see also [Privacy](#privacy)): This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only automatic connection is the update check against GitHub releases, which can be turned off in **Settings › Updates**. Everything else is the Roku TVs on the local network and the optional MQTT broker and local API that the user configures.
 
 ## Limitations
 

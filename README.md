@@ -66,7 +66,7 @@ Tudo isso está explicado, tela por tela, no **[guia de uso](docs/guia.md)**.
 1. Baixe o instalador `RokuDeck_x.y.z_x64-setup.exe` na página de [Releases](https://github.com/Nukeer/rokudeck/releases/latest).
 2. Execute o instalador. Na primeira abertura, um assistente ajuda a deixar tudo pronto.
 
-> **Aviso do SmartScreen.** O instalador ainda não tem assinatura digital (Authenticode), então o Windows pode mostrar “O Windows protegeu o computador”. Clique em **Mais informações › Executar assim mesmo**. A assinatura está sendo preparada: veja [docs/assinatura.md](docs/assinatura.md). Se preferir, compile a partir do código (veja [Desenvolvimento](#desenvolvimento)).
+> **Aviso do SmartScreen.** O instalador ainda não tem assinatura digital (Authenticode), então o Windows pode mostrar “O Windows protegeu o computador”. Clique em **Mais informações › Executar assim mesmo**. A assinatura está sendo preparada: veja a [Code signing policy](#code-signing-policy) e [docs/assinatura.md](docs/assinatura.md). Se preferir, compile a partir do código (veja [Desenvolvimento](#desenvolvimento)).
 
 Depois de instalado, o RokuDeck **se atualiza sozinho**: as versões novas chegam pelo próprio app, com a assinatura do pacote conferida antes de instalar.
 
@@ -89,6 +89,21 @@ O RokuDeck não tem conta, anúncios nem telemetria. Configurações, dispositiv
 - **Opcionais, desligadas por padrão**: o broker MQTT que você configurar e a API local, que só escuta em `127.0.0.1` a não ser que você libere a rede local.
 
 O backend valida tudo o que vem da interface, da API e do MQTT antes de falar com a TV. Os logs nunca registram o token da API nem as credenciais do MQTT, e o `.zip` de **Configurações › Diagnóstico › Exportar logs** sai com os endereços MAC e esses segredos mascarados. Detalhes de segurança da API em [docs/api.md](docs/api.md).
+
+## Code signing policy
+
+Política de assinatura de código do RokuDeck (em inglês, como pede a SignPath Foundation).
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org)
+
+Signing is being set up: current releases are not signed yet.
+
+- Committers and reviewers: [Nukeer](https://github.com/Nukeer)
+- Approvers: [Nukeer](https://github.com/Nukeer)
+
+Binaries are built from source by GitHub Actions ([.github/workflows/release.yml](.github/workflows/release.yml)) on GitHub-hosted runners, and every signing request is approved manually.
+
+Privacy policy (see also [Privacidade](#privacidade)): This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The only automatic connection is the update check against GitHub releases, which can be turned off in **Settings › Updates** (**Configurações › Atualizações**). Everything else is the Roku TVs on the local network and the optional MQTT broker and local API that the user configures.
 
 ## Limitações
 
