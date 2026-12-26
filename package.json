@@ -15,17 +15,17 @@
     "test:e2e:build": "tauri build --debug --no-bundle"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
-    "@tauri-apps/cli": "^2.13.0",
+    "@tauri-apps/cli": "^2.13.1",
     "axe-core": "^4.14.1",
     "git-cliff": "^2.14.2",
     "selenium-webdriver": "^4.55.0",
-    "svelte": "^5.60.2",
-    "svelte-check": "^4.8.0",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
     "tailwindcss": "^4.3.5",
     "typescript": "^6.0.3",
-    "vite": "^8.4.2"
+    "vite": "^8.4.5"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.13.0"
